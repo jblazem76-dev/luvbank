@@ -52,3 +52,12 @@ export function plain(e: unknown): string {
   if (/fetch|network|Failed to fetch/i.test(m)) return 'You’re offline or the connection dropped.'
   return m.replace(/^error:\s*/i, '').split('\n')[0]
 }
+
+/** Log out and wipe anything personal left on this device: unsent drafts, pending phone, join code. */
+export async function signOutClean(be: Backend) {
+  await be.auth.signOut()
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('lb-draft:') || k === 'lb-join-code' || k === 'lb-q36') localStorage.removeItem(k)
+    sessionStorage.removeItem('lb-phone'); sessionStorage.removeItem('lb-code-sent')
+  } catch { /* storage blocked: nothing to clear */ }
+}

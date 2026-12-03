@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { LANGS, STAGES, when, type Lang } from '../content/copy'
 import { ACCOUNTANTS } from '../content/accountants'
+import { prettyPhone, signOutClean } from '../lib/backend'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Switch, Choices, Field, ErrorBox, Skeleton, Empty, Chip, Avatar, Icon, Character, toast } from '../ui/kit'
 
 export function Profile() {
@@ -57,7 +58,7 @@ export function Profile() {
 }
 
 export function Settings() {
-  const { me, be, reload } = useApp(); const nav = useNavigate()
+  const { me, be, user, reload } = useApp(); const nav = useNavigate()
   const { run, error } = useAction()
   const partner = me?.partner?.name ?? 'your partner'
   const buddy = useTable<any>('buddies').rows?.[0]
@@ -100,7 +101,8 @@ export function Settings() {
         <p className="t-label" style={{ marginTop: 10 }}>Relationship</p>
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
           : <Row title="Invite your partner" meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code'} to="/invite" />}
-        <Row title="Log out" onClick={async () => { await be.auth.signOut(); await reload(); nav('/signup') }} />
+        <p className="t-label" style={{ marginTop: 10 }}>Account</p>
+        <Row title="Log out" meta={user?.email ? `Signed in as ${user.email.startsWith('+') ? prettyPhone(user.email.replace('@phone.preview', '')) : user.email}` : undefined} onClick={async () => { await signOutClean(be); await reload(); nav('/login') }} />
         <p className="t-small center" style={{ marginTop: 8 }}>LuvBank never sells your data.</p>
       </Body>
     </Screen>
