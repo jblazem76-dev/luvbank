@@ -236,6 +236,17 @@ export function Nav({ active }: { active: 'home' | 'record' | 'together' | 'us' 
   )
 }
 
+/** Opens the phone's own Messages app with a short note filled in. The app never stores or sees the partner's number. */
+export function TextPartner({ partner, body, note }: { partner: string; body: string; note?: string }) {
+  const href = `sms:?&body=${encodeURIComponent(body + ' ' + location.origin)}`
+  return (
+    <div className="list a-in d6" style={{ alignSelf: 'stretch' }}>
+      <a className="btn btn-secondary" href={href} style={{ textDecoration: 'none' }}><Icon name="word" size={18} />Text {partner}</a>
+      <p className="t-small center">{note ?? 'Opens your messages with a note filled in. Change it however you like.'}</p>
+    </div>
+  )
+}
+
 // filled in by features/plus.tsx (avoids an import cycle)
 export let PlusSheetHost: (p: { open: boolean; onClose: () => void }) => ReactNode = () => null
 export function registerPlusSheet(c: typeof PlusSheetHost) { PlusSheetHost = c }

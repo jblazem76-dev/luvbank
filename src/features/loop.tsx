@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, ACT_DONE, DIDNT_LAND, EFFORTS, EFFORT_LABEL, LANGS, NAMED_KINDS, REPLIES, quoteIt, when, type Lang } from '../content/copy'
-import { Screen, Top, Body, Bar, Btn, Choices, Field, ErrorBox, Icon, Chip, Skeleton, toast } from '../ui/kit'
+import { Screen, Top, Body, Bar, Btn, Choices, Field, ErrorBox, Icon, Chip, Skeleton, toast, TextPartner } from '../ui/kit'
 
 /** Words survive a failed send: kept on this phone as they're typed. */
 function useLocalDraft(key: string, initial = '') {
@@ -109,6 +109,7 @@ export function AfterLog() {
             <span style={{ display: 'flex', justifyContent: 'space-between' }}><Chip>Pending</Chip><span className="t-small">Waiting for {partner}</span></span>
             <span className="t-small">{partner} sees your words first. Nothing is counted until they confirm.</span>
           </div>
+          {me?.partner && <TextPartner partner={partner} body={`I logged something for you on LuvBank. Have a look when you get a moment:`} />}
         </>}
       </Body>
       <Bar><Btn to="/">Back home</Btn><Btn kind="link" to="/log/deposit">Log another</Btn></Bar>
@@ -232,6 +233,7 @@ export function WithdrawalSent() {
   return <Done title={`Sent to ${p}`} sub={`${p} sees your words first, in your own words.`} icon="send" tone="clay">
     <Ladder rows={[[`${p} can reply`, 'That’s fair · There’s more to it · That’s not how it went'], ['Counted', 'Nothing, until you’ve both spoken'], ['A repair', 'Sits beside this, never erases it']]} />
     <p className="t-small">If {p} needs time, you’ll see “needs a little time”, nothing more.</p>
+    {me?.partner && <TextPartner partner={p} body="I wrote something down on LuvBank about earlier. No rush. Read it when you’re ready:" note="Optional. A gentle heads-up can help it land." />}
   </Done>
 }
 
@@ -363,6 +365,7 @@ export function RepairSent() {
   const { me } = useApp(); const p = me?.partner?.name ?? 'your partner'
   return <Done title="Repair sent" sub={`${p} sees what you own and what you’ll do differently.`}>
     <Ladder rows={[['Your repair', 'Sits beside what happened, never erases it'], [`${p} can`, 'Thank you, need more time, or talk']]} />
+    {me?.partner && <TextPartner partner={p} body="I sent you a repair on LuvBank. Read it when you’re ready:" />}
   </Done>
 }
 
