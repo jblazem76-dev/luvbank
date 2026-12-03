@@ -1,32 +1,30 @@
-# React + TypeScript + Vite
+# LUVBANK
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A couples app where nothing counts until the other person confirms it. Installable web app (PWA): React, TypeScript, Vite, Supabase.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev          # preview mode: sample couple Alex and Sam, password "together"
+npx vitest run       # tests for the four rules, against the real migrations
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+To use the live database, copy `.env.example` to `.env.local` and fill in the publishable key.
+
+## Where things are
+
+- `db/migrations/`: the whole backend. Tables, privacy policies, scoring and every write as a database function. Apply 0001, 0002, 0003 in order on a fresh Supabase project.
+- `db/local/shim.sql`: stand-ins for Supabase's auth schema, used only by preview mode and tests.
+- `src/features/`: screens, one file per area (loop, home, record, games, vault, care, profile, solo, gifts).
+- `src/content/`: all product copy.
+- `src/ui/`: tokens (`theme.css`) and shared components (`kit.tsx`).
+- `decisions.md`: stack choice, placeholder numbers, open items and calls made while building.
+
+## The four rules (tested in `tests/rules.test.ts`)
+
+1. Nothing counts until the other person confirms it.
+2. The subject of a withdrawal always gets a reply path.
+3. A repair does not erase a withdrawal.
+4. Private stays private, enforced in the database, not the UI.
