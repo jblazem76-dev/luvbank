@@ -5,7 +5,7 @@ import { ToastHost } from './ui/kit'
 import { DemoBar } from './features/demo'
 import { routes } from './routes'
 
-const PUBLIC = ['/signup', '/login', '/forgot', '/join', '/privacy', '/leave']
+const PUBLIC = ['/signup', '/login', '/code', '/forgot', '/join', '/privacy', '/leave']
 
 function Gate({ children }: { children: ReactNode }) {
   const { user, ready } = useApp()
@@ -14,7 +14,7 @@ function Gate({ children }: { children: ReactNode }) {
   if (!ready) return <div className="screen" />
   const isPublic = PUBLIC.some(p => loc.pathname === p || loc.pathname.startsWith(p + '/'))
   if (!user && !isPublic) return <Navigate to="/signup" replace />
-  if (user && ['/signup', '/login'].includes(loc.pathname)) return <Navigate to="/" replace />
+  if (user && ['/signup', '/login', '/signup/email', '/login/email'].includes(loc.pathname)) return <Navigate to="/" replace />
   return <>{children}</>
 }
 

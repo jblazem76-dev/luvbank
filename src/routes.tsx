@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { SignUp, LogIn, Forgot, JoinCode } from './features/auth'
+import { SignUp, LogIn, SignUpEmail, LogInEmail, PhoneCode, Forgot, JoinCode } from './features/auth'
 import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn } from './features/onboarding'
 import { HomeScreen, ScoreSetting } from './features/home'
 import { LogDeposit, AfterLog, ConfirmScreen, Confirmed, DidntLand, DidntLandSent, LogWithdrawal, WithdrawalSent, Reply, ReplyWords, ReplyLater, ReplySent, RepairScreen, RepairSent, RepairReceived } from './features/loop'
@@ -14,7 +14,7 @@ import { AccountantPick } from './features/onboarding'
 import './features/plus'
 
 export const routes: [string, ReactNode][] = [
-  ['/signup', <SignUp />], ['/login', <LogIn />], ['/forgot', <Forgot />], ['/join', <JoinCode />], ['/join/welcome', <JoinWelcome />],
+  ['/signup', <SignUp />], ['/login', <LogIn />], ['/signup/email', <SignUpEmail />], ['/login/email', <LogInEmail />], ['/code', <PhoneCode />], ['/forgot', <Forgot />], ['/join', <JoinCode />], ['/join/welcome', <JoinWelcome />],
   ['/start', <StartPath />], ['/start/path', <StartPath />], ['/start/names', <Names />], ['/start/receive', <Receive />], ['/start/give', <Give />],
   ['/start/hopes', <Hopes />], ['/start/privacy', <Privacy />], ['/start/accountant', <AccountantPick />],
   ['/setup/receive', <Receive />], ['/setup/give', <Give />], ['/setup/hopes', <Hopes />], ['/setup/privacy', <Privacy />], ['/setup/accountant', <AccountantPick />],

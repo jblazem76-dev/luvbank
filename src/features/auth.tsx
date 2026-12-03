@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/app'
-import { plain } from '../lib/backend'
+import { plain, prettyPhone, toE164 } from '../lib/backend'
 import { Screen, Top, Body, Bar, Btn, Field, ErrorBox, Wordmark } from '../ui/kit'
 
 function Pattern() {
@@ -19,7 +19,7 @@ function Pattern() {
   )
 }
 
-export function SignUp() {
+export function SignUpEmail() {
   const { be, reload } = useApp()
   const nav = useNavigate()
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
@@ -45,14 +45,14 @@ export function SignUp() {
         <p className="t-small center">Your entries are encrypted. Only a partner you invite can ever see them.</p>
       </Body>
       <Bar>
-        <Btn kind="link" to="/join">My partner invited me · Enter a code</Btn>
-        <Btn kind="link" to="/login">I already have an account · Log in</Btn>
+        <Btn kind="link" to="/signup">Use my phone number instead</Btn>
+        <Btn kind="link" to="/login/email">I already have an account · Log in</Btn>
       </Bar>
     </Screen>
   )
 }
 
-export function LogIn() {
+export function LogInEmail() {
   const { be, reload } = useApp()
   const nav = useNavigate()
   const [email, setEmail] = useState(''); const [pw, setPw] = useState('')
@@ -63,9 +63,9 @@ export function LogIn() {
   }
   return (
     <Screen>
-      <Top back="/signup" />
+      <Top back="/login" />
       <Body>
-        <h1 className="t-h1 a-in">Welcome back</h1>
+        <h1 className="t-h1 a-in">Log in with email</h1>
         <form className="list" onSubmit={e => { e.preventDefault(); submit() }}>
           <Field label="Email" id="em"><input id="em" className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></Field>
           <Field label="Password" id="pw"><input id="pw" className="input" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} required /></Field>
@@ -73,7 +73,6 @@ export function LogIn() {
           {err && <ErrorBox title="You’re not logged in">{err}</ErrorBox>}
           <Btn type="submit" busy={busy}>{busy ? 'Logging in…' : 'Log in'}</Btn>
         </form>
-        {be.mode === 'demo' && <DemoPeople />}
       </Body>
     </Screen>
   )
@@ -98,7 +97,7 @@ export function Forgot() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   return (
     <Screen>
-      <Top back="/login" />
+      <Top back="/login/email" />
       <Body>
         <h1 className="t-h1 a-in">Reset your password</h1>
         <p className="t-body sec">We’ll email you a link. It works once, for one hour.</p>
@@ -144,6 +143,113 @@ export function JoinCode() {
         <Btn busy={busy} disabled={code.trim().length < 5} onClick={go}>Continue</Btn>
         <Btn kind="link" to={user ? '/start' : '/signup'} >I don’t have a code</Btn>
       </Bar>
+    </Screen>
+  )
+}
+
+
+/* ───────── phone first: number, then a 6-digit code ───────── */
+function PhoneEntry({ returning }: { returning?: boolean }) {
+  const { be } = useApp(); const nav = useNavigate()
+  const [raw, setRaw] = useState(sessionStorage.getItem('lb-phone') ? prettyPhone(sessionStorage.getItem('lb-phone')!) : '')
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
+  const phone = toE164(raw)
+  const send = async () => {
+    if (!phone) { setErr('That doesn’t look like a mobile number. US numbers can skip the +1; others start with +.'); return }
+    setBusy(true); setErr(null)
+    try { await be.auth.sendCode(phone); sessionStorage.setItem('lb-phone', phone); sessionStorage.setItem('lb-code-sent', String(Date.now())); nav('/code') }
+    catch (e) { setErr(plain(e)) } finally { setBusy(false) }
+  }
+  return (
+    <form className="list" onSubmit={e => { e.preventDefault(); send() }}>
+      <Field label="Your mobile number" id="ph" hint={returning ? undefined : 'Your partner never sees your number.'}>
+        <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={raw} onChange={e => setRaw(e.target.value)} placeholder="(555) 123-4567" required style={{ fontSize: 20, letterSpacing: '.02em' }} />
+      </Field>
+      {err && <ErrorBox title="The code wasn’t sent">{err}</ErrorBox>}
+      <Btn type="submit" busy={busy} disabled={!raw.trim()}>{busy ? 'Sending…' : 'Text me a code'}</Btn>
+      <p className="t-small">We’ll text a 6-digit code to sign you in. Message and data rates may apply. We only text you for sign-in unless you turn on text alerts.</p>
+      {be.mode === 'demo' && <p className="t-small">Preview: no text is sent. The code is 123456.</p>}
+    </form>
+  )
+}
+
+export function SignUp() {
+  return (
+    <Screen>
+      <Pattern />
+      <Body>
+        <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
+        <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
+        <p className="t-small a-in d4">Nothing counts until the other person says it did.</p>
+        <PhoneEntry />
+      </Body>
+      <Bar>
+        <Btn kind="link" to="/join">My partner invited me · Enter a code</Btn>
+        <Btn kind="link" to="/signup/email">Use email instead</Btn>
+        <Btn kind="link" to="/login">I already have an account · Log in</Btn>
+      </Bar>
+    </Screen>
+  )
+}
+
+export function LogIn() {
+  const { be } = useApp()
+  return (
+    <Screen>
+      <Top back="/signup" />
+      <Body>
+        <h1 className="t-h1 a-in">Welcome back</h1>
+        <PhoneEntry returning />
+        {be.mode === 'demo' && <DemoPeople />}
+      </Body>
+      <Bar><Btn kind="link" to="/login/email">Log in with email instead</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function PhoneCode() {
+  const { be, reload } = useApp(); const nav = useNavigate()
+  const phone = sessionStorage.getItem('lb-phone')
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
+  const [wait, setWait] = useState(30)
+  const tried = useRef('')
+  useEffect(() => {
+    const t = setInterval(() => setWait(Math.max(0, 30 - Math.floor((Date.now() - Number(sessionStorage.getItem('lb-code-sent') ?? 0)) / 1000))), 500)
+    return () => clearInterval(t)
+  }, [])
+  const check = async (c = code) => {
+    if (!phone || c.length !== 6 || tried.current === c) return
+    tried.current = c; setBusy(true); setErr(null)
+    try {
+      await be.auth.verifyCode(phone, c)
+      sessionStorage.removeItem('lb-code-sent')
+      await reload(); nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/', { replace: true })
+    } catch (e) { setErr(plain(e)) } finally { setBusy(false) }
+  }
+  const resend = async () => {
+    if (!phone) return
+    setErr(null); tried.current = ''
+    try { await be.auth.sendCode(phone); sessionStorage.setItem('lb-code-sent', String(Date.now())); setWait(30) } catch (e) { setErr(plain(e)) }
+  }
+  if (!phone) return <Screen><Top back="/signup" /><Body><ErrorBox title="We don’t have a number yet">Go back and enter your mobile number.</ErrorBox></Body></Screen>
+  return (
+    <Screen>
+      <Top back="/signup" />
+      <Body>
+        <h1 className="t-h1 a-in">Enter the code</h1>
+        <p className="t-body sec">We texted a 6-digit code to {prettyPhone(phone)}.</p>
+        <Field label="Code" id="otp">
+          <input id="otp" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
+            onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); if (v.length === 6) check(v) }}
+            style={{ fontSize: 28, letterSpacing: '.4em', fontWeight: 700, textAlign: 'center' }} />
+        </Field>
+        {err && <ErrorBox title="You’re not signed in yet">{err}</ErrorBox>}
+        <Btn kind="link" disabled={wait > 0} onClick={resend}>{wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}</Btn>
+        <Btn kind="link" to="/signup">Wrong number? Change it</Btn>
+        {be.mode === 'demo' && <p className="t-small">Preview: the code is 123456.</p>}
+      </Body>
+      <Bar><Btn busy={busy} disabled={code.length !== 6} onClick={() => { tried.current = ''; check() }}>Continue</Btn></Bar>
     </Screen>
   )
 }

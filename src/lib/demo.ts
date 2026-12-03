@@ -95,6 +95,15 @@ export async function createDemo(): Promise<Backend> {
       },
       async signOut() { localStorage.removeItem(KEY_USER); fire() },
       async resetPassword() { /* demo: nothing to send */ },
+      // Preview: no text is sent. The code is always 123456.
+      async sendCode(phone) { if (!/^\+\d{8,15}$/.test(phone)) throw new Error('That doesn’t look like a mobile number. Check it and try again.') },
+      async verifyCode(phone, code) {
+        if (code !== '123456') throw new Error('That code didn’t match, or it expired. In the preview, the code is 123456.')
+        const key = `${phone}@phone.preview`
+        const u = await findUser(key)
+        const id = u ? u.id : (await db.query<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ($1, '{}') returning id`, [key])).rows[0].id
+        localStorage.setItem(KEY_USER, id); fire()
+      },
     },
     subscribe(cb) { listeners.add(cb); return () => { listeners.delete(cb) } },
     demo: {

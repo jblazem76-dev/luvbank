@@ -11,6 +11,10 @@ export interface Backend {
     signIn(email: string, password: string): Promise<void>
     signOut(): Promise<void>
     resetPassword(email: string): Promise<void>
+    /** Text a one-time code to a number in E.164 form (+15551234567). */
+    sendCode(phone: string): Promise<void>
+    /** Check the code; signs in, or creates the account on first use. */
+    verifyCode(phone: string, code: string): Promise<void>
   }
   /** Fires when shared data may have changed (the partner acted, or this device did). */
   subscribe(cb: () => void): () => void
@@ -27,6 +31,19 @@ export async function backend(): Promise<Backend> {
   if (url && key && !forceDemo) current = (await import('./supa')).createLive(url, key)
   else current = await (await import('./demo')).createDemo()
   return current
+}
+
+/** Normalise what someone typed into E.164. US numbers can be typed without +1. Returns null if it can't be a phone number. */
+export function toE164(raw: string): string | null {
+  const t = raw.trim(); const d = t.replace(/\D/g, '')
+  if (t.startsWith('+')) return d.length >= 8 && d.length <= 15 ? '+' + d : null
+  if (d.length === 10) return '+1' + d
+  if (d.length === 11 && d.startsWith('1')) return '+' + d
+  return null
+}
+export function prettyPhone(e: string): string {
+  const m = e.match(/^\+1(\d{3})(\d{3})(\d{4})$/)
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e
 }
 
 /** Turn database errors into one plain sentence. */
