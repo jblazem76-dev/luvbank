@@ -51,8 +51,8 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 4. Admin and moderation tooling
 5. Exact scoring coefficients (above)
 6. Icon set: line icons drawn inline for now
-7. Supabase: project `ycmtytcfyjftsdhgibqd` exists (luvbank org). This session's connector can't reach that org yet, so the migrations aren't applied. App runs in demo mode until they are.
-8. New GitHub repo: this session can't create one; code is ready to push.
+7. Supabase project `ycmtytcfyjftsdhgibqd` is live; Vercel builds with the URL and publishable key (Config type, Production).
+8. Code lives at github.com/jblazem76-dev/luvbank; every push to main deploys to luvbank.vercel.app.
 9. Gift ideas: paid placements are designed but have no supplier. The screen ships with "something you do" ideas only; sponsored cards appear once a supplier contract exists, always marked.
 10. Bid Spotter noticing week (BidWeek board): not built yet. The sealed guess-and-reveal is.
 11. Preview mode logs a harmless storage error on the very first load in a fresh browser; the app recovers.
@@ -67,3 +67,5 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Joint Vault add-ons** open only on the second yes. Declining a request closes it; nothing opens.
 - **Date Night** shares only the title and time, and offers a calendar file rather than reading either calendar.
 - **Preview bar** sits in a thin strip at the top so it never covers a button.
+- **Phone-first sign-in** (3 Dec 2026): Supabase phone auth through Twilio Verify, on Joey's main Twilio account for now (a LuvBank subaccount exists for later). Verify sends from Twilio's own registered senders, so no number or A2P registration is needed for codes. Email sign-in stays as a backup. Confirmed working on a real phone.
+- **Text alerts** wait on A2P 10DLC registration under whichever entity owns LuvBank (not yet decided).
