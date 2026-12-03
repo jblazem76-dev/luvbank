@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
-import { VAULT, VAULT_CATS, VERSES, QUOTES, DEVOTIONAL, ADVENT, MONEY_QS, PARENT_QS, DATE_IDEAS, dayIndex, type Addon } from '../content/vault'
+import { VAULT, VAULT_CATS, VERSES, QUOTES, DEVOTIONAL, ADVENT, MONEY_QS, PARENT_QS, DATE_IDEAS, PREMARITAL, BOUNDARY_QS, dayIndex, type Addon } from '../content/vault'
 import { quoteIt, when } from '../content/copy'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, toast } from '../ui/kit'
 
@@ -16,18 +16,26 @@ function useAccounts() {
   return { ...t, live, of }
 }
 
+const RANK: Record<string, number> = { together: 0, engaged: 1, married: 2 }
+function useReached() {
+  const { me } = useApp()
+  const ch = me?.couple?.status === 'active' ? (me.couple.chapter ?? 'together') : 'none'
+  return (v: Addon) => !v.chapter || (ch in RANK && RANK[ch] >= RANK[v.chapter])
+}
+
 /* ───────── the Vault home and catalog ───────── */
 export function Vault() {
   const { me } = useApp()
   const partner = me?.partner?.name ?? 'your partner'
   const { live, rows, error, retry } = useAccounts()
+  const reached = useReached()
   const asked = live.filter(a => a.status === 'asked' && !a.consented.includes(me?.profile?.id))
   const mine = live.filter(a => a.status === 'active')
   return (
     <Screen>
       <Top back="/" title="LuvVault" />
       <Body tight>
-        <p className="t-body sec" style={{ fontSize: 14 }}>Add-ons for the parts of your life the ledger doesn’t cover. Nothing in the Vault ever counts toward your score.</p>
+        <p className="t-body sec" style={{ fontSize: 14, order: -2 }}>Add-ons for the parts of your life the ledger doesn’t cover. Nothing in the Vault ever counts toward your score.</p>
         {error && <ErrorBox onRetry={retry}>Your Vault didn’t load. Nothing in it has changed.</ErrorBox>}
         {asked.map(a => <Row key={a.id} icon={VAULT[a.addon]?.icon ?? 'star'} title={`${partner} asked to open ${VAULT[a.addon]?.name}`} meta="Joint · it opens once you say yes" to={`/vault/${a.addon}`} right={<Chip tone="brand">Your answer</Chip>} />)}
         {rows === null && !error ? <Skeleton h={120} /> : mine.length > 0 && <>
@@ -37,8 +45,10 @@ export function Vault() {
         {VAULT_CATS.map(cat => {
           const items = Object.values(VAULT).filter(v => v.cat === cat && !mine.some(a => a.addon === v.key))
           if (!items.length) return null
-          return <div key={cat} className="list" style={{ marginTop: 6 }}><p className="t-label">{cat}</p>
-            {items.map(v => <Row key={v.key} icon={v.icon} title={v.name} meta={v.short} to={`/vault/${v.key}`} right={<Chip>{v.careOnly ? 'Coming' : v.scope === 'joint' ? 'Joint' : 'Personal'}</Chip>} />)}</div>
+          const locked = items.every(v => !reached(v))
+          const label = cat === 'Engaged' ? (locked ? 'Opens when you’re engaged' : 'For your chapter · engaged') : cat === 'Married' ? (locked ? 'Opens when you’re married' : 'For your chapter · married') : cat
+          return <div key={cat} className="list" style={{ marginTop: 6, order: locked ? 2 : cat === 'Engaged' || cat === 'Married' ? -1 : 0 }}><p className="t-label">{label}</p>
+            {items.map(v => <Row key={v.key} icon={v.icon} title={v.name} meta={v.short} to={`/vault/${v.key}`} right={<Chip>{!reached(v) ? 'Later' : v.careOnly ? 'Coming' : v.scope === 'joint' ? 'Joint' : 'Personal'}</Chip>} />)}</div>
         })}
         <p className="t-small">Joint add-ons open only when you both say yes. Either of you can close one any time.</p>
       </Body>
@@ -69,6 +79,10 @@ function AddonIntro({ v, a }: { v: Addon; a?: any }) {
   const partner = me?.partner?.name ?? 'your partner'
   const paired = me?.couple?.status === 'active'
   const { run, busy, error } = useAction()
+  const reached = useReached()
+  if (!reached(v)) return (
+    <Screen><Top back="/vault" title={v.name} />
+      <Body><Empty title={`Opens when you’re ${v.chapter}`} action={<Btn kind="secondary" to="/chapters">See your chapters</Btn>}>{v.desc}</Empty></Body></Screen>)
   const iAsked = a?.status === 'asked' && a.consented.includes(me?.profile?.id)
   const theyAsked = a?.status === 'asked' && !iAsked
   const open = async () => { if (await run('vault_open', { p_addon: v.key, p_scope: v.scope })) { toast(v.scope === 'joint' && !theyAsked ? `Asked. It opens once ${partner} says yes.` : `${v.name} is open.`); nav(`/vault/${v.key}`, { replace: true }) } }
@@ -332,7 +346,39 @@ function Calm() {
     </Body>)
 }
 
+function Premarital() {
+  const [i, setI] = useState(() => Math.floor(dayIndex() / 7) % PREMARITAL.length)
+  return (
+    <Body>
+      <div className="seg">{[-1, 1].map(d => <button key={d} onClick={() => setI((i + d + PREMARITAL.length) % PREMARITAL.length)}>{d < 0 ? 'Previous talk' : 'Next talk'}</button>)}</div>
+      <SealedAnswer key={i} game="premarital" period={String(i)} prompt={PREMARITAL[i]} label={`Talk ${i + 1} of ${PREMARITAL.length}`} />
+      <p className="t-small">Answer privately. You read each other’s answers once you’ve both written, then talk it through in person.</p>
+    </Body>)
+}
+function Boundaries() {
+  const q = BOUNDARY_QS[Math.floor(dayIndex() / 7) % BOUNDARY_QS.length]
+  return <Body><SealedAnswer game="boundaries" period={week()} prompt={q} label="This week’s question" /></Body>
+}
+function Vows({ a }: BodyP) {
+  const { entries, retry } = useEntries(a)
+  const [w, setW] = useState(''); const { run, busy, error } = useAction()
+  const last = entries.find(e => e.kind === 'draft')
+  useEffect(() => { if (last && !w) setW(last.body.text) }, [last?.id]) // eslint-disable-line
+  return (
+    <>
+      <Body>
+        <p className="t-small">Only you see this. Nothing is shared unless you choose to read it out loud.</p>
+        <Field label="Your vows" id="vw"><textarea id="vw" className="textarea" style={{ minHeight: 220 }} value={w} onChange={e => setW(e.target.value)} placeholder="Start with a moment, not a promise." /></Field>
+        {error && <ErrorBox title="Your draft didn’t save">Your words are still here. {error}</ErrorBox>}
+        {last && <p className="t-small">Last saved {when(last.created_at)}</p>}
+      </Body>
+      <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('vault_add', { p_account: a.id, p_kind: 'draft', p_body: { text: w } })) { retry(); toast('Saved. Only you can see it.') } }}>Save draft</Btn></Bar>
+    </>)
+}
+
 const BODIES: Record<string, (p: BodyP) => any> = {
+  premarital: () => <Premarital />, boundaries: () => <Boundaries />, vows: Vows,
+  wedding: (p) => <ListAddon {...p} kind="todo" fields={[['title', 'Something that needs doing', 'text']]} empty="Add the first thing. Who does what is never counted." />,
   verse: () => <Daily list={VERSES} label="Today’s verse · World English Bible" />,
   quote: () => <Daily list={QUOTES} label="Today’s line" />,
   faith_voice: () => <Body><div className="card soft"><p className="t-h3">On</p><p className="t-small">Your accountant may add a short verse to their notes now and then. Only you see it.</p></div></Body>,

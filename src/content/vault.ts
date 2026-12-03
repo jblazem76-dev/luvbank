@@ -1,8 +1,8 @@
 import type { IconName } from '../ui/kit'
 
 export type Addon = {
-  key: string; name: string; icon: IconName; scope: 'personal' | 'joint'; cat: 'Faith' | 'Words' | 'Together' | 'Family and distance' | 'Seasons' | 'Calm' | 'Hard seasons'
-  short: string; desc: string; quick?: string; sees?: [string, string][]; careOnly?: boolean
+  key: string; name: string; icon: IconName; scope: 'personal' | 'joint'; cat: 'Faith' | 'Words' | 'Together' | 'Family and distance' | 'Seasons' | 'Calm' | 'Hard seasons' | 'Engaged' | 'Married'
+  short: string; desc: string; quick?: string; sees?: [string, string][]; careOnly?: boolean; chapter?: 'engaged' | 'married'
 }
 
 export const VAULT: Record<string, Addon> = {
@@ -39,12 +39,22 @@ export const VAULT: Record<string, Addon> = {
     desc: 'One small prompt a day. Your sentences appear to each other once you’ve both written.', sees: [['Your sentences', 'After you both write']] },
   calm: { key: 'calm', name: 'Calm', icon: 'pause', scope: 'personal', cat: 'Calm', short: 'Breathe before a hard talk',
     desc: 'Breathe in for four, out for six. Stay as long as you need.' },
+  premarital: { key: 'premarital', name: 'Premarital conversations', icon: 'word', scope: 'joint', cat: 'Engaged', chapter: 'engaged', short: 'Twelve talks to have before the day',
+    desc: 'One question at a time. You each answer privately, then read each other’s answers together.', sees: [['Your answers', 'After you both answer'], ['Your drafts', 'Never']] },
+  vows: { key: 'vows', name: 'Vows, in private', icon: 'book', scope: 'personal', cat: 'Engaged', chapter: 'engaged', short: 'Write yours alone',
+    desc: 'Drafts only you can see. Nothing is shared unless you choose to read them together.' },
+  wedding: { key: 'wedding', name: 'Wedding without the stress', icon: 'cal', scope: 'joint', cat: 'Engaged', chapter: 'engaged', short: 'One shared list, nobody keeping score',
+    desc: 'Add what needs doing. Who did what is never counted.', sees: [['Things you add', 'Yes']] },
+  boundaries: { key: 'boundaries', name: 'Family and boundaries', icon: 'people', scope: 'joint', cat: 'Engaged', chapter: 'engaged', short: 'What you say yes to, and how you say no together',
+    desc: 'A question a week about families, holidays and expectations. Answers open when you’ve both answered.', sees: [['Your answers', 'After you both answer']] },
+  anniversary: { key: 'anniversary', name: 'Anniversary rituals', icon: 'star', scope: 'joint', cat: 'Married', chapter: 'married', short: 'A yearly look back, together',
+    desc: 'Your year in the record, the moments you both confirmed, and one question for the year ahead.' },
   grief: { key: 'grief', name: 'Grief and loss', icon: 'heart', scope: 'personal', cat: 'Hard seasons', short: 'Made with grief counsellors', careOnly: true,
     desc: 'Being built with trained care partners. Until then, real help is one tap away.' },
   recovery: { key: 'recovery', name: 'Recovery support', icon: 'shield', scope: 'personal', cat: 'Hard seasons', short: 'Made with recovery specialists', careOnly: true,
     desc: 'Being built with trained care partners. Until then, real help is one tap away.' },
 }
-export const VAULT_CATS = ['Faith', 'Words', 'Together', 'Family and distance', 'Seasons', 'Calm', 'Hard seasons'] as const
+export const VAULT_CATS = ['Engaged', 'Faith', 'Words', 'Together', 'Family and distance', 'Seasons', 'Calm', 'Hard seasons', 'Married'] as const
 
 // World English Bible: public domain.
 export const VERSES: [string, string][] = [
@@ -107,3 +117,10 @@ export const DATE_IDEAS: [string, string][] = [
 ]
 
 export function dayIndex(seed = 0) { return Math.floor((Date.now() / 86400000) + seed) }
+
+export const PREMARITAL = ['How did money work in the house you grew up in?', 'What does a good Sunday look like for you, ten years from now?', 'Kids: if, when, and how many?',
+  'How will we handle holidays between our families?', 'What does faith look like in our home?', 'How do you want us to make big decisions?', 'What do you need when you’re stressed?',
+  'How will we split the work of the house, including the noticing?', 'What would make you feel alone in this marriage?', 'Where do you want to live, and could that change?',
+  'How should we argue so we still feel like a team?', 'What do you hope people say about our marriage?']
+export const BOUNDARY_QS = ['What’s one thing about my family you’d like us to handle differently?', 'Who should hear about our disagreements, if anyone?',
+  'How much time with each family feels right over the holidays?', 'How do we say no to family, together?']

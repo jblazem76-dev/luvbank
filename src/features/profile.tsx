@@ -101,6 +101,12 @@ export function Settings() {
         <p className="t-label" style={{ marginTop: 10 }}>Relationship</p>
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
           : <Row title="Invite your partner" meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code'} to="/invite" />}
+        <p className="t-label" style={{ marginTop: 10 }}>Growing</p>
+        <Row icon="map" title="Your chapters" meta="What’s open now, and what opens next" to="/chapters" />
+        <Row icon="sun" title="Sunday reset" meta="Two minutes, once a week" to="/reset" />
+        <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
+        <Row icon="edit" title="Journal" meta="Private, always" to="/journal" />
+        <Row icon="word" title="How LuvBank talks to you" meta={({ practical: 'Short and practical', reflective: 'Reflective', encouraging: 'Encouraging' } as any)[me?.profile?.talk_style ?? 'practical']} to="/settings/style" />
         <p className="t-label" style={{ marginTop: 10 }}>Account</p>
         <Row title="Log out" meta={user?.email ? `Signed in as ${user.email.startsWith('+') ? prettyPhone(user.email.replace('@phone.preview', '')) : user.email}` : undefined} onClick={async () => { await signOutClean(be); await reload(); nav('/login') }} />
         <p className="t-small center" style={{ marginTop: 8 }}>LuvBank never sells your data.</p>

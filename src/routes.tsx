@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { SignUp, LogIn, SignUpEmail, LogInEmail, PhoneCode, Forgot, JoinCode } from './features/auth'
-import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm } from './features/onboarding'
+import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm, StyleOnb } from './features/onboarding'
 import { HomeScreen, ScoreSetting } from './features/home'
 import { LogDeposit, AfterLog, ConfirmScreen, Confirmed, DidntLand, DidntLandSent, LogWithdrawal, WithdrawalSent, Reply, ReplyWords, ReplyLater, ReplySent, RepairScreen, RepairSent, RepairReceived } from './features/loop'
 import { History, EntryDetail, Trend, Stats } from './features/record'
@@ -9,15 +9,16 @@ import { SafetyHub, PrivateResources, PauseRequest, PauseView, GoingSlower, Life
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
+import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead } from './features/chapters'
 import { Gifts } from './features/gifts'
 import { AccountantPick } from './features/onboarding'
 import './features/plus'
 
 export const routes: [string, ReactNode][] = [
   ['/signup', <SignUp />], ['/login', <LogIn />], ['/signup/email', <SignUpEmail />], ['/login/email', <LogInEmail />], ['/code', <PhoneCode />], ['/forgot', <Forgot />], ['/join', <JoinCode />], ['/join/welcome', <JoinWelcome />],
-  ['/start', <StartPath />], ['/start/path', <StartPath />], ['/start/names', <Names />], ['/start/receive', <Receive />], ['/start/give', <Give />],
+  ['/start', <StartPath />], ['/start/path', <StartPath />], ['/start/style', <StyleOnb />], ['/start/names', <Names />], ['/start/receive', <Receive />], ['/start/give', <Give />],
   ['/start/hopes', <Hopes />], ['/start/privacy', <Privacy />], ['/start/accountant', <AccountantPick />],
-  ['/setup/receive', <Receive />], ['/setup/give', <Give />], ['/setup/hopes', <Hopes />], ['/setup/privacy', <Privacy />], ['/setup/accountant', <AccountantPick />],
+  ['/setup/style', <StyleOnb />], ['/setup/receive', <Receive />], ['/setup/give', <Give />], ['/setup/hopes', <Hopes />], ['/setup/privacy', <Privacy />], ['/setup/accountant', <AccountantPick />],
   ['/invite', <Invite />], ['/invite/sent', <InviteSent />], ['/paired', <Paired />], ['/paired-b', <PairedB />], ['/notifications/opt-in', <PushOptIn />],
   ['/', <HomeScreen />], ['/settings/score', <ScoreSetting />],
   ['/log/deposit', <LogDeposit />], ['/log/sent/:id', <AfterLog />], ['/confirm/:id', <ConfirmScreen />], ['/confirmed/:id', <Confirmed />],
@@ -38,5 +39,10 @@ export const routes: [string, ReactNode][] = [
   ['/games', <Games />], ['/games/state_of_us/history', <StateHistory />], ['/games/weather/month', <WeatherMonth />],
   ['/games/card/:game', <BuildCard />], ['/games/kit/send', <KitSend />], ['/games/:key', <GameRoute />],
   ['/vault', <Vault />], ['/vault/:key', <VaultAddon />], ['/vault/:key/settings', <VaultSettings />],
-  ['/solo', <Solo />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <Gifts />],
+  ['/solo', <Solo />],
+  ['/chapters', <ChapterMap />], ['/chapters/engaged', <EngagedUnlock />], ['/settings/style', <StyleSettings />],
+  ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <DateLog />], ['/dating/peace', <PeaceMonitor />], ['/dating/safety', <SafetyCheck />],
+  ['/dating/where', <WhereGoing />], ['/dating/official', <MakeItOfficial />], ['/dating/:id', <DateDebrief />],
+  ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <NextChapter />], ['/proposal', <ProposalPlanner />],
+  ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <Gifts />],
 ]

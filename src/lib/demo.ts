@@ -7,13 +7,15 @@ import m1 from '../../db/migrations/0001_schema.sql?raw'
 import m2 from '../../db/migrations/0002_logic.sql?raw'
 import m3 from '../../db/migrations/0003_realtime.sql?raw'
 import m4 from '../../db/migrations/0004_pairing_security.sql?raw'
+import m5 from '../../db/migrations/0005_chapters.sql?raw'
 
-const VERSION = 'v2'
+const VERSION = 'v3'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
   { email: 'alex@demo.luvbank.io', name: 'Alex' },
   { email: 'sam@demo.luvbank.io', name: 'Sam' },
+  { email: 'maya@demo.luvbank.io', name: 'Maya' },
 ]
 const PASSWORD = 'together'
 
@@ -28,7 +30,7 @@ async function boot(): Promise<PGlite> {
   try { db = await PGlite.create(STORE, { relaxedDurability: true }) } catch { db = await PGlite.create() }
   const ready = await db.query(`select to_regclass('public.demo_meta') is not null as ok`)
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }
@@ -219,6 +221,25 @@ async function seed(db: PGlite) {
     insert into stage_changes (couple_id, from_stage, to_stage, behaviour, created_at)
       select id, null, 'Growing', 'You’re building the habit of noticing each other.', now() - interval '41 days' from couples;
     select refresh_stage(id) from couples;`)
+
+  // Maya: dating, with her own private space
+  const maya = await mk(PEOPLE[2].email)
+  const M = (fn: string, a?: Record<string, unknown>) => call(db, maya, fn, a)
+  await M('save_onboarding', { p: { name: 'Maya', start_path: 'dating', receive_order: ['words','time','acts','touch','gifts'], accountant: 'owl', onboarded: true } })
+  await M('set_style', { p_style: 'reflective' })
+  await M('save_looking_for', { p: { my_values: 'Kind, curious, ready for something real', non_negotiables: ['Wants a family someday', 'Doesn’t make me guess where I stand', 'Treats my friends well'], pace: 'steady', not_repeating: 'Staying because the beginning felt good.' } })
+  const ds: [string, number, string, string, string[], string, string][] = [
+    ['R.', 30, 'Unsettled', 'Not really', ['Rushed things', 'Talked over me'], 'No', 'Said yes the same day he asked. Felt rushed.'],
+    ['D.', 22, 'Unsure', 'Mostly', ['Curious'], 'Maybe', ''],
+    ['J.', 12, 'Calm', 'Yes', ['Kind', 'Curious', 'Asked about me'], 'Yes', 'Easy to talk to.'],
+    ['J.', 5, 'Calm', 'Yes', ['Kind', 'Respected my pace', 'Made me laugh'], 'Yes', 'Walked me to my car without making it a thing.'],
+  ]
+  for (const [who, ago, feel, myself, fit, again, notes] of ds) {
+    const d = await M('log_date', { p_who: who, p_when: 'tonight' })
+    await M('debrief_date', { p_id: d.id, p: { feel, myself, fit, again, notes } })
+    await db.query(`update dates set created_at = now() - make_interval(days => $2::int) where id = $1`, [d.id, ago])
+  }
+  await M('add_journal', { p_prompt: 'What did you like about who you were today?', p_body: 'I asked for what I wanted instead of going along with the plan.' })
 }
 
 async function backdate(db: PGlite, table: string, id: string, daysAgo: number, respondedDaysAgo: number | null) {

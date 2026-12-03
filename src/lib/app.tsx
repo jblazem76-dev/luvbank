@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { backend, plain, type Backend, type User } from './backend'
 
 export type Profile = { id: string; name: string; start_path: string | null; receive_order: string[]; give_order: string[]; accountant: string;
-  working_on: string; read_status: boolean; score_display: 'tap' | 'always' | 'stage'; notif_preview: string; theme: 'system' | 'light' | 'dark'; onboarded: boolean; created_at: string }
+  working_on: string; read_status: boolean; score_display: 'tap' | 'always' | 'stage'; notif_preview: string; theme: 'system' | 'light' | 'dark'; onboarded: boolean; created_at: string; talk_style?: 'practical' | 'reflective' | 'encouraging' }
 export type Me = { profile: Profile | null; private: any; couple: any; partner: { id: string; name: string; receive_order: string[]; give_order: string[]; working_on: string; read_status: boolean } | null; unread: number }
 
 type Ctx = { be: Backend; user: User | null; me: Me | null; ready: boolean; tick: number; reload: () => Promise<void> }

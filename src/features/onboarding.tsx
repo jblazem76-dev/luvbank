@@ -1,6 +1,7 @@
 import { useRef, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp, useAction, useData } from '../lib/app'
+import { StyleStep } from './chapters'
 import { LANGS, LANG_ORDER, HOPES, type Lang } from '../content/copy'
 import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
 import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, Empty, toast } from '../ui/kit'
@@ -8,7 +9,7 @@ import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, I
 /** Alex's path has 7 steps; a partner who joined sets up their side in 5. */
 function useFlow() {
   const joined = useLocation().pathname.startsWith('/setup')
-  const order = joined ? ['receive', 'give', 'hopes', 'privacy', 'accountant'] : ['path', 'names', 'receive', 'give', 'hopes', 'privacy', 'accountant']
+  const order = joined ? ['style', 'receive', 'give', 'hopes', 'privacy', 'accountant'] : ['path', 'style', 'names', 'receive', 'give', 'hopes', 'privacy', 'accountant']
   const stepOf = (k: string) => order.indexOf(k) + 1
   const next = (k: string) => order[order.indexOf(k) + 1]
   return { joined, total: order.length, stepOf, next, url: (k: string) => joined ? `/setup/${k}` : `/start/${k}` }
@@ -21,19 +22,21 @@ export function StartPath() {
   return (
     <Screen>
       <div style={{ height: 14 }} />
-      <Steps step={1} of={7} />
+      <Steps step={1} of={f.total} />
       <Body>
-        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How are you starting?</h1>
-        <p className="t-body sec a-in d2">There’s no wrong answer. You can change this later.</p>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Where are you right now?</h1>
+        <p className="t-body sec a-in d2">There’s no wrong answer, and you can change it as life does.</p>
         <Choices value={v} onChange={setV} options={[
-          { value: 'together', title: 'Together', meta: 'You and your partner, both in from the start.' },
-          { value: 'solo', title: 'On my own', meta: 'Just you for now. Invite someone later, or never.' },
+          { value: 'single', title: 'Single', meta: 'Getting clear on what I want before anyone else.' },
+          { value: 'dating', title: 'Dating', meta: 'Seeing someone, or a few people. Nothing official yet.' },
+          { value: 'together', title: 'Together', meta: 'We’re a couple, and we’re both in from the start.' },
+          { value: 'solo', title: 'On my own', meta: 'I’m in a relationship. My partner isn’t here yet.' },
           { value: 'rebuilding', title: 'Rebuilding after something', meta: 'Going slower, with more room for repair.' },
         ]} />
-        <p className="t-small">Only you see which path you picked.</p>
+        <p className="t-small">Only you see which one you picked.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!v} onClick={async () => { if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('names')) }}>Continue</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!v} onClick={async () => { if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('style')) }}>Continue</Btn></Bar>
     </Screen>
   )
 }
@@ -43,11 +46,11 @@ export function Names() {
   const { run, busy, error } = useAction()
   const [name, setName] = useState(me?.profile?.name ?? '')
   const [partner, setPartner] = useState(me?.private?.partner_name ?? '')
-  const solo = me?.profile?.start_path === 'solo'
+  const solo = ['solo', 'single', 'dating'].includes(me?.profile?.start_path ?? '')
   return (
     <Screen>
-      <Top back={f.url('path')} />
-      <Steps step={2} of={7} />
+      <Top back={f.url('style')} />
+      <Steps step={f.stepOf('names')} of={f.total} />
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>{solo ? 'What should we call you?' : 'What should we call you both?'}</h1>
         <p className="t-body sec">First names are enough.{!solo && ' Your partner can change theirs after you pair.'}</p>
@@ -128,7 +131,7 @@ export function Receive() {
   const [order, setOrder] = useState<Lang[]>((me?.profile?.receive_order?.length ? me.profile.receive_order : LANG_ORDER) as Lang[])
   return (
     <Screen>
-      <Top back={f.joined ? '/paired-b' : f.url('names')} />
+      <Top back={f.joined ? f.url('style') : f.url('names')} />
       <Steps step={f.stepOf('receive')} of={f.total} />
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How do you like to receive care?</h1>
@@ -256,7 +259,8 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
     if (r === null) return
     await reload()
     if (fromSettings) { toast(`${ACCOUNTANTS[pick].name} is your accountant now.`); nav(-1); return }
-    nav(f.joined ? '/' : solo ? '/solo' : '/invite')
+    const sp = me?.profile?.start_path
+    nav(f.joined ? '/' : sp === 'dating' || sp === 'single' ? '/dating' : solo ? '/solo' : '/invite')
   }
   return (
     <Screen>
@@ -435,7 +439,7 @@ export function PairedB() {
       </Body>
       <Bar>
         <Btn to="/">Go to my Home</Btn>
-        <Btn kind="secondary" to="/setup/receive">Set up my side now</Btn>
+        <Btn kind="secondary" to="/setup/style">Set up my side now</Btn>
         <Btn kind="link" to="/settings/what-partner-sees">What {p} can see</Btn>
       </Bar>
     </Screen>
@@ -533,4 +537,9 @@ export function InviteConfirm() {
       </Bar>}
     </Screen>
   )
+}
+
+export function StyleOnb() {
+  const f = useFlow(); const nav = useNavigate()
+  return <StyleStep back={f.joined ? '/paired-b' : f.url('path')} onDone={() => nav(f.url(f.next('style')))} />
 }
