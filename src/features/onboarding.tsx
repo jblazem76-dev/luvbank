@@ -1,0 +1,437 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useApp, useAction, useData } from '../lib/app'
+import { LANGS, LANG_ORDER, HOPES, type Lang } from '../content/copy'
+import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
+import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, toast } from '../ui/kit'
+
+/** Alex's path has 7 steps; a partner who joined sets up their side in 5. */
+function useFlow() {
+  const joined = useLocation().pathname.startsWith('/setup')
+  const order = joined ? ['receive', 'give', 'hopes', 'privacy', 'accountant'] : ['path', 'names', 'receive', 'give', 'hopes', 'privacy', 'accountant']
+  const stepOf = (k: string) => order.indexOf(k) + 1
+  const next = (k: string) => order[order.indexOf(k) + 1]
+  return { joined, total: order.length, stepOf, next, url: (k: string) => joined ? `/setup/${k}` : `/start/${k}` }
+}
+
+export function StartPath() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const [v, setV] = useState<string | null>(me?.profile?.start_path ?? 'together')
+  return (
+    <Screen>
+      <div style={{ height: 14 }} />
+      <Steps step={1} of={7} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How are you starting?</h1>
+        <p className="t-body sec a-in d2">There’s no wrong answer. You can change this later.</p>
+        <Choices value={v} onChange={setV} options={[
+          { value: 'together', title: 'Together', meta: 'You and your partner, both in from the start.' },
+          { value: 'solo', title: 'On my own', meta: 'Just you for now. Invite someone later, or never.' },
+          { value: 'rebuilding', title: 'Rebuilding after something', meta: 'Going slower, with more room for repair.' },
+        ]} />
+        <p className="t-small">Only you see which path you picked.</p>
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} disabled={!v} onClick={async () => { if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('names')) }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function Names() {
+  const { me, reload } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const [name, setName] = useState(me?.profile?.name ?? '')
+  const [partner, setPartner] = useState(me?.private?.partner_name ?? '')
+  const solo = me?.profile?.start_path === 'solo'
+  return (
+    <Screen>
+      <Top back={f.url('path')} />
+      <Steps step={2} of={7} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>{solo ? 'What should we call you?' : 'What should we call you both?'}</h1>
+        <p className="t-body sec">First names are enough.{!solo && ' Your partner can change theirs after you pair.'}</p>
+        <Field label="Your name" id="n1"><input id="n1" className="input" value={name} onChange={e => setName(e.target.value)} autoComplete="given-name" /></Field>
+        {!solo && <Field label="Your partner’s name" id="n2" hint="On your own for now? Leave your partner’s name blank."><input id="n2" className="input" value={partner} onChange={e => setPartner(e.target.value)} /></Field>}
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} disabled={!name.trim()} onClick={async () => {
+        if (await run('save_onboarding', { p: { name: name.trim(), partner_name: partner.trim() } }) !== null) { await reload(); nav(f.url('receive')) }
+      }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+function Ranker({ order, setOrder }: { order: Lang[]; setOrder: (o: Lang[]) => void }) {
+  const move = (i: number, d: -1 | 1) => { const o = [...order]; const j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o) }
+  return (
+    <ol className="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Your order">
+      {order.map((l, i) => (
+        <li key={l} className="row a-in" style={{ animationDelay: `${i * 50}ms`, minHeight: 64, ...(i === 0 ? { border: '2px solid var(--accent)' } : {}) }}>
+          <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 13, color: 'var(--accent)', flex: 'none' }}>{i + 1}</span>
+          <span className="grow"><span className="t-h3">{LANGS[l].title}</span><span className="t-small">{LANGS[l].meta}</span></span>
+          <span style={{ display: 'flex', flexDirection: 'column' }}>
+            <button className="icon-btn" style={{ height: 30 }} aria-label={`Move ${LANGS[l].title} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="back" size={18} style={{ transform: 'rotate(90deg)', opacity: i === 0 ? .3 : 1 }} /></button>
+            <button className="icon-btn" style={{ height: 30 }} aria-label={`Move ${LANGS[l].title} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><Icon name="back" size={18} style={{ transform: 'rotate(-90deg)', opacity: i === order.length - 1 ? .3 : 1 }} /></button>
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function Receive() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const partner = f.joined ? (me?.partner?.name ?? 'Your partner') : (me?.private?.partner_name || 'Your partner')
+  const [order, setOrder] = useState<Lang[]>((me?.profile?.receive_order?.length ? me.profile.receive_order : LANG_ORDER) as Lang[])
+  return (
+    <Screen>
+      <Top back={f.joined ? '/paired-b' : f.url('names')} />
+      <Steps step={f.stepOf('receive')} of={f.total} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How do you like to receive care?</h1>
+        <p className="t-body sec">Put what matters most to you at the top. There’s no wrong order, and you can change it later.</p>
+        <p className="t-small">{f.joined ? `${partner} will see your order, so they know what lands.` : `${partner} will see your order once you pair, so they know what lands.`}</p>
+        <Ranker order={order} setOrder={setOrder} />
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { receive_order: order } }) !== null) nav(f.url('give')) }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+const TIP: Record<Lang, string> = {
+  words: 'hear it in words. When you do something kind, say it out loud too.',
+  time: 'get undivided time. Put the phone away when you show up.',
+  acts: 'have something taken off your plate. Say what would help most.',
+  touch: 'feel it up close. A hand or a hug says it for you.',
+  gifts: 'get a small “I thought of you”. Tell your partner that’s what lands.',
+}
+
+export function Give() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const recv = (me?.profile?.receive_order?.length ? me.profile.receive_order : LANG_ORDER) as Lang[]
+  const [order, setOrder] = useState<Lang[]>((me?.profile?.give_order?.length ? me.profile.give_order : ['acts', 'time', 'words', 'touch', 'gifts']) as Lang[])
+  const differs = order[0] !== recv[0]
+  return (
+    <Screen>
+      <Top back={f.url('receive')} />
+      <Steps step={f.stepOf('give')} of={f.total} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>And how do you tend to give it?</h1>
+        <p className="t-body sec">How you naturally show care, which isn’t always how you like to get it.</p>
+        <div className="card soft a-rise d3">
+          <p className="t-label" style={{ color: 'var(--accent)' }}>Worth knowing</p>
+          <p className="t-body" style={{ fontSize: 14 }}>{differs
+            ? `You give with ${LANGS[order[0]].short}, but you most like to ${TIP[recv[0]]}`
+            : `You give the way you like to receive: ${LANGS[order[0]].short}. Check your partner’s order once you pair. It may be different.`}</p>
+        </div>
+        <Ranker order={order} setOrder={setOrder} />
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { give_order: order } }) !== null) nav(f.url('hopes')) }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function Hopes() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const [picked, setPicked] = useState<string[]>(me?.private?.hopes ?? [])
+  const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? [p[1], h] : [...p, h])
+  return (
+    <Screen>
+      <Top back={f.url('give')} />
+      <Steps step={f.stepOf('hopes')} of={f.total} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>What would make this worth it?</h1>
+        <p className="t-body sec">Pick up to two. The guide you’ll choose in a moment (we call them accountants) uses this to know what to notice. Only you see it.</p>
+        <div className="list" role="group" aria-label="Choose up to two">
+          {HOPES.map(h => <Choice key={h} multi checked={picked.includes(h)} onClick={() => toggle(h)} title={h} />)}
+        </div>
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { hopes: picked } }) !== null) nav(f.url('privacy')) }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function Privacy() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const partner = f.joined ? (me?.partner?.name ?? 'Your partner') : (me?.private?.partner_name || 'Your partner')
+  const [improve, setImprove] = useState<boolean>(me?.private?.help_improve ?? false)
+  const [read, setRead] = useState<boolean>(me?.profile?.read_status ?? true)
+  const [research, setResearch] = useState<boolean>(me?.private?.research ?? false)
+  const lines = [
+    f.joined ? `Your entries are encrypted. Only you and ${partner} can read them.` : 'Your entries are encrypted. Only you and the partner you invite can read them.',
+    `${partner} never sees your drafts or your accountant’s notes. Game answers show only after you’ve both finished.`,
+    'You can export or delete everything, any time.',
+    'We never sell your data. Any ads or sponsors are clearly labelled, and never use what you write.',
+  ]
+  return (
+    <Screen>
+      <Top back={f.url('hopes')} />
+      <Steps step={f.stepOf('privacy')} of={f.total} />
+      <Body tight>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Your privacy, in plain words</h1>
+        {lines.map((l, i) => (
+          <div key={i} className="a-in" style={{ animationDelay: `${120 + i * 70}ms`, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <Icon name={i === 0 ? 'lock' : i === 1 ? 'eye' : i === 2 ? 'book' : 'shield'} size={20} color="var(--accent)" style={{ marginTop: 2, flex: 'none' }} />
+            <p className="t-body" style={{ fontSize: 14 }}>{l}</p>
+          </div>
+        ))}
+        <Switch checked disabled onChange={() => {}} label="Store my entries · needed" meta="So the app works. Encrypted, and only for the two of you." />
+        <Switch checked={read} onChange={setRead} label={`Show ${partner} when I’ve read something`} meta={`${partner} sees “read” or “needs a little time”, nothing more. On by default.`} />
+        <Switch checked={improve} onChange={setImprove} label="Help improve LUVBANK" meta="Anonymous usage counts, never what you write." />
+        <Switch checked={research} onChange={setResearch} label="Research invitations" meta="Now and then, ask if we can learn from you." />
+        <a href="/privacy" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>Read the full privacy policy</a>
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar>
+        <Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { help_improve: improve, read_status: read, research } }) !== null) nav(f.url('accountant')) }}>I agree, continue</Btn>
+        <p className="t-small center">You can change the optional ones in Settings.</p>
+      </Bar>
+    </Screen>
+  )
+}
+
+const SUGGEST: Record<string, AccountantKey> = {
+  'Noticing the small things more': 'owl', 'Arguing better, and making up faster': 'lion', 'Feeling appreciated': 'peach',
+  'Rebuilding trust after something hard': 'bear', 'Planning our future together': 'pine', 'Just curious': 'otter',
+}
+
+export function AccountantPick({ fromSettings = false }: { fromSettings?: boolean }) {
+  const { me, reload } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const suggested: AccountantKey = SUGGEST[me?.private?.hopes?.[0] ?? ''] ?? 'owl'
+  const [pick, setPick] = useState<AccountantKey>(fromSettings ? (me?.profile?.accountant as AccountantKey) : suggested)
+  const partner = me?.partner?.name ?? (me?.private?.partner_name || 'Your partner')
+  const solo = me?.profile?.start_path === 'solo'
+  const done = async () => {
+    const r = await run('save_onboarding', { p: { accountant: pick, ...(fromSettings ? {} : { onboarded: true }) } })
+    if (r === null) return
+    await reload()
+    if (fromSettings) { toast(`${ACCOUNTANTS[pick].name} is your accountant now.`); nav(-1); return }
+    nav(f.joined ? '/' : solo ? '/solo' : '/invite')
+  }
+  return (
+    <Screen>
+      {fromSettings ? <Top back title="Your accountant" /> : <><div style={{ height: 14 }} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
+      <Body tight>
+        {!fromSettings && <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Choose your accountant</h1>}
+        <p className="t-body sec a-in d2" style={{ fontSize: 14 }}>They notice patterns and speak only to you. {solo ? '' : `${partner} never sees their notes. `}We suggested {ACCOUNTANTS[suggested].name} from your answers; pick anyone.</p>
+        <div role="radiogroup" aria-label="Accountants" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
+          {CAST.map((k, i) => (
+            <button key={k} role="radio" aria-checked={pick === k} onClick={() => setPick(k)} className="a-in"
+              style={{ animationDelay: `${i * 60}ms`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 8px 12px', borderRadius: 18, cursor: 'pointer',
+                background: 'var(--surface)', border: pick === k ? '2px solid var(--accent)' : '1px solid var(--line)', color: 'var(--text)' }}>
+              <Character who={k} size={84} className={pick === k ? 'a-beat' : ''} />
+              <span className="t-h3">{ACCOUNTANTS[k].name}</span>
+              <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--sec)' }}>{ACCOUNTANTS[k].style}</span>
+            </button>
+          ))}
+        </div>
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar>
+        <div key={pick} className="card soft a-rise" style={{ padding: '12px 14px', gap: 4 }}>
+          <span className="t-label" style={{ color: 'var(--accent)' }}>{ACCOUNTANTS[pick].name} would say</span>
+          <span style={{ fontSize: 14 }}>{SIGNATURE[pick]}</span>
+        </div>
+        <Btn busy={busy} onClick={done}>Choose {ACCOUNTANTS[pick].name}</Btn>
+        <p className="t-small center">You can change this any time in Settings.</p>
+      </Bar>
+    </Screen>
+  )
+}
+
+const SEES: [string, string][] = [
+  ['Things you’ve both confirmed', 'Yes'], ['Your words on confirmed entries', 'Yes'], ['Your shared score and stage', 'Yes'],
+  ['Your profile and love language', 'Yes'], ['That you’ve read something', 'Yes, unless you turn it off'], ['A buddy’s view of your stage', 'Only if you both say yes'],
+]
+const NEVER: [string, string][] = [['Drafts and unsent replies', 'Never'], ['Your accountant’s notes', 'Never'], ['Your private game answers', 'Only after you both finish']]
+
+export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
+  return (
+    <div className="card a-in d3" style={{ gap: 0 }}>
+      <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${who} will see` : `Once you’re paired, ${who} will see`}</p>
+      {SEES.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)', textAlign: 'right' }}>{joined && v.startsWith('Yes, unless') ? 'Yes. Turn it off under Us' : v}</b></div>)}
+      <p className="t-label" style={{ margin: '14px 0 6px' }}>{joined ? `${who} will never see` : 'Never shared'}</p>
+      {NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}
+    </div>
+  )
+}
+
+export function Invite() {
+  const { me, be, reload } = useApp(); const nav = useNavigate()
+  const { data, error, retry } = useData<{ code: string; status: string }>('create_invite')
+  const partner = me?.private?.partner_name || 'your partner'
+  const Partner = me?.private?.partner_name || 'Your partner'
+  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired') }, [me?.couple?.status]) // eslint-disable-line
+  const share = async () => {
+    if (!data) return
+    const text = `Join me on LuvBank. My code is ${data.code}. ${location.origin}/join`
+    if (navigator.share) { try { await navigator.share({ text }); nav('/invite/sent') } catch { /* cancelled */ } }
+    else { await navigator.clipboard.writeText(text); toast('Invite copied'); nav('/invite/sent') }
+  }
+  return (
+    <Screen>
+      <Top title="Invite your partner" back="/" />
+      <Body>
+        <div className="card soft a-pop center" style={{ alignItems: 'center' }}>
+          <p className="t-label">Your invite code</p>
+          {error ? <ErrorBox onRetry={retry}>The code didn’t load. Nothing was sent.</ErrorBox>
+            : <p className="t-num" style={{ fontSize: 34, fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{data?.code ?? '— — —'}</p>}
+          <p className="t-small">Works once. Expires in 7 days.</p>
+        </div>
+        <SeesTable who={Partner} />
+        <p className="t-small">Nothing of yours is visible until {partner} accepts.</p>
+      </Body>
+      <Bar>
+        <Btn onClick={share} disabled={!data}>Share invite</Btn>
+        <Btn kind="secondary" disabled={!data} onClick={async () => { await navigator.clipboard?.writeText(data!.code); toast('Code copied'); nav('/invite/sent') }}>Copy code</Btn>
+        {be.mode === 'demo' && data && (be.demo as any).simulateJoin &&
+          <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/paired') }}>Preview: have {partner} join</Btn>}
+      </Bar>
+    </Screen>
+  )
+}
+
+export function InviteSent() {
+  const { me, be, reload } = useApp(); const nav = useNavigate()
+  const { data } = useData<{ code: string }>('create_invite')
+  const code = data?.code
+  const partner = me?.private?.partner_name || 'your partner'
+  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired') }, [me?.couple?.status]) // eslint-disable-line
+  return (
+    <Screen>
+      <Top title="Invite sent" back="/invite" />
+      <Body>
+        <div className="card soft center a-in" style={{ alignItems: 'center' }}>
+          <p className="t-label">Invite code</p>
+          <p className="t-num" style={{ fontSize: 30, fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{code ?? '—'}</p>
+          <p className="t-small">Works once. Expires in 7 days.</p>
+        </div>
+        <div className="row a-in d2"><span className="well a-pulse" style={{ borderRadius: 22 }}><Icon name="clock" /></span>
+          <span className="grow"><span className="t-h3">Waiting for {partner} to join</span><span className="t-small">This screen updates the moment they do.</span></span></div>
+        <p className="t-small">Nothing of yours is visible until {partner} accepts. You can look around while you wait.</p>
+        <p className="t-small">{partner} will see the same list you just read, from their side, before saying yes.</p>
+      </Body>
+      <Bar>
+        {be.mode === 'demo' && code && (be.demo as any).simulateJoin && <Btn kind="secondary" onClick={async () => { await (be.demo as any).simulateJoin(code); await reload(); nav('/paired') }}>Preview: have {partner} join</Btn>}
+        <Btn kind="link" to="/">Look around first</Btn>
+      </Bar>
+    </Screen>
+  )
+}
+
+export function Paired() {
+  const { me } = useApp()
+  const p = me?.partner?.name ?? 'your partner'
+  return (
+    <Screen>
+      <Body style={{ alignItems: 'center', textAlign: 'center', paddingTop: 90, gap: 18 }}>
+        <div className="a-pop" style={{ display: 'flex', gap: 14 }}><Avatar name={me?.profile?.name} size={84} /><Avatar name={p} size={84} tone="soft" /></div>
+        <h1 className="t-h1 a-in d3">You’re paired</h1>
+        <p className="t-body sec a-in d4">You and {p} share one record now. Nothing counts until the other person says it did. That rule never changes.</p>
+      </Body>
+      <Bar>
+        <Btn to="/log/deposit">Log your first deposit</Btn>
+        <Btn kind="link" to="/notifications/opt-in">Look around first</Btn>
+        <p className="t-small center">You can unpair any time in Settings.</p>
+      </Bar>
+    </Screen>
+  )
+}
+
+export function JoinWelcome() {
+  const { me, reload } = useApp(); const nav = useNavigate()
+  const code = localStorage.getItem('lb-join-code') ?? ''
+  const { data, error, loading, retry } = useData<{ inviter: string } | null>('peek_invite', { p_code: code })
+  const { run, busy, error: err } = useAction()
+  const who = data?.inviter || 'Your partner'
+  if (me?.couple?.status === 'active') { nav('/'); return null }
+  return (
+    <Screen>
+      <Top back="/join" />
+      <Body>
+        {loading ? <div className="skel" style={{ height: 140 }} /> : error ? <ErrorBox onRetry={retry} /> : !data ? <ErrorBox title="That invite isn’t open anymore">Ask your partner for a new code.</ErrorBox> :
+          <>
+            <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
+              <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{who} invited you</p>
+              <h1 style={{ margin: 0, font: '700 20px/1.2 inherit' }}>Before you say yes</h1>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you accept. You can unpair at any time, and both histories stay intact.</p>
+            </div>
+            <SeesTable who={who} joined />
+          </>}
+        {err && <ErrorBox title="You’re not paired yet">{err}</ErrorBox>}
+      </Body>
+      <Bar>
+        <Btn busy={busy} disabled={!data} onClick={async () => {
+          if (await run('join_with_code', { p_code: code }) !== null) { localStorage.removeItem('lb-join-code'); await reload(); nav('/paired-b') }
+        }}>Accept and pair with {who}</Btn>
+        <Btn kind="link" onClick={() => { localStorage.removeItem('lb-join-code'); nav('/start') }}>Not now</Btn>
+      </Bar>
+    </Screen>
+  )
+}
+
+export function PairedB() {
+  const { me } = useApp()
+  const p = me?.partner?.name ?? 'your partner'
+  return (
+    <Screen>
+      <Body style={{ alignItems: 'center', textAlign: 'center', paddingTop: 90, gap: 18 }}>
+        <div className="a-pop" style={{ display: 'flex', gap: 14 }}><Avatar name={me?.profile?.name} size={84} /><Avatar name={p} size={84} tone="soft" /></div>
+        <h1 className="t-h1 a-in d3">You’re paired with {p}</h1>
+        <p className="t-body sec a-in d4">You and {p} share one record now. Nothing counts until the other person says it did. That rule never changes.</p>
+        <div className="card a-in d6" style={{ textAlign: 'left' }}><span className="t-h3">Set up your side whenever you like</span><span className="t-small">How you like to be cared for, and a guide that speaks only to you. Find it under Us.</span></div>
+      </Body>
+      <Bar>
+        <Btn to="/">Go to my Home</Btn>
+        <Btn kind="secondary" to="/setup/receive">Set up my side now</Btn>
+        <Btn kind="link" to="/settings/what-partner-sees">What {p} can see</Btn>
+      </Bar>
+    </Screen>
+  )
+}
+
+export function PushOptIn() {
+  const { me } = useApp(); const nav = useNavigate()
+  const { run, busy } = useAction()
+  const p = me?.partner?.name ?? 'your partner'
+  const rows = useMemo(() => [
+    ['heart', `When ${p} leaves you a note`, 'So it never waits long for an answer.'],
+    ['word', 'When something is named or repaired', 'You always get a chance to reply.'],
+    ['spark', 'Accountant notes and game turns', 'A few a week, never at night.'],
+    ['lock', 'Words stay off your lock screen', `${p}’s words and your accountant’s notes only show inside the app, unless you choose otherwise.`],
+  ] as const, [p])
+  const enable = async () => {
+    let ok = false
+    try { ok = 'Notification' in window && (await Notification.requestPermission()) === 'granted' } catch { ok = false }
+    await run('update_profile', { p: { push_enabled: ok } })
+    toast(ok ? 'Notifications are on.' : 'Notifications are off. You can turn them on in Settings.')
+    nav('/')
+  }
+  return (
+    <Screen>
+      <Top close="/" />
+      <Body>
+        <span className="well a-pop" style={{ width: 64, height: 64, borderRadius: 20 }}><Icon name="bell" size={30} /></span>
+        <h1 className="t-h1 a-in d2">Know when something needs you</h1>
+        {rows.map(([ic, t, m], i) => <div key={t} className="a-in" style={{ animationDelay: `${200 + i * 80}ms` }}><Row2 icon={ic} t={t} m={m} /></div>)}
+      </Body>
+      <Bar>
+        <Btn busy={busy} onClick={enable}>Turn on notifications</Btn>
+        <Btn kind="link" to="/">Not now</Btn>
+        <p className="t-small center">Change any of this later in Settings.</p>
+      </Bar>
+    </Screen>
+  )
+}
+function Row2({ icon, t, m }: { icon: any; t: string; m: string }) {
+  return <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}><span className="well"><Icon name={icon} /></span><span><span className="t-h3" style={{ display: 'block' }}>{t}</span><span className="t-small">{m}</span></span></div>
+}

@@ -51,5 +51,19 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 4. Admin and moderation tooling
 5. Exact scoring coefficients (above)
 6. Icon set: line icons drawn inline for now
-7. Supabase project not yet created (cost confirmation declined on 3 Dec 2026). App runs in demo mode until it is.
+7. Supabase: project `ycmtytcfyjftsdhgibqd` exists (luvbank org). This session's connector can't reach that org yet, so the migrations aren't applied. App runs in demo mode until they are.
 8. New GitHub repo: this session can't create one; code is ready to push.
+9. Gift ideas: paid placements are designed but have no supplier. The screen ships with "something you do" ideas only; sponsored cards appear once a supplier contract exists, always marked.
+10. Bid Spotter noticing week (BidWeek board): not built yet. The sealed guess-and-reveal is.
+11. Preview mode logs a harmless storage error on the very first load in a fresh browser; the app recovers.
+
+## Calls made while building (3 Dec 2026)
+
+- **The Specific Ask** goes out as a nudge (`Ask · …`). One open ask each, so asks never pile up. Doing it is logged as a normal deposit and needs the other's confirmation.
+- **Caught You** notes can arrive later as a surprise (24 to 72 hours). The recipient can't read them before then; the read policy enforces it at the query layer. They never count.
+- **Withdrawing a pending deposit** closes it. Nothing is deleted (Rule 3).
+- **36 Questions** uses original questions written for LuvBank, in the same three-set shape. Progress is kept on the device only; nothing said is saved.
+- **Vault sealed answers** (Devotional, Advent, Money, Parenting check-ins) reuse the game engine, so Rule 4 holds the same way: neither sees the other's answer until both have answered.
+- **Joint Vault add-ons** open only on the second yes. Declining a request closes it; nothing opens.
+- **Date Night** shares only the title and time, and offers a calendar file rather than reading either calendar.
+- **Preview bar** sits in a thin strip at the top so it never covers a button.

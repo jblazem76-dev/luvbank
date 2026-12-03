@@ -9,6 +9,11 @@ language sql stable security definer set search_path = public as $$
    order by created_at desc limit 1
 $$;
 
+create or replace function public.last_couple_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from couples where a_id = auth.uid() or b_id = auth.uid() order by created_at desc limit 1
+$$;
+
 create or replace function public.is_member(cid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from couples c where c.id = cid and (c.a_id = auth.uid() or c.b_id = auth.uid()))
@@ -29,6 +34,11 @@ begin
   if c.id is null then raise exception 'You’re not paired yet.'; end if;
   return c;
 end $$;
+
+create or replace function public.space_pause(cid uuid) returns pauses
+language sql stable security definer set search_path = public as $$
+  select * from pauses where couple_id = cid and kind = 'space' and status = 'active' order by created_at desc limit 1
+$$;
 
 create or replace function public.session_revealed(sid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -85,7 +95,7 @@ create policy read_answers on game_answers for select to authenticated
              and exists (select 1 from game_sessions s where s.id = session_id and is_member(s.couple_id))));
 create policy read_pauses on pauses for select to authenticated using (is_member(couple_id));
 create policy read_life on life_events for select to authenticated using (is_member(couple_id));
-create policy read_nudges on nudges for select to authenticated using (is_member(couple_id));
+create policy read_nudges on nudges for select to authenticated using (is_member(couple_id) and (from_id = auth.uid() or created_at <= now()));
 create policy read_vault on vault_accounts for select to authenticated
   using ((scope = 'personal' and owner_id = auth.uid()) or (scope = 'joint' and is_member(couple_id)));
 create policy read_vault_entries on vault_entries for select to authenticated
@@ -139,16 +149,23 @@ insert into score_config values
   ('opening',500),('deposit_base',12),('match',1.5),
   ('effort_small',1),('effort_planned',1.33),('effort_big',1.67),('effort_milestone',2.5),
   ('w_missed_promise',20),('w_how_said',18),('w_left_out',16),('w_other',14),
-  ('repair_same_day',0.8),('repair_later',0.5),('unresolved_days',14),('unresolved_extra',0.25);
+  ('repair_same_day',0.8),('gentle_named',0.5),('gentle_support',1.25),('repair_later',0.5),('unresolved_days',14),('unresolved_extra',0.25);
 
 create or replace function public.cfg(k text) returns numeric language sql stable security definer set search_path = public as $$
   select val from score_config where key = k
 $$;
 
+create or replace function public.in_gentle_week(p_user uuid, p_at timestamptz) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from life_events where author_id = p_user and kind in ('loss','change')
+                  and created_at <= p_at and created_at > p_at - interval '7 days')
+$$;
+
 create or replace function public.deposit_value(p_act text, p_effort text, p_receiver uuid) returns integer
 language sql stable security definer set search_path = public as $$
   select round(cfg('deposit_base') * cfg('effort_' || p_effort)
-         * case when (select receive_order[1] from profiles where id = p_receiver) = p_act then cfg('match') else 1 end)::int
+         * case when (select receive_order[1] from profiles where id = p_receiver) = p_act then cfg('match') else 1 end
+         * case when in_gentle_week(p_receiver, now()) then cfg('gentle_support') else 1 end)::int
 $$;
 
 -- Only confirmed deposits and replied-to withdrawals count. Pending never moves the score.
@@ -158,7 +175,8 @@ language sql stable security definer set search_path = public as $$
     select coalesce(sum(value),0) v from deposits
      where couple_id = cid and status = 'confirmed' and responded_at <= p_at
   ), w as (
-    select w.id, cfg('w_' || w.kind) as weight, w.created_at, w.replied_at,
+    select w.id, cfg('w_' || w.kind) * case when in_gentle_week(w.subject_id, w.created_at) then cfg('gentle_named') else 1 end as weight,
+           w.created_at, w.replied_at,
            (select min(r.created_at) from repairs r where r.withdrawal_id = w.id and r.created_at <= p_at) as repaired_at
       from withdrawals w
      where w.couple_id = cid and w.reply_kind in ('fair','more') and w.replied_at <= p_at
@@ -306,18 +324,27 @@ begin
   -- leave any pending invite of my own
   update couples set status = 'unpaired', unpaired_at = now() where a_id = auth.uid() and status = 'pending';
   update couples set b_id = auth.uid(), status = 'active', paired_at = now() where id = c.id;
+  -- the name the inviter used for them, until they set their own
+  update profiles set name = (select partner_name from profile_private where user_id = c.a_id)
+   where id = auth.uid() and coalesce(name,'') = '';
   perform notify(c.a_id, 'paired', c.id, name_of(auth.uid()) || ' joined you', 'You share one record now.', '/');
   perform refresh_stage(c.id);
   return get_me();
 end $$;
 
-create or replace function public.unpair() returns jsonb
+create or replace function public.peek_invite(p_code text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('inviter', (select name from profiles where id = c.a_id), 'ok', true)
+    from couples c where upper(code) = upper(trim(p_code)) and status = 'pending' and c.a_id <> auth.uid()
+$$;
+
+create or replace function public.unpair(p_note text default '') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c couples := require_couple(); other uuid := partner_id();
 begin
   update couples set status = 'unpaired', unpaired_at = now() where id = c.id;
   perform notify(other, 'unpaired', c.id, name_of(auth.uid()) || ' ended the pairing',
-    'Both of your histories are kept. Nothing was deleted.', '/');
+    coalesce(nullif(p_note,''), 'Both of your histories are kept. Nothing was deleted.'), '/');
   return get_me();
 end $$;
 
@@ -326,6 +353,7 @@ create or replace function public.log_deposit(p_act text, p_effort text, p_words
 language plpgsql security definer set search_path = public as $$
 declare c couples := require_couple(); other uuid := partner_id(); d deposits;
 begin
+  if (space_pause(c.id)).id is not null then raise exception 'You’re taking space right now. Nothing new can be logged until the pause ends.'; end if;
   insert into deposits (couple_id, logger_id, receiver_id, act, effort, words, value)
   values (c.id, auth.uid(), other, p_act, p_effort, coalesce(p_words,''), deposit_value(p_act, p_effort, other))
   returning * into d;
@@ -380,6 +408,7 @@ language plpgsql security definer set search_path = public as $$
 declare c couples := require_couple(); other uuid := partner_id(); w withdrawals;
 begin
   if coalesce(trim(p_words),'') = '' then raise exception 'Say what happened in your own words.'; end if;
+  if (space_pause(c.id)).id is not null then raise exception 'You’re taking space right now. Nothing new can be named until the pause ends.'; end if;
   insert into withdrawals (couple_id, logger_id, subject_id, kind, words)
   values (c.id, auth.uid(), other, p_kind, p_words) returning * into w;
   delete from drafts where owner_id = auth.uid() and kind = 'withdrawal';
@@ -543,7 +572,10 @@ begin
   ) s;
   return jsonb_build_object(
     'me', get_me(), 'paired', true,
-    'score', couple_score(cid), 'stage', stage_of(cid),
+    'score', couple_score(cid, coalesce((space_pause(cid)).accepted_at, now())), 'stage', stage_of(cid),
+    'space', to_jsonb(space_pause(cid)),
+    'pace', c.pace,
+    'gentle', in_gentle_week(me, now()) or in_gentle_week(other, now()),
     'week_delta', couple_score(cid) - couple_score(cid, now() - interval '7 days'),
     'decisions', decisions,
     'waiting', (select coalesce(jsonb_agg(jsonb_build_object('id',id,'words',words,'at',created_at,'act',act) order by created_at desc),'[]'::jsonb)
@@ -557,9 +589,9 @@ begin
     'week_by_act', (select coalesce(jsonb_object_agg(act, n),'{}'::jsonb) from (select act, count(*) n from deposits
                      where couple_id = cid and status = 'confirmed' and receiver_id = other and responded_at > now() - interval '7 days' group by act) z),
     'buddy', (select to_jsonb(b) from buddies b where couple_id = cid),
-    'pause', (select to_jsonb(p) from pauses p where couple_id = cid and status in ('asked','active')
-               and (resume_at is null or resume_at > now()) order by created_at desc limit 1),
-    'nudge', (select to_jsonb(n) from nudges n where couple_id = cid and from_id = other and seen_at is null order by created_at desc limit 1),
+    'pause', (select to_jsonb(p) from pauses p where couple_id = cid and (status = 'asked' and created_at > now() - interval '24 hours'
+               or (status = 'active' and kind = 'timeout' and resume_at > now())) order by created_at desc limit 1),
+    'nudge', (select to_jsonb(n) from nudges n where couple_id = cid and from_id = other and seen_at is null and created_at <= now() order by created_at desc limit 1),
     'graduation', (select to_jsonb(s) from stage_changes s where couple_id = cid and created_at > now() - interval '3 days'
                     and from_stage is not null order by created_at desc limit 1)
   );
@@ -567,7 +599,7 @@ end $$;
 
 create or replace function public.get_record() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare cid uuid := my_couple_id(); c couples;
+declare cid uuid := coalesce(my_couple_id(), last_couple_id()); c couples;
 begin
   select * into c from couples where id = cid;
   if c.id is null then return jsonb_build_object('items','[]'::jsonb); end if;
@@ -733,14 +765,35 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ═════════════════════════ care ═════════════════════════
-create or replace function public.request_pause(p_minutes int, p_note text) returns jsonb
+create or replace function public.request_pause(p_kind text, p_minutes int, p_note text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c couples := require_couple(); p pauses;
 begin
-  insert into pauses (couple_id, from_id, minutes, note, status, resume_at)
-  values (c.id, auth.uid(), p_minutes, coalesce(p_note,''), 'active', now() + make_interval(mins => p_minutes)) returning * into p;
-  perform notify(partner_id(), 'pause', p.id, name_of(auth.uid()) || ' asked for a pause',
-    'Back in ' || p_minutes || ' minutes. This is a pause, not an ending.', '/pause/' || p.id);
+  if p_kind = 'timeout' then
+    insert into pauses (couple_id, from_id, kind, minutes, note, status, accepted_at, resume_at)
+    values (c.id, auth.uid(), 'timeout', p_minutes, coalesce(p_note,''), 'active', now(), now() + make_interval(mins => p_minutes)) returning * into p;
+    perform notify(partner_id(), 'pause', p.id, name_of(auth.uid()) || ' asked for a pause',
+      'We’re okay. Back in about ' || p_minutes || ' minutes.', '/pause/' || p.id);
+  else
+    insert into pauses (couple_id, from_id, kind, minutes, note, status)
+    values (c.id, auth.uid(), 'space', 0, coalesce(p_note,''), 'asked') returning * into p;
+    perform notify(partner_id(), 'pause', p.id, name_of(auth.uid()) || ' asked to take some space', 'Nothing changes unless you accept.', '/pause/' || p.id);
+  end if;
+  return to_jsonb(p);
+end $$;
+
+create or replace function public.accept_pause(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare p pauses;
+begin
+  select * into p from pauses where id = p_id for update;
+  if p.id is null or not is_member(p.couple_id) or p.from_id = auth.uid() then raise exception 'That request isn’t yours to answer.'; end if;
+  if p.status <> 'asked' or p.created_at < now() - interval '24 hours' then
+    update pauses set status = 'lapsed' where id = p_id and status = 'asked';
+    raise exception 'That request has lapsed. Nothing changed.';
+  end if;
+  update pauses set status = 'active', accepted_at = now() where id = p_id returning * into p;
+  perform notify(p.from_id, 'pause', p.id, name_of(auth.uid()) || ' accepted', 'You’re taking space together. Either of you can end it.', '/');
   return to_jsonb(p);
 end $$;
 
@@ -749,7 +802,42 @@ language plpgsql security definer set search_path = public as $$
 declare p pauses;
 begin
   update pauses set status = 'ended' where id = p_id and is_member(couple_id) returning * into p;
+  if p.kind = 'space' then perform notify(partner_id(), 'pause', p.id, 'The pause has ended', 'Your record is open again.', '/'); end if;
   return to_jsonb(p);
+end $$;
+
+create or replace function public.set_pace(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c couples := require_couple();
+begin
+  update couples set pace = coalesce(p, '{}'::jsonb) where id = c.id returning * into c;
+  perform notify(partner_id(), 'pace', c.id, name_of(auth.uid()) || ' set a gentler pace', 'You can see and change it in Settings.', '/going-slower');
+  return to_jsonb(c);
+end $$;
+
+-- "Positive notice": the person who received it names it, so it counts at once (they are the confirmer).
+create or replace function public.log_notice(p_act text, p_words text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c couples := require_couple(); other uuid := partner_id(); d deposits;
+begin
+  if (space_pause(c.id)).id is not null then raise exception 'You’re taking space right now.'; end if;
+  insert into deposits (couple_id, logger_id, receiver_id, act, effort, words, value, status, responded_at)
+  values (c.id, other, auth.uid(), p_act, 'small', coalesce(p_words,''), deposit_value(p_act, 'small', auth.uid()), 'confirmed', now())
+  returning * into d;
+  perform notify(other, 'notice', d.id, name_of(auth.uid()) || ' noticed something you did', coalesce(p_words,''), '/history/deposit/' || d.id);
+  perform refresh_stage(c.id);
+  return to_jsonb(d);
+end $$;
+
+-- An old pending deposit can be taken back. Nothing was counted; it's closed, not erased.
+create or replace function public.withdraw_deposit(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d deposits;
+begin
+  select * into d from deposits where id = p_id for update;
+  if d.id is null or d.logger_id <> auth.uid() or d.status <> 'pending' then raise exception 'Only your own waiting entries can be taken back.'; end if;
+  update deposits set status = 'closed', closed_at = now() where id = p_id returning * into d;
+  return to_jsonb(d);
 end $$;
 
 create or replace function public.log_life_event(p_kind text, p_title text, p_body text, p_slower boolean) returns jsonb
@@ -762,12 +850,15 @@ begin
   return to_jsonb(e);
 end $$;
 
-create or replace function public.send_nudge(p_card text, p_words text) returns jsonb
+create or replace function public.send_nudge(p_card text, p_words text, p_delay_hours int default 0) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c couples := require_couple(); n nudges;
 begin
-  insert into nudges (couple_id, from_id, card, words) values (c.id, auth.uid(), p_card, coalesce(p_words,'')) returning * into n;
-  perform notify(partner_id(), 'nudge', n.id, name_of(auth.uid()) || ' sent you a nudge', p_card, '/nudge/' || n.id);
+  insert into nudges (couple_id, from_id, card, words, created_at)
+  values (c.id, auth.uid(), p_card, coalesce(p_words,''), now() + make_interval(hours => greatest(0, coalesce(p_delay_hours,0)))) returning * into n;
+  if coalesce(p_delay_hours,0) = 0 then
+    perform notify(partner_id(), 'nudge', n.id, name_of(auth.uid()) || ' sent you something', split_part(p_card, ' · ', 1), '/nudge/' || n.id);
+  end if;
   return to_jsonb(n);
 end $$;
 
@@ -821,7 +912,7 @@ begin
   insert into vault_entries (account_id, author_id, kind, body, shared) values (a.id, auth.uid(), p_kind, coalesce(p_body,'{}'::jsonb),
     case when a.scope = 'personal' then false else coalesce(p_shared, true) end) returning * into e;
   if a.scope = 'joint' and e.shared then
-    perform notify(partner_id(), 'vault_entry', e.id, name_of(auth.uid()) || ' added to ' || a.addon, '', '/vault/' || a.addon);
+    perform notify(partner_id(), 'vault_entry', e.id, name_of(auth.uid()) || ' added something to your shared Vault', '', '/vault/' || a.addon);
   end if;
   return to_jsonb(e);
 end $$;
@@ -832,6 +923,35 @@ declare g gift_commitments;
 begin
   insert into gift_commitments (owner_id, idea) values (auth.uid(), p_idea) returning * into g;
   return to_jsonb(g);
+end $$;
+
+
+-- "Needs a conversation": after talking, the receiver can still choose to count it (their confirmation), or either can let it go.
+create or replace function public.resolve_conversation(p_id uuid, p_count boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d deposits;
+begin
+  select * into d from deposits where id = p_id for update;
+  if d.id is null or not is_member(d.couple_id) then raise exception 'That entry isn’t in your record.'; end if;
+  if d.status <> 'didnt_land' then raise exception 'This one is already settled.'; end if;
+  if p_count then
+    if d.receiver_id <> auth.uid() then raise exception 'Only the person it was for can count it.'; end if;
+    update deposits set status = 'confirmed', responded_at = now() where id = p_id returning * into d;
+    perform notify(d.logger_id, 'confirmed', d.id, name_of(auth.uid()) || ' counted it after you talked', '', '/history/deposit/' || d.id);
+    perform refresh_stage(d.couple_id);
+  else
+    update deposits set status = 'closed', closed_at = now() where id = p_id returning * into d;
+  end if;
+  return to_jsonb(d);
+end $$;
+
+create or replace function public.ask_to_talk(p_withdrawal uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare w withdrawals;
+begin
+  select * into w from withdrawals where id = p_withdrawal;
+  if w.id is null or not is_member(w.couple_id) then raise exception 'That entry isn’t in your record.'; end if;
+  perform notify(partner_id(), 'talk', w.id, name_of(auth.uid()) || ' would like to talk about it', 'In person, when you’re both ready.', '/history/withdrawal/' || w.id);
 end $$;
 
 -- ═════════════════════════ execute grants ═════════════════════════
@@ -855,3 +975,5 @@ revoke execute on function public.stage_of(uuid) from authenticated;
 revoke execute on function public.ledger(uuid, int) from authenticated;
 revoke execute on function public.deposit_value(text, text, uuid) from authenticated;
 revoke execute on function public.require_couple() from authenticated;
+revoke execute on function public.space_pause(uuid) from authenticated;
+revoke execute on function public.in_gentle_week(uuid, timestamptz) from authenticated;

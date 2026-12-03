@@ -37,7 +37,8 @@ create table public.couples (
   code         text not null unique,
   created_at   timestamptz not null default now(),
   paired_at    timestamptz,
-  unpaired_at  timestamptz
+  unpaired_at  timestamptz,
+  pace         jsonb not null default '{}'::jsonb   -- "Going slower" settings, shared by both
 );
 create index on public.couples (a_id);
 create index on public.couples (b_id);
@@ -202,9 +203,11 @@ create table public.pauses (
   id           uuid primary key default gen_random_uuid(),
   couple_id    uuid not null references public.couples(id) on delete cascade,
   from_id      uuid not null references public.profiles(id),
-  minutes      integer not null,
+  kind         text not null default 'timeout' check (kind in ('timeout','space')),
+  minutes      integer not null default 20,
   note         text not null default '',
-  status       text not null default 'asked' check (status in ('asked','active','ended')),
+  status       text not null default 'asked' check (status in ('asked','active','ended','lapsed')),
+  accepted_at  timestamptz,
   resume_at    timestamptz,
   created_at   timestamptz not null default now()
 );
