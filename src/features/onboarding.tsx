@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useRef, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp, useAction, useData } from '../lib/app'
 import { LANGS, LANG_ORDER, HOPES, type Lang } from '../content/copy'
@@ -62,21 +62,62 @@ export function Names() {
   )
 }
 
+const LANG_ICON: Record<Lang, any> = { words: 'word', time: 'clock', acts: 'hand', touch: 'touch', gifts: 'gift' }
+const ROW = 88
+
+/** Drag the circles into order. Keyboard: focus a circle, then arrow up or down. */
 function Ranker({ order, setOrder }: { order: Lang[]; setOrder: (o: Lang[]) => void }) {
-  const move = (i: number, d: -1 | 1) => { const o = [...order]; const j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o) }
+  const [drag, setDrag] = useState<{ l: Lang; from: number; dy: number } | null>(null)
+  const [say, setSay] = useState('')
+  const start = useRef(0)
+  const to = drag ? Math.max(0, Math.min(order.length - 1, Math.round((drag.from * ROW + drag.dy) / ROW))) : -1
+  const commit = (from: number, toI: number) => {
+    if (from === toI) return
+    const o = [...order]; const [x] = o.splice(from, 1); o.splice(toI, 0, x); setOrder(o)
+    setSay(`${LANGS[x].title}, now number ${toI + 1} of ${o.length}`)
+    navigator.vibrate?.(8)
+  }
+  const yOf = (l: Lang, i: number) => {
+    if (!drag) return i * ROW
+    if (l === drag.l) return drag.from * ROW + drag.dy
+    if (drag.from < to && i > drag.from && i <= to) return (i - 1) * ROW
+    if (drag.from > to && i < drag.from && i >= to) return (i + 1) * ROW
+    return i * ROW
+  }
   return (
-    <ol className="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Your order">
-      {order.map((l, i) => (
-        <li key={l} className="row a-in" style={{ animationDelay: `${i * 50}ms`, minHeight: 64, ...(i === 0 ? { border: '2px solid var(--accent)' } : {}) }}>
-          <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 13, color: 'var(--accent)', flex: 'none' }}>{i + 1}</span>
-          <span className="grow"><span className="t-h3">{LANGS[l].title}</span><span className="t-small">{LANGS[l].meta}</span></span>
-          <span style={{ display: 'flex', flexDirection: 'column' }}>
-            <button className="icon-btn" style={{ height: 30 }} aria-label={`Move ${LANGS[l].title} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="back" size={18} style={{ transform: 'rotate(90deg)', opacity: i === 0 ? .3 : 1 }} /></button>
-            <button className="icon-btn" style={{ height: 30 }} aria-label={`Move ${LANGS[l].title} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}><Icon name="back" size={18} style={{ transform: 'rotate(-90deg)', opacity: i === order.length - 1 ? .3 : 1 }} /></button>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="rk" aria-label="Your order, most important first" style={{ height: order.length * ROW }}>
+        {order.map((l, i) => {
+          const me = drag?.l === l
+          const rank = me ? to : Math.round(yOf(l, i) / ROW)
+          return (
+            <li key={l} style={{ display: 'contents' }}>
+              <button type="button" className={`rk-row${me ? ' drag' : ''}${rank === 0 ? ' first' : ''}`}
+                style={{ transform: `translateY(${yOf(l, i)}px)` }}
+                aria-label={`${LANGS[l].title}, number ${i + 1} of ${order.length}. Drag, or use the arrow keys to move it.`}
+                onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); start.current = e.clientY; setDrag({ l, from: i, dy: 0 }) }}
+                onPointerMove={e => { if (drag?.l === l) setDrag({ ...drag, dy: e.clientY - start.current }) }}
+                onPointerUp={() => { if (drag?.l === l) { commit(drag.from, to); setDrag(null) } }}
+                onPointerCancel={() => setDrag(null)}
+                onKeyDown={e => {
+                  if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); commit(i, i - 1); requestAnimationFrame(() => (document.activeElement as HTMLElement)?.focus()) }
+                  if (e.key === 'ArrowDown' && i < order.length - 1) { e.preventDefault(); commit(i, i + 1) }
+                }}>
+                <span className="rk-orb" aria-hidden="true">
+                  <span className="rk-floor" style={{ animationDelay: `${i * -0.6}s` }} />
+                  <span className="rk-ball" style={{ background: `var(--lang-${l})`, animationDelay: `${i * -0.6}s` }}><Icon name={LANG_ICON[l]} size={rank === 0 ? 30 : 26} /></span>
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="t-h3" style={{ display: 'block' }}>{LANGS[l].title}</span><span className="t-small">{LANGS[l].meta}</span></span>
+                <span className="rk-num" aria-hidden="true">{rank + 1}</span>
+                <span className="rk-grip" aria-hidden="true"><i /><i /><i /></span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="t-small">Press and drag a circle up or down.</p>
+      <span className="sr-only" aria-live="polite">{say}</span>
+    </>
   )
 }
 
