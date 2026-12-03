@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { SignUp, LogIn, SignUpEmail, LogInEmail, PhoneCode, Forgot, JoinCode } from './features/auth'
-import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn } from './features/onboarding'
+import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm } from './features/onboarding'
 import { HomeScreen, ScoreSetting } from './features/home'
 import { LogDeposit, AfterLog, ConfirmScreen, Confirmed, DidntLand, DidntLandSent, LogWithdrawal, WithdrawalSent, Reply, ReplyWords, ReplyLater, ReplySent, RepairScreen, RepairSent, RepairReceived } from './features/loop'
 import { History, EntryDetail, Trend, Stats } from './features/record'
@@ -38,5 +38,5 @@ export const routes: [string, ReactNode][] = [
   ['/games', <Games />], ['/games/state_of_us/history', <StateHistory />], ['/games/weather/month', <WeatherMonth />],
   ['/games/card/:game', <BuildCard />], ['/games/kit/send', <KitSend />], ['/games/:key', <GameRoute />],
   ['/vault', <Vault />], ['/vault/:key', <VaultAddon />], ['/vault/:key/settings', <VaultSettings />],
-  ['/solo', <Solo />], ['/gifts', <Gifts />],
+  ['/solo', <Solo />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <Gifts />],
 ]

@@ -111,13 +111,20 @@ export function Forgot() {
   )
 }
 
+/** Accept the code however it's typed: lower case, spaces, missing dashes, with or without LUV. */
+export function normCode(raw: string) {
+  let a = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (a.startsWith('LUV')) a = a.slice(3)
+  return a.length === 8 ? `LUV-${a.slice(0, 4)}-${a.slice(4)}` : raw.trim().toUpperCase()
+}
+
 export function JoinCode() {
   const { be, user } = useApp(); const nav = useNavigate()
   const [code, setCode] = useState(localStorage.getItem('lb-join-code') ?? '')
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const go = async () => {
     setBusy(true); setErr(null)
-    const c = code.trim().toUpperCase()
+    const c = normCode(code)
     localStorage.setItem('lb-join-code', c)
     if (!user) { nav('/signup'); setBusy(false); return }
     try {
@@ -131,16 +138,16 @@ export function JoinCode() {
       <Top back title="Join your partner" />
       <Body>
         <h1 className="t-h1 a-in">Enter the code your partner sent</h1>
-        <p className="t-small">It looks like LUV-7Q4K. It works once and lasts 7 days.</p>
+        <p className="t-small">It looks like LUV-7Q4K-M2XD. It works once and lasts 7 days.</p>
         <Field label="Invite code" id="code">
-          <input id="code" className="input" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="LUV-0000" autoCapitalize="characters"
+          <input id="code" className="input" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="LUV-0000-0000" autoCapitalize="characters"
             style={{ fontSize: 22, letterSpacing: '.12em', fontWeight: 700, textAlign: 'center' }} />
         </Field>
         {err && <ErrorBox title="That code didn’t work">{err}</ErrorBox>}
         <p className="t-small">Joining doesn’t share anything yet. You’ll see exactly what each of you can see before you say yes.</p>
       </Body>
       <Bar>
-        <Btn busy={busy} disabled={code.trim().length < 5} onClick={go}>Continue</Btn>
+        <Btn busy={busy} disabled={normCode(code).length < 13} onClick={go}>Continue</Btn>
         <Btn kind="link" to={user ? '/start' : '/signup'} >I don’t have a code</Btn>
       </Bar>
     </Screen>

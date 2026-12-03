@@ -125,6 +125,19 @@ export function HomeScreen() {
 function NotPaired() {
   const { me } = useApp()
   const pending = me?.couple?.status === 'pending'
+  const requested = me?.couple?.status === 'requested'
+  if (requested && me?.couple?.a_id === me?.profile?.id) return (
+    <div className="list a-in d2" style={{ marginTop: 10 }}>
+      <span className="t-hero">Someone used your code</span>
+      <p className="t-small">Confirm it’s your partner before anything is shared.</p>
+      <Btn to="/invite/confirm">Check who it is</Btn>
+    </div>)
+  if (requested) return (
+    <div className="list a-in d2" style={{ marginTop: 10 }}>
+      <span className="t-hero">Almost paired</span>
+      <p className="t-small">Waiting for the person who invited you to confirm it’s you.</p>
+      <Btn kind="secondary" to="/join/waiting">See where it’s at</Btn>
+    </div>)
   return (
     <div className="list a-in d2" style={{ marginTop: 10 }}>
       <span className="t-hero">Just you, for now</span>

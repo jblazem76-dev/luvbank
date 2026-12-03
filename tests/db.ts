@@ -42,5 +42,6 @@ export async function pairedCouple(db: PGlite) {
   await rpc(db, sam, 'save_onboarding', { p: { name: 'Sam', receive_order: ['time','words','acts','touch','gifts'], onboarded: true } })
   const inv = await rpc(db, alex, 'create_invite')
   await rpc(db, sam, 'join_with_code', { p_code: inv.code })
+  await rpc(db, alex, 'accept_join')
   return { alex, sam }
 }

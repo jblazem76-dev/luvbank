@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp, useAction, useData } from '../lib/app'
 import { LANGS, LANG_ORDER, HOPES, type Lang } from '../content/copy'
 import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
-import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, toast } from '../ui/kit'
+import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, Empty, toast } from '../ui/kit'
 
 /** Alex's path has 7 steps; a partner who joined sets up their side in 5. */
 function useFlow() {
@@ -311,7 +311,7 @@ export function Invite() {
   const { data, error, retry } = useData<{ code: string; status: string }>('create_invite')
   const partner = me?.private?.partner_name || 'your partner'
   const Partner = me?.private?.partner_name || 'Your partner'
-  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired') }, [me?.couple?.status]) // eslint-disable-line
+  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired'); if (me?.couple?.status === 'requested') nav('/invite/confirm') }, [me?.couple?.status]) // eslint-disable-line
   const share = async () => {
     if (!data) return
     const text = `Join me on LuvBank. My code is ${data.code}. ${location.origin}/join`
@@ -335,7 +335,7 @@ export function Invite() {
         <Btn onClick={share} disabled={!data}>Share invite</Btn>
         <Btn kind="secondary" disabled={!data} onClick={async () => { await navigator.clipboard?.writeText(data!.code); toast('Code copied'); nav('/invite/sent') }}>Copy code</Btn>
         {be.mode === 'demo' && data && (be.demo as any).simulateJoin &&
-          <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/paired') }}>Preview: have {partner} join</Btn>}
+          <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/invite/confirm') }}>Preview: have {partner} join</Btn>}
       </Bar>
     </Screen>
   )
@@ -346,7 +346,7 @@ export function InviteSent() {
   const { data } = useData<{ code: string }>('create_invite')
   const code = data?.code
   const partner = me?.private?.partner_name || 'your partner'
-  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired') }, [me?.couple?.status]) // eslint-disable-line
+  useEffect(() => { if (me?.couple?.status === 'active') nav('/paired'); if (me?.couple?.status === 'requested') nav('/invite/confirm') }, [me?.couple?.status]) // eslint-disable-line
   return (
     <Screen>
       <Top title="Invite sent" back="/invite" />
@@ -360,9 +360,10 @@ export function InviteSent() {
           <span className="grow"><span className="t-h3">Waiting for {partner} to join</span><span className="t-small">This screen updates the moment they do.</span></span></div>
         <p className="t-small">Nothing of yours is visible until {partner} accepts. You can look around while you wait.</p>
         <p className="t-small">{partner} will see the same list you just read, from their side, before saying yes.</p>
+        <p className="t-small">When someone uses your code, you’ll be asked to confirm it’s {partner} before anything is shared.</p>
       </Body>
       <Bar>
-        {be.mode === 'demo' && code && (be.demo as any).simulateJoin && <Btn kind="secondary" onClick={async () => { await (be.demo as any).simulateJoin(code); await reload(); nav('/paired') }}>Preview: have {partner} join</Btn>}
+        {be.mode === 'demo' && code && (be.demo as any).simulateJoin && <Btn kind="secondary" onClick={async () => { await (be.demo as any).simulateJoin(code); await reload(); nav('/invite/confirm') }}>Preview: have {partner} join</Btn>}
         <Btn kind="link" to="/">Look around first</Btn>
       </Bar>
     </Screen>
@@ -395,6 +396,7 @@ export function JoinWelcome() {
   const { run, busy, error: err } = useAction()
   const who = data?.inviter || 'Your partner'
   if (me?.couple?.status === 'active') { nav('/'); return null }
+  if (me?.couple?.status === 'requested') { nav('/join/waiting'); return null }
   return (
     <Screen>
       <Top back="/join" />
@@ -404,7 +406,7 @@ export function JoinWelcome() {
             <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
               <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{who} invited you</p>
               <h1 style={{ margin: 0, font: '700 20px/1.2 inherit' }}>Before you say yes</h1>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you accept. You can unpair at any time, and both histories stay intact.</p>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you ask and {who} confirms it’s you. You can unpair at any time, and both histories stay intact.</p>
             </div>
             <SeesTable who={who} joined />
           </>}
@@ -412,8 +414,8 @@ export function JoinWelcome() {
       </Body>
       <Bar>
         <Btn busy={busy} disabled={!data} onClick={async () => {
-          if (await run('join_with_code', { p_code: code }) !== null) { localStorage.removeItem('lb-join-code'); await reload(); nav('/paired-b') }
-        }}>Accept and pair with {who}</Btn>
+          if (await run('join_with_code', { p_code: code }) !== null) { localStorage.removeItem('lb-join-code'); await reload(); nav('/join/waiting') }
+        }}>Ask to pair with {who}</Btn>
         <Btn kind="link" onClick={() => { localStorage.removeItem('lb-join-code'); nav('/start') }}>Not now</Btn>
       </Bar>
     </Screen>
@@ -475,4 +477,60 @@ export function PushOptIn() {
 }
 function Row2({ icon, t, m }: { icon: any; t: string; m: string }) {
   return <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}><span className="well"><Icon name={icon} /></span><span><span className="t-h3" style={{ display: 'block' }}>{t}</span><span className="t-small">{m}</span></span></div>
+}
+
+
+/** The person who used a code waits here until the inviter confirms it's them. */
+export function JoinWaiting() {
+  const { me, reload } = useApp(); const nav = useNavigate()
+  const { run, busy } = useAction()
+  const st = me?.couple?.status
+  useEffect(() => { if (st === 'active') nav('/paired-b', { replace: true }) }, [st]) // eslint-disable-line
+  const gone = st !== 'requested' && st !== 'active'
+  return (
+    <Screen>
+      <Top back="/" />
+      <Body style={{ paddingTop: 40, gap: 16 }}>
+        <span className="well a-pulse" style={{ width: 64, height: 64, borderRadius: 32 }}><Icon name="clock" size={28} /></span>
+        <h1 className="t-h1">{gone ? 'That invite didn’t go through' : 'Waiting for them to confirm it’s you'}</h1>
+        <p className="t-body sec">{gone ? 'If you think this is a mistake, check with the person who invited you and ask for a new code.' : 'For everyone’s safety, the person who invited you confirms it’s really you before anything is shared. This screen updates the moment they do.'}</p>
+        {!gone && <p className="t-small">Until then, they see only your first name, and you see nothing of theirs.</p>}
+      </Body>
+      <Bar>
+        {gone ? <Btn to="/join">Enter a new code</Btn> : <Btn kind="secondary" busy={busy} onClick={async () => { await run('cancel_join'); await reload(); nav('/') }}>Cancel my request</Btn>}
+      </Bar>
+    </Screen>
+  )
+}
+
+/** The inviter confirms the person who used their code is really their partner. */
+export function InviteConfirm() {
+  const { me, reload } = useApp(); const nav = useNavigate()
+  const { data, loading, error, retry } = useData<{ name: string; at: string } | null>('pending_join')
+  const { run, busy, error: err } = useAction()
+  const expected = me?.private?.partner_name
+  if (me?.couple?.status === 'active') { nav('/paired', { replace: true }); return null }
+  return (
+    <Screen>
+      <Top back="/" title="Confirm your partner" />
+      <Body>
+        {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting">Your invite is still open.</Empty> : <>
+          <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
+            <Avatar name={data.name || '?'} size={72} tone="soft" />
+            <p className="t-label">Someone used your code</p>
+            <h1 className="t-h1" style={{ margin: 0 }}>Is this {data.name || 'your partner'}?</h1>
+            <p className="t-small">Joined {new Date(data.at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}</p>
+          </div>
+          {expected && data.name && expected.trim().toLowerCase() !== data.name.trim().toLowerCase() &&
+            <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>You called your partner “{expected}”. This person’s name is “{data.name}”. If you’re not sure, check with your partner before you confirm.</p></div>}
+          <p className="t-small">Nothing of yours has been shared yet. If this isn’t your partner, they’re removed and your old code stops working.</p>
+        </>}
+        {err && <ErrorBox title="Nothing changed">{err}</ErrorBox>}
+      </Body>
+      {data && <Bar>
+        <Btn busy={busy} onClick={async () => { if (await run('accept_join') !== null) { await reload(); nav('/paired', { replace: true }) } }}>Yes, it’s {data.name || 'them'}</Btn>
+        <Btn kind="secondary" busy={busy} onClick={async () => { if (await run('decline_join') !== null) { await reload(); toast('Removed. You have a new code.'); nav('/invite', { replace: true }) } }}>That’s not my partner</Btn>
+      </Bar>}
+    </Screen>
+  )
 }
