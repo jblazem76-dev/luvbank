@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { useApp, useAction, useTable } from '../lib/app'
 import { LANGS, LANG_ORDER, when, type Lang } from '../content/copy'
-import { Screen, Top, Body, Bar, Btn, Nav, Field, ErrorBox, Chip, Skeleton, Character, Choice, toast } from '../ui/kit'
+import { Screen, Top, Body, Bar, Btn, Nav, Field, ErrorBox, Chip, Skeleton, Character, Choice, Icon, toast } from '../ui/kit'
+
+const LANG_ICON: Record<Lang, any> = { words: 'word', time: 'clock', acts: 'hand', touch: 'touch', gifts: 'gift' }
+const PLACEHOLDER: Record<Lang, string> = {
+  words: 'Told my sister I was proud of her, and said why.', time: 'Called my dad and kept the phone down for the whole call.',
+  acts: 'Did the dishes before anyone asked.', touch: 'Gave a proper hug instead of a wave.', gifts: 'Picked up the snack my friend always mentions.' }
 
 const IDEAS = ['Notice one thing they do well, and say it', 'Ask one question about their day, and listen to the end', 'Put the phone away for dinner',
   'Do one task before being asked', 'Say sorry first, once, about something small', 'Plan one thing to look forward to']
@@ -16,12 +21,25 @@ export function Solo() {
   const [text, setText] = useState(''); const [kind, setKind] = useState<Lang>('words'); const [w, setW] = useState('')
   const { run, busy, error } = useAction()
   const paired = me?.couple?.status === 'active'
+  const [showGuide, setShowGuide] = useState(() => { try { return localStorage.getItem('lb-solo-guide') !== 'off' } catch { return true } })
   return (
     <Screen>
       <Top back={paired ? '/' : undefined} title="Solo" right={!paired ? <Btn kind="link" to="/invite" style={{ width: 'auto' }}>Invite</Btn> : undefined} />
       <Body>
         <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Character who={me?.profile?.accountant ?? 'owl'} size={56} />
           <span><p className="t-label">Just for you</p><p className="t-small" style={{ color: 'var(--text)' }}>Work on how you show up, on your own terms. Nothing here is shared, and there’s no score.</p></span></span>
+
+        {showGuide && (
+          <div className="card soft a-in">
+            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><p className="t-label">How this works</p>
+              <button className="icon-btn" aria-label="Hide how this works" onClick={() => { setShowGuide(false); try { localStorage.setItem('lb-solo-guide', 'off') } catch { /* fine */ } }}><Icon name="close" size={18} /></button></span>
+            {[['Pick one intention for the week', 'Something small you can do three times. A pick from the list is fine.'],
+              ['Log it when you do it', 'Choose the kind of care, then write a line about what you did. Each log fills one bar.'],
+              ['Notice what changes', 'There’s no score and no streak. Missing a day leaves no mark.']].map(([t, m], i) => (
+              <span key={t} style={{ display: 'flex', gap: 12 }}><span className="rk-num" style={{ width: 26, height: 26, fontSize: 13 }}>{i + 1}</span>
+                <span><span className="t-h3" style={{ display: 'block', fontSize: 15 }}>{t}</span><span className="t-small">{m}</span></span></span>))}
+            {!paired && <p className="t-small" style={{ color: 'var(--text)' }}>Want to do this together? Invite your partner any time. What you log here stays yours, even after you pair.</p>}
+          </div>)}
 
         <p className="t-label" style={{ marginTop: 6 }}>This week’s intention</p>
         {ints.rows === null && !ints.error ? <Skeleton h={90} /> : cur ? (
@@ -36,8 +54,14 @@ export function Solo() {
           </>}
 
         <p className="t-label" style={{ marginTop: 6 }}>Log something you did</p>
-        <div className="chips">{LANG_ORDER.map(l => <button key={l} className={`chip ${kind === l ? 'chip-accent' : ''}`} style={{ minHeight: 44, padding: '0 14px', border: 0, cursor: 'pointer' }} aria-pressed={kind === l} onClick={() => setKind(l)}>{LANGS[l].short}</button>)}</div>
-        <Field label="What did you do?" id="sw" hint="Private to you."><textarea id="sw" className="textarea" value={w} onChange={e => setW(e.target.value)} /></Field>
+        <p className="t-small">First, the kind of care it was.</p>
+        <div className="chips" role="radiogroup" aria-label="Kind of care">{LANG_ORDER.map(l => (
+          <button key={l} role="radio" aria-checked={kind === l} onClick={() => setKind(l)}
+            style={{ minHeight: 44, padding: '0 14px 0 6px', borderRadius: 999, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, font: "600 14px/1 'Bricolage Grotesque', sans-serif",
+              border: kind === l ? '2px solid var(--text)' : '1px solid var(--line)', background: kind === l ? `var(--lang-${l})` : 'var(--surface)', color: kind === l ? 'var(--on-lang)' : 'var(--text)' }}>
+            <span style={{ width: 32, height: 32, borderRadius: 16, display: 'grid', placeItems: 'center', background: `var(--lang-${l})`, color: 'var(--on-lang)' }}><Icon name={LANG_ICON[l]} size={17} /></span>{LANGS[l].title}</button>))}</div>
+        <Field label="What did you do?" id="sw" hint={cur ? 'Private to you. Logging fills one bar of this week’s intention.' : 'Private to you.'}>
+          <textarea id="sw" className="textarea" value={w} onChange={e => setW(e.target.value)} placeholder={PLACEHOLDER[kind]} /></Field>
         {error && <ErrorBox title="It didn’t save">Your words are still here. {error}</ErrorBox>}
 
         {(logs.rows ?? []).length > 0 && <><p className="t-label">Your log</p>
