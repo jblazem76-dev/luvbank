@@ -4,8 +4,8 @@ import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Pa
 import { HomeScreen, ScoreSetting } from './features/home'
 import { LogDeposit, AfterLog, ConfirmScreen, Confirmed, DidntLand, DidntLandSent, LogWithdrawal, WithdrawalSent, Reply, ReplyWords, ReplyLater, ReplySent, RepairScreen, RepairSent, RepairReceived } from './features/loop'
 import { History, EntryDetail, Trend, Stats } from './features/record'
-import { Profile, Settings, WhatPartnerSees, Notifications, NotifSettings, Goals, BuddyNew, BuddyPending, BuddyAsk, Buddy, Graduation, Unpair, Unpaired } from './features/profile'
-import { SafetyHub, PrivateResources, PauseRequest, PauseView, GoingSlower, LifeEvent, LifeHard, LifeCelebrate, LifeList, NudgeCards, NudgeCompose, NudgeReceived, StillWaiting, CheckIn, Unresolved, Digest } from './features/care'
+import { Profile, Settings, WhatPartnerSees, Notifications, NotifSettings, Goals, BuddyNew, BuddyPending, BuddyAsk, Buddy, Graduation, Unpair, Unpaired, PrivacyPolicy } from './features/profile'
+import { QuietExit, SafetyHub, PrivateResources, PauseRequest, PauseView, GoingSlower, LifeEvent, LifeHard, LifeCelebrate, LifeList, NudgeCards, NudgeCompose, NudgeReceived, StillWaiting, CheckIn, Unresolved, Digest } from './features/care'
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
@@ -31,7 +31,7 @@ export const routes: [string, ReactNode][] = [
   ['/notifications', <Notifications />], ['/notifications/settings', <NotifSettings />],
   ['/goals', <Goals />], ['/buddy/new', <BuddyNew />], ['/buddy/pending', <BuddyPending />], ['/buddy/ask', <BuddyAsk />], ['/buddy', <Buddy />],
   ['/graduation', <Graduation />], ['/unpair', <Unpair />], ['/unpaired', <Unpaired />],
-  ['/safety', <SafetyHub />], ['/safety/resources', <PrivateResources />],
+  ['/leave', <QuietExit />], ['/privacy', <PrivacyPolicy />], ['/safety', <SafetyHub />], ['/safety/resources', <PrivateResources />],
   ['/pause', <PauseRequest />], ['/pause/:id', <PauseView />], ['/going-slower', <GoingSlower />],
   ['/life', <LifeList />], ['/life/new', <LifeEvent />], ['/life/hard', <LifeHard />], ['/life/celebrate', <LifeCelebrate />],
   ['/cards', <NudgeCards />], ['/cards/:kind', <NudgeCompose />], ['/nudge/:id', <NudgeReceived />],
