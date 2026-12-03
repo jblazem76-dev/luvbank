@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LuvBank · Two people, one record</title>
+<meta name="description" content="LuvBank is a private, shared record for couples. Nothing counts until the other person confirms it. Both sides get heard. What’s private stays private.">
+<meta property="og:title" content="LuvBank · Two people, one record">
+<meta property="og:description" content="A private record of how you show up for each other. Nothing counts until the other person says it did.">
+<meta property="og:image" content="/assets/og.png">
+<meta name="theme-color" content="#17151C">
+<link rel="icon" href="/assets/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/apple-180.png">
+<style>
+@font-face { font-family: 'Bricolage'; src: url('/assets/bricolage.ttf') format('truetype'); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+:root {
+  --ink: #17151C; --dusk: #221E2A; --raised: #2A2436; --line-d: #3A3446; --cream: #F7F4EF; --paper: #FFFFFF; --line: #E9E3D9;
+  --sec: #6E6878; --sec-d: #9C97A6; --lav: #CBBEEA; --violet: #4B3F72; --clay: #AB5534;
+  --f: 'Bricolage', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --w: 1160px; --g: clamp(16px, 4vw, 40px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 400 17px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+.wrap { max-width: var(--w); margin: 0 auto; padding: 0 var(--g); }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--cream); padding: 10px 14px; border-radius: 8px; z-index: 50; }
+.skip:focus { left: 8px; }
+:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; border-radius: 6px; }
+
+/* type */
+.display { font-weight: 760; font-stretch: 86%; text-transform: uppercase; letter-spacing: -0.01em; line-height: .92; margin: 0; }
+h2.display { font-size: clamp(40px, 6.4vw, 76px); }
+.eyebrow { font: 600 13px/1.2 var(--f); letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin: 0 0 14px; }
+.lede { font-size: clamp(18px, 2vw, 21px); color: var(--sec); max-width: 40ch; margin: 18px 0 0; }
+.dark .lede, .dark .sec { color: var(--sec-d); }
+.dark .eyebrow { color: var(--lav); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px; font: 600 16px/1 var(--f); text-decoration: none; border: 1.5px solid transparent; transition: transform .2s, background .2s; }
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--violet); color: var(--cream); }
+.btn-lav { background: var(--lav); color: var(--ink); }
+.btn-ghost { border-color: currentColor; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+/* header */
+header.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--cream) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color .3s; }
+header.top.scrolled { border-color: var(--line); }
+.nav { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.nav img { height: 22px; width: auto; }
+.nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-weight: 500; font-size: 15px; }
+.nav ul a { text-decoration: none; padding: 10px 0; }
+.nav .btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
+@media (max-width: 820px) { .nav ul { display: none; } }
+
+/* hero */
+.hero { position: relative; overflow: hidden; padding: clamp(40px, 7vw, 90px) 0 clamp(60px, 8vw, 110px); }
+.hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+.hero h1 { font-size: clamp(52px, 9vw, 116px); }
+.hero h1 em { font-style: normal; color: var(--violet); }
+.hero .pillrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.pill { font: 500 14px/1 var(--f); padding: 10px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.stage { position: relative; height: clamp(520px, 62vw, 680px); }
+.phone { position: absolute; width: clamp(220px, 24vw, 290px); border-radius: 40px; overflow: hidden; background: var(--ink); box-shadow: 0 40px 80px -30px rgba(28,26,34,.55), 0 0 0 8px var(--ink); }
+.phone img { width: 100%; height: auto; }
+.phone.a { left: 4%; top: 8%; transform: rotate(-4deg); animation: float 7s ease-in-out infinite; }
+.phone.b { right: 2%; top: 0; transform: rotate(5deg); animation: float 7s ease-in-out -3.5s infinite; }
+.plush { position: absolute; width: clamp(90px, 11vw, 140px); filter: drop-shadow(0 18px 18px rgba(28,26,34,.25)); animation: bob 5s ease-in-out infinite; }
+.plush.owl { left: -2%; bottom: 2%; }
+.plush.fox { right: 30%; bottom: -2%; animation-delay: -2s; }
+@keyframes float { 0%,100% { translate: 0 0 } 50% { translate: 0 -12px } }
+@keyframes bob { 0%,100% { translate: 0 0 } 50% { translate: 0 -10px } }
+@media (max-width: 880px) { .hero .wrap { grid-template-columns: 1fr; } .stage { height: 560px; max-width: 460px; margin: 0 auto; width: 100%; } }
+
+/* pattern band */
+.band { height: 120px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='96'%3E%3Crect width='192' height='96' fill='%2317151C'/%3E%3Cpath d='M0 96 A48 48 0 0 1 48 48 V96Z' fill='%23CBBEEA'/%3E%3Crect x='48' y='0' width='48' height='48' fill='%234B3F72'/%3E%3Ccircle cx='120' cy='72' r='9' fill='%23CBBEEA'/%3E%3Cpath d='M144 0 H192 V48 A48 48 0 0 1 144 0Z' fill='%23F7F4EF'/%3E%3Cpath d='M96 48 A48 48 0 0 0 144 96 H96Z' fill='%234B3F72'/%3E%3C/svg%3E"); background-size: 192px 96px; }
+
+/* sections */
+section { padding: clamp(70px, 9vw, 130px) 0; }
+.dark { background: var(--ink); color: var(--cream); }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; }
+@media (max-width: 860px) { .grid3 { grid-template-columns: 1fr; } }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+.dark .card { background: var(--dusk); border-color: var(--line-d); }
+.card h3 { margin: 0 0 8px; font: 650 21px/1.25 var(--f); }
+.card p { margin: 0; color: var(--sec); }
+.dark .card p { color: var(--sec-d); }
+.num { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: var(--lav); color: var(--ink); font-weight: 700; margin-bottom: 18px; }
+
+/* steps with phones */
+.steps { display: grid; gap: clamp(60px, 8vw, 110px); margin-top: 60px; }
+.step { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(30px, 6vw, 80px); align-items: center; }
+.step:nth-child(even) .shot { order: 2; }
+.step .shot { justify-self: center; width: min(300px, 80%); aspect-ratio: 390 / 700; border-radius: 38px; overflow: hidden; box-shadow: 0 40px 70px -30px rgba(0,0,0,.6), 0 0 0 8px #000; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.step h3 { font: 760 clamp(30px, 4vw, 48px)/1 var(--f); font-stretch: 86%; text-transform: uppercase; margin: 0 0 16px; }
+.step p { font-size: 18px; margin: 0 0 14px; max-width: 42ch; }
+.quote { display: inline-block; font-size: 15px; padding: 12px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line-d); margin-top: 6px; }
+@media (max-width: 820px) { .step { grid-template-columns: 1fr; } .step:nth-child(even) .shot { order: 0; } }
+
+/* chapters */
+.chapters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 56px; position: relative; }
+.chapters::before { content: ''; position: absolute; top: 15px; left: 10%; right: 10%; height: 2px; background: var(--line); }
+.ch { position: relative; text-align: center; padding: 0 10px; }
+.ch .dot { display: block; width: 32px; height: 32px; border-radius: 16px; margin: 0 auto 18px; background: var(--cream); border: 3px solid var(--violet); position: relative; z-index: 1; }
+.ch.on .dot { background: var(--violet); }
+.ch h4 { margin: 0 0 6px; font: 700 19px/1.2 var(--f); }
+.ch p { margin: 0; font-size: 14px; color: var(--sec); }
+@media (max-width: 820px) { .chapters { grid-template-columns: 1fr; gap: 22px; } .chapters::before { left: 15px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; } .ch { text-align: left; display: grid; grid-template-columns: 32px 1fr; gap: 16px; padding: 0; } .ch .dot { margin: 0; } }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 50px; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+.tile { display: grid; grid-template-columns: 1fr 180px; gap: 20px; align-items: end; overflow: hidden; padding-bottom: 0; }
+.tile .shot { border-radius: 24px 24px 0 0; overflow: hidden; box-shadow: 0 0 0 6px var(--ink); align-self: end; aspect-ratio: 390 / 520; }
+.tile .text { padding-bottom: 28px; }
+@media (max-width: 520px) { .tile { grid-template-columns: 1fr; } .tile .shot { width: 70%; justify-self: center; } }
+
+/* features */
+.feat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 50px; }
+@media (max-width: 980px) { .feat { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .feat { grid-template-columns: 1fr; } }
+.feat .card { padding: 22px; }
+.feat h3 { font-size: 18px; }
+.tag { display: inline-block; font: 600 11px/1 var(--f); letter-spacing: .08em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; background: var(--lav); color: var(--ink); margin-bottom: 14px; }
+
+/* cast */
+.cast { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(6px, 2vw, 18px); margin-top: 44px; }
+.cast figure { margin: 0; text-align: center; width: clamp(76px, 10vw, 108px); }
+.cast img { width: 100%; animation: bob 5s ease-in-out infinite; }
+.cast figcaption { font-weight: 600; font-size: 14px; margin-top: 6px; }
+
+/* privacy */
+.promises { list-style: none; margin: 46px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.promises li { display: flex; gap: 14px; padding: 22px; border-radius: 20px; background: var(--dusk); border: 1px solid var(--line-d); }
+.promises svg { flex: none; margin-top: 2px; }
+.promises b { display: block; font-size: 18px; margin-bottom: 4px; }
+.promises span { color: var(--sec-d); font-size: 15px; }
+@media (max-width: 760px) { .promises { grid-template-columns: 1fr; } }
+
+/* cta */
+.cta { text-align: center; }
+.cta h2 { font-size: clamp(48px, 8vw, 100px); }
+.cta .lede { margin-left: auto; margin-right: auto; }
+.cta .btns { justify-content: center; }
+footer { padding: 40px 0 60px; font-size: 14px; color: var(--sec); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
+footer nav { display: flex; gap: 22px; flex-wrap: wrap; }
+footer a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* reveal */
+.rv { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .rv { opacity: 1; transform: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top" id="top">
+  <div class="wrap nav">
+    <a href="/" aria-label="LuvBank home"><img src="/assets/wordmark-ink.svg" alt="LUVBANK"></a>
+    <nav aria-label="Main"><ul><li><a href="#how">How it works</a></li><li><a href="#chapters">For every chapter</a></li><li><a href="#privacy">Privacy</a></li></ul></nav>
+    <a class="btn btn-primary" data-app="/signup">Open LuvBank</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">A private record for two</p>
+      <h1 id="h1" class="display">Notice each other <em>again.</em></h1>
+      <p class="lede">LuvBank is a shared record of how you show up for each other. You log the kind things. Nothing counts until the other person says it did.</p>
+      <div class="btns">
+        <a class="btn btn-primary" data-app="/signup">Start with your number</a>
+        <a class="btn btn-ghost" data-app="/join">I have an invite code</a>
+      </div>
+      <div class="pillrow" aria-label="Key facts"><span class="pill">Made for two</span><span class="pill">Private by design</span><span class="pill">No streaks, no winners</span></div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="phone a"><img src="/assets/shots/home-sam.webp" alt="" width="780" height="1688"></div>
+      <div class="phone b"><img src="/assets/shots/reply.webp" alt="" width="780" height="1688"></div>
+      <img class="plush owl" src="/assets/owl.webp" alt="">
+      <img class="plush fox" src="/assets/fox.webp" alt="">
+    </div>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"></div>
+
+<section aria-labelledby="issue">
+  <div class="wrap">
+    <p class="eyebrow">The issue</p>
+    <h2 id="issue" class="display rv">The good stuff gets lost in the busy.</h2>
+    <div class="grid3">
+      <div class="card rv"><h3>Kind things go unnoticed</h3><p>The coffee, the pickup, the sweet text. Days fill up and thank-yous get skipped.</p></div>
+      <div class="card rv"><h3>Hard moments turn into silence</h3><p>Or into scorekeeping. Either way, one of you walks away feeling unheard.</p></div>
+      <div class="card rv"><h3>Most apps don’t help</h3><p>Streaks and feeds turn love into a game, or share more than you meant to.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-h" class="display rv">Two people, one record.</h2>
+    <p class="lede rv">Three promises hold it together, and they’re built into the app itself, not just the words on this page.</p>
+    <div class="steps">
+      <div class="step rv">
+        <div class="shot"><img src="/assets/shots/home-sam.webp" alt="LuvBank home: Alex logged something for you, with Confirm and This didn’t land buttons" width="780" height="1688" loading="lazy"></div>
+        <div><p class="eyebrow">1 · Both of you agree</p><h3>Nothing counts until they confirm it</h3>
+          <p>Log what you did, in your own words. It lands in your shared record only when your partner says it happened. No timers, no guessing.</p>
+          <span class="quote">“Coffee on the porch, phone away. I wanted the morning to be ours.”</span></div>
+      </div>
+      <div class="step rv">
+        <div class="shot"><img src="/assets/shots/reply.webp" alt="Sam named something, with three replies: That’s fair, There’s more to it, That’s not how it went" width="780" height="1688" loading="lazy"></div>
+        <div><p class="eyebrow">2 · Both sides get heard</p><h3>Name it gently. They always get a fair reply.</h3>
+          <p>When something stings, you can say so. The other person always gets three replies of equal weight: “That’s fair,” “There’s more to it,” or “That’s not how it went.”</p>
+          <p class="sec">A repair sits beside what happened. It never erases it, and it never gets thrown back.</p></div>
+      </div>
+      <div class="step rv">
+        <div class="shot"><img src="/assets/shots/games.webp" alt="The games library: State of Us, Bid Spotter, Rewrite Room and more" width="780" height="1688" loading="lazy"></div>
+        <div><p class="eyebrow">3 · What’s private stays private</p><h3>Some things are just yours</h3>
+          <p>Drafts, your journal, your guide’s notes and your game answers stay yours. Game answers open only once you’ve both finished.</p>
+          <p class="sec">That’s enforced in the database, not just hidden on screen.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="chapters" aria-labelledby="ch-h">
+  <div class="wrap">
+    <p class="eyebrow">For every chapter</p>
+    <h2 id="ch-h" class="display rv">It grows with you.</h2>
+    <p class="lede rv">Single, dating, together, engaged, married. Each chapter opens new tools, the way a bank opens new accounts as your life changes. Nothing you wrote before goes away, and none of it is shared.</p>
+    <div class="chapters rv">
+      <div class="ch on"><span class="dot"></span><div><h4>Single</h4><p>Know what you want before anyone else.</p></div></div>
+      <div class="ch on"><span class="dot"></span><div><h4>Dating</h4><p>Your list, date notes, the peace check.</p></div></div>
+      <div class="ch on"><span class="dot"></span><div><h4>Together</h4><p>The shared record, games, the Vault.</p></div></div>
+      <div class="ch"><span class="dot"></span><div><h4>Engaged</h4><p>Premarital talks, the money talk, vows.</p></div></div>
+      <div class="ch"><span class="dot"></span><div><h4>Married</h4><p>Anniversary rituals and the year in review.</p></div></div>
+    </div>
+    <div class="split">
+      <div class="card tile rv"><div class="text"><span class="tag">Dating</span><h3>The dating peace check</h3><p>A 30-second check-in after each date: calm, unsure or unsettled. Over time you see the pattern, like which plans left you rushed.</p></div>
+        <div class="shot"><img src="/assets/shots/peace.webp" alt="Dating peace: bars for how calm each date felt, and what it noticed" width="780" height="1688" loading="lazy"></div></div>
+      <div class="card tile rv"><div class="text"><span class="tag">Safety</span><h3>Safety check-ins</h3><p>Before a first date, pick a friend and a time. If you don’t check in, they know where you said you’d be. They never see anything else.</p></div>
+        <div class="shot"><img src="/assets/shots/dating.webp" alt="Dating home with your list, recent dates and a safety check-in" width="780" height="1688" loading="lazy"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" aria-labelledby="inside-h">
+  <div class="wrap">
+    <p class="eyebrow">What’s inside</p>
+    <h2 id="inside-h" class="display rv">For good days and hard ones.</h2>
+    <div class="feat">
+      <div class="card rv"><span class="tag">Ritual</span><h3>State of Us</h3><p>Once a month: three questions, answered privately, read together.</p></div>
+      <div class="card rv"><span class="tag">Play</span><h3>Games for two</h3><p>Bid Spotter, 36 Questions, the Weather Report and more. No winners.</p></div>
+      <div class="card rv"><span class="tag">Vault</span><h3>The LuvVault</h3><p>Faith, date nights, money talks, parenting, and seasons like Advent.</p></div>
+      <div class="card rv"><span class="tag">Weekly</span><h3>Sunday reset</h3><p>Two minutes, once a week. Share “heavy week” only if you want to.</p></div>
+      <div class="card rv"><span class="tag">Playbook</span><h3>Quick reads</h3><p>Apologise in three sentences. Start the money talk. Under a minute each.</p></div>
+      <div class="card rv"><span class="tag">Big steps</span><h3>Next chapter</h3><p>A private readiness check before moving in, engagement or kids.</p></div>
+      <div class="card rv"><span class="tag">Voice</span><h3>Say it instead</h3><p>Tap the mic anywhere you write, if typing isn’t your thing.</p></div>
+      <div class="card rv"><span class="tag">Style</span><h3>Talks your way</h3><p>Short and practical, reflective, or encouraging. You choose.</p></div>
+    </div>
+    <h3 class="display rv" style="font-size: clamp(30px, 4vw, 46px); margin-top: 90px; text-align: center">Meet your accountant</h3>
+    <p class="lede rv" style="margin: 14px auto 0; text-align: center">Eight plush guides who notice patterns and talk only to you. Pick the one that sounds like you.</p>
+    <div class="cast rv">
+      <figure><img src="/assets/owl.webp" alt="" style="animation-delay:-.4s"><figcaption>Owl</figcaption></figure>
+      <figure><img src="/assets/fox.webp" alt="" style="animation-delay:-1s"><figcaption>Fox</figcaption></figure>
+      <figure><img src="/assets/bear.webp" alt="" style="animation-delay:-1.6s"><figcaption>Bear</figcaption></figure>
+      <figure><img src="/assets/otter.webp" alt="" style="animation-delay:-2.2s"><figcaption>Otter</figcaption></figure>
+      <figure><img src="/assets/deer.webp" alt="" style="animation-delay:-2.8s"><figcaption>Deer</figcaption></figure>
+      <figure><img src="/assets/lion.webp" alt="" style="animation-delay:-3.4s"><figcaption>Lion</figcaption></figure>
+      <figure><img src="/assets/peach.webp" alt="" style="animation-delay:-4s"><figcaption>Peach</figcaption></figure>
+      <figure><img src="/assets/pine.webp" alt="" style="animation-delay:-4.6s"><figcaption>Pine</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="privacy" aria-labelledby="priv-h" style="border-top: 1px solid var(--line-d)">
+  <div class="wrap">
+    <p class="eyebrow">Privacy and safety</p>
+    <h2 id="priv-h" class="display rv">Nobody can find you here.</h2>
+    <p class="lede rv">LuvBank isn’t a social network or a dating marketplace. These are permanent rules, not settings.</p>
+    <ul class="promises">
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>No search, no profiles</b><span>Nobody can look you up by name, number or email.</span></div></li>
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>Joining needs your yes</b><span>Even with your code, nobody gets in until you confirm it’s really them.</span></div></li>
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>Your number stays yours</b><span>You sign in with a texted code. Your partner never sees your number.</span></div></li>
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>We don’t ask your gender</b><span>So there’s no list of anyone to leak or sell.</span></div></li>
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>Leave quickly, any time</b><span>Quick exit and private help lines are always one tap away.</span></div></li>
+      <li class="rv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CBBEEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7"/></svg><div><b>Your data is never sold</b><span>Not your entries, not your answers, not your patterns.</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-h">
+  <div class="wrap">
+    <h2 id="cta-h" class="display rv">Start your record together.</h2>
+    <p class="lede rv">Sign up with your number, then invite your person when you’re ready. Or start on your own.</p>
+    <div class="btns rv"><a class="btn btn-primary" data-app="/signup">Start with your number</a><a class="btn btn-ghost" data-app="/join">I have an invite code</a></div>
+  </div>
+</section>
+</main>
+
+<div class="band" aria-hidden="true"></div>
+<footer>
+  <div class="wrap">
+    <img src="/assets/wordmark-ink.svg" alt="LUVBANK" style="height: 18px; width: auto">
+    <nav aria-label="Footer"><a data-app="/privacy">Privacy policy</a><a data-app="/login">Log in</a><a href="mailto:contact@thecei.org">Contact</a></nav>
+    <span>© 2026 LuvBank</span>
+  </div>
+</footer>
+
+<script>
+  // The app lives at its own address for now; change APP when luvbank.io is ready.
+  var APP = 'https://luvbank.vercel.app';
+  document.querySelectorAll('[data-app]').forEach(function (a) { a.href = APP + a.getAttribute('data-app') });
+  var hdr = document.getElementById('top');
+  addEventListener('scroll', function () { hdr.classList.toggle('scrolled', scrollY > 8) }, { passive: true });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }) }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.rv').forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(el) });
+  } else { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in') }) }
+</script>
+</body>
+</html>
