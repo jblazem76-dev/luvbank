@@ -2,14 +2,16 @@
 // Same migrations as Supabase, same row-level security. Used until the live project is connected.
 import { PGlite } from '@electric-sql/pglite'
 import type { Backend, User, TableOpts } from './backend'
+import { toast } from '../ui/kit'
 import shim from '../../db/local/shim.sql?raw'
 import m1 from '../../db/migrations/0001_schema.sql?raw'
 import m2 from '../../db/migrations/0002_logic.sql?raw'
 import m3 from '../../db/migrations/0003_realtime.sql?raw'
 import m4 from '../../db/migrations/0004_pairing_security.sql?raw'
 import m5 from '../../db/migrations/0005_chapters.sql?raw'
+import m6 from '../../db/migrations/0006_paths.sql?raw'
 
-const VERSION = 'v3'
+const VERSION = 'v4'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -27,10 +29,19 @@ function lit(v: unknown): unknown {
 
 async function boot(): Promise<PGlite> {
   let db: PGlite
-  try { db = await PGlite.create(STORE, { relaxedDurability: true }) } catch { db = await PGlite.create() }
-  const ready = await db.query(`select to_regclass('public.demo_meta') is not null as ok`)
+  let ready
+  try {
+    db = await PGlite.create(STORE, { relaxedDurability: true })
+    ready = await db.query(`select to_regclass('public.demo_meta') is not null as ok`)
+  } catch {
+    // The saved preview couldn't be reopened (often after the browser was closed mid-write).
+    // Start a fresh one in memory, and say so instead of failing silently.
+    db = await PGlite.create()
+    ready = await db.query(`select to_regclass('public.demo_meta') is not null as ok`)
+    setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
+  }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }

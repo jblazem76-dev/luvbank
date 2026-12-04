@@ -82,6 +82,7 @@ export function useAction() {
   const [error, setError] = useState<string | null>(null)
   const run = useCallback(async <T = any,>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> => {
     setBusy(true); setError(null)
+    window.dispatchEvent(new Event('lb:mic-stop')) // a save always ends dictation
     try { return await be.rpc<T>(fn, args) } catch (e) { setError(plain(e)); return null } finally { setBusy(false) }
   }, [be])
   return { run, busy, error, setError }

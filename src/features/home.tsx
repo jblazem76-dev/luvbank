@@ -32,7 +32,7 @@ export function HomeScreen() {
   const display = me?.profile?.score_display ?? 'tap'
 
   useEffect(() => { if (me && !me.profile?.onboarded) nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/start') }, [me]) // eslint-disable-line
-  useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo'); if (sp === 'dating' || sp === 'single') nav('/dating') }, [me]) // eslint-disable-line
+  useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo'); if (sp === 'dating' || sp === 'single' || sp === 'again') nav('/dating') }, [me]) // eslint-disable-line
 
   const d = h.data
   const first = d?.decisions?.[0]

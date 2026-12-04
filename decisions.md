@@ -74,3 +74,13 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Chapters** (3 Dec 2026, migration 0005): single, dating, together, engaged, married. Single and dating are a personal start path; a couple's chapter changes only when both say yes. Dating notes, the list, the journal, Next Chapter answers and the proposal plan are owner-only tables, so a partner can never read them (tested in `tests/chapters.test.ts`). The weekly reset shares only "heavy week", and only when chosen. Engaged and married Vault add-ons stay locked until the couple reaches that chapter.
 - **Safety check-in texts** need the A2P approval. Until then the app says so plainly and opens Messages so the person can text their plan to their friend themselves. Ending a check-in deletes the place and the friend's name.
 - **Voice input** uses the phone's built-in dictation where it exists; the button doesn't appear where it doesn't.
+
+## Round 2 fixes (4 Dec 2026)
+- **Starting again** is its own path (`again`): personal, with the dating tools. "Rebuilding us" stays a couple path.
+- **Paths can change** (`set_path`) for single, dating, starting again and on my own, while unpaired. Couples change chapters together.
+- **Safety check-in says one honest thing:** LuvBank does not contact the friend. The person texts their plan, the new time, and "I'm OK" from their own phone. Times that have passed are refused (server and client).
+- **App lock** is device-only: a 6-digit code, salted SHA-256 in localStorage, never sent. Locks on open and after 1 minute away; 5 wrong tries signs out. A neutral app name or icon and the notification sender name are not possible yet, and the app says so.
+- **Personal paths default to discreet notifications.**
+- **Debrief checks the person's own non-negotiables** (`dates.list_check`). Patterns are named only after two debriefs. One function (`peace()`) feeds the home card and the peace screen.
+- **Dates can be logged after the fact** (`dates.on_date`).
+- **Playbook reads are tagged by chapter**; singles never see couple reads.

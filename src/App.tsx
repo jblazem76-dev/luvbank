@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './lib/app'
 import { ToastHost } from './ui/kit'
 import { DemoBar } from './features/demo'
 import { routes } from './routes'
+import { LockGate } from './features/lock'
 
 const PUBLIC = ['/signup', '/login', '/code', '/forgot', '/join', '/privacy', '/leave']
 
@@ -15,7 +16,7 @@ function Gate({ children }: { children: ReactNode }) {
   const isPublic = PUBLIC.some(p => loc.pathname === p || loc.pathname.startsWith(p + '/'))
   if (!user && !isPublic) return <Navigate to="/signup" replace />
   if (user && ['/signup', '/login', '/signup/email', '/login/email'].includes(loc.pathname)) return <Navigate to="/" replace />
-  return <>{children}</>
+  return <LockGate>{children}</LockGate>
 }
 
 export default function App() {

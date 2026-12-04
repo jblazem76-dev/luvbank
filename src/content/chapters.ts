@@ -42,37 +42,63 @@ export const PROPOSAL_ITEMS: [string, string][] = [
   ['place', 'The place chosen'], ['backup', 'A backup if the weather turns'], ['photo', 'Photographer, or a friend with a good camera'], ['after', 'Plans for right after'],
 ]
 
-export type Read = { id: string; title: string; meta: string; body: string[]; try: string }
+/** `for`: which chapters a read is shown in. Personal paths (single, dating, starting again) never see couple reads. */
+export type Read = { id: string; title: string; meta: string; body: string[]; try: string; for: Chapter[] }
+const ALL: Chapter[] = ['single', 'dating', 'together', 'engaged', 'married']
+const COUPLE: Chapter[] = ['together', 'engaged', 'married']
 export const PLAYBOOK: Read[] = [
-  { id: 'apologise', title: 'Apologise in three sentences', meta: 'What happened, what you own, what changes',
+  { id: 'apologise', for: ALL, title: 'Apologise in three sentences', meta: 'What happened, what you own, what changes',
     body: ['Say what happened, plainly. “I snapped at you when you asked about dinner.”', 'Own your part without a “but”. “That wasn’t fair to you.”', 'Say what you’ll do differently. “Next time I’ll tell you I need ten minutes.”'],
     try: 'Use it for something small this week, so it’s familiar when it matters.' },
-  { id: 'upset', title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
+  { id: 'upset', for: ['dating', 'together', 'engaged', 'married'], title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
     body: ['Don’t guess, and don’t fix yet. Ask: “Do you want me to listen, or help?”', 'Let them finish. Then say back what you heard in one sentence.', 'Ask: “Is there more?” There usually is.'],
     try: 'Next time, wait until they’ve finished before you say anything about a solution.' },
-  { id: 'where', title: 'Ask where this is going, without an ultimatum', meta: 'Clear and warm',
+  { id: 'where', for: ['dating'], title: 'Ask where this is going, without an ultimatum', meta: 'Clear and warm',
     body: ['Pick a calm moment, not right after a hard one.', 'Lead with what you like: “I’m really enjoying this.”', 'Then ask: “How do you see it?” and let them answer without rushing.'],
     try: 'Write the first sentence in your journal before you say it.' },
-  { id: 'money', title: 'Start the money talk', meta: 'Before it starts you',
+  { id: 'money', for: COUPLE, title: 'Start the money talk', meta: 'Before it starts you',
     body: ['Begin with how money felt growing up, not with numbers.', 'Share one worry and one hope each.', 'Pick one small thing to decide together, like a monthly date budget.'],
     try: 'Open Money Talks in the Vault and answer this week’s question.' },
-  { id: 'load', title: 'Share the mental load', meta: 'Who notices what needs doing, not just who does it',
+  { id: 'load', for: COUPLE, title: 'Share the mental load', meta: 'Who notices what needs doing, not just who does it',
     body: ['List the things one person always remembers: birthdays, appointments, groceries running low.', 'Hand over whole jobs, including the noticing, not just the tasks.', 'Check in after two weeks, without keeping score.'],
     try: 'Take one whole job off your partner’s list this week, start to finish.' },
-  { id: 'self', title: 'Am I losing myself in this?', meta: 'Keeping your friends, your plans, your voice',
+  { id: 'self', for: ALL, title: 'Am I losing myself in this?', meta: 'Keeping your friends, your plans, your voice',
     body: ['Notice what you’ve stopped doing since this started. Friends, hobbies, quiet time.', 'Keep one plan a week that’s only yours.', 'Say what you want out loud, even when it’s small.'],
     try: 'Put one plan with a friend on the calendar this week.' },
-  { id: 'cold', title: 'Cold feet, or a real signal?', meta: 'Nerves about the step, or doubts about the person',
+  { id: 'cold', for: ['together', 'engaged'], title: 'Cold feet, or a real signal?', meta: 'Nerves about the step, or doubts about the person',
     body: ['Nerves are usually about the step: “Can I do this?”', 'Signals are usually about the person: “Can I trust them?”', 'If it’s the person, talk to someone you trust, or a counsellor, before you decide.'],
     try: 'Write both lists in Next chapter. Which one is longer?' },
-  { id: 'ringsize', title: 'Find a ring size without asking', meta: 'Two minutes',
+  { id: 'ringsize', for: ['together', 'engaged'], title: 'Find a ring size without asking', meta: 'Two minutes',
     body: ['Borrow a ring they wear on that finger and trace the inside on paper.', 'Ask a close friend or family member who can keep a secret.', 'Most jewellers resize for free, so close is good enough.'],
     try: 'Tick it off in your proposal plan.' },
 ]
+
+PLAYBOOK.splice(2, 0,
+  { id: 'know', for: ['single', 'dating'], title: 'Know what you want before the first date', meta: 'Three lines, written calm',
+    body: ['Write one thing you want, one thing you won’t accept, and the pace that feels right.', 'Keep each one short enough to remember at the table.', 'Read them before you go. Not to judge the person, just to stay yourself.'],
+    try: 'Open your list and check it still sounds like you.' },
+  { id: 'again', for: ['single', 'dating'], title: 'Dating again after a divorce or a breakup', meta: 'Your pace, not the calendar’s',
+    body: ['There’s no right amount of time. Ready is when you’re curious about someone, not running from something.', 'Notice if you’re looking for the opposite of your ex. That’s still being led by them.', 'If you have kids, you decide when anyone meets them. Months is normal. “Not yet” is a full answer.'],
+    try: 'Write one thing you want to do differently this time.' },
+)
 
 export const MISSIONS: Record<string, string[]> = {
   together: ['Plan Saturday morning. Book it by Thursday.', 'Ask one question about their day, and listen to the end.', 'Take one whole job off their list.', 'Say one specific thing you appreciate, out loud.'],
   dating: ['Say “Let me check my week” before saying yes to a plan.', 'Reread your list before your next date.', 'Keep one plan this week that’s only yours.'],
   single: ['Write your list of what you’re looking for.', 'Spend an evening doing something you love, alone.', 'Tell a friend what you’re looking for, out loud.'],
 }
+export const readsFor = (ch: Chapter, path?: string | null) => PLAYBOOK.filter(r => r.for.includes(ch) && (r.id !== 'again' || path === 'again'))
 export const mission = (chapter: string) => { const l = MISSIONS[chapter] ?? MISSIONS.together; return l[Math.floor(Date.now() / (7 * 864e5)) % l.length] }
+
+/** Onboarding goals, by where someone is. Couples keep the original list. */
+export const HOPES_PERSONAL = ['Knowing what I want', 'Knowing where I stand', 'Noticing patterns in who I choose', 'Dating at my own pace', 'Feeling like myself', 'Just curious']
+export const HOPES_AGAIN = ['Starting over at my own pace', 'Not repeating what went wrong', 'Fitting dating around my kids', 'Knowing what I want now', 'Feeling like myself again', 'Just curious']
+/** Personal paths: no partner in the app, and none assumed in the copy. */
+export const PERSONAL = ['single', 'dating', 'again']
+export const isPersonal = (p?: string | null) => !!p && PERSONAL.includes(p)
+export const PATHS: { value: string; title: string; meta: string }[] = [
+  { value: 'single', title: 'Single', meta: 'Getting clear on what I want before anyone else.' },
+  { value: 'dating', title: 'Dating', meta: 'Seeing someone, or a few people. Nothing official yet.' },
+  { value: 'again', title: 'Starting again', meta: 'After a divorce or a breakup. Dating tools, at my pace.' },
+  { value: 'solo', title: 'On my own', meta: 'I’m in a relationship. My partner isn’t here yet.' },
+]

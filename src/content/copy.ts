@@ -76,3 +76,6 @@ export function greeting() {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 export const quoteIt = (s: string) => `“${s.replace(/^[“"]|[”"]$/g, '')}”`
+
+/** Capitalise a name or a fallback ("your partner") at the start of a sentence. */
+export const cap = (x: string) => x ? x[0].toUpperCase() + x.slice(1) : x

@@ -59,7 +59,7 @@ export function Top({ title, back, close, right, onBack }: { title?: ReactNode; 
           <Icon name={close ? 'close' : 'back'} size={24} />
         </button>
       )}
-      <h1 className="t-h3" style={{ fontSize: 20, fontWeight: 700, flex: 1, margin: 0 }}>{title}</h1>
+      {title ? <h1 className="t-h3" style={{ fontSize: 20, fontWeight: 700, flex: 1, margin: 0, minWidth: 0 }}>{title}</h1> : <span style={{ flex: 1 }} />}
       {right}
     </div>
   )

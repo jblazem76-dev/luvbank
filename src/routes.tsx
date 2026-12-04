@@ -9,7 +9,8 @@ import { QuietExit, SafetyHub, PrivateResources, PauseRequest, PauseView, GoingS
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
-import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead } from './features/chapters'
+import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick } from './features/chapters'
+import { LockSettings } from './features/lock'
 import { Gifts } from './features/gifts'
 import { AccountantPick } from './features/onboarding'
 import './features/plus'
@@ -40,7 +41,7 @@ export const routes: [string, ReactNode][] = [
   ['/games/card/:game', <BuildCard />], ['/games/kit/send', <KitSend />], ['/games/:key', <GameRoute />],
   ['/vault', <Vault />], ['/vault/:key', <VaultAddon />], ['/vault/:key/settings', <VaultSettings />],
   ['/solo', <Solo />],
-  ['/chapters', <ChapterMap />], ['/chapters/engaged', <EngagedUnlock />], ['/settings/style', <StyleSettings />],
+  ['/chapters', <ChapterMap />], ['/chapters/engaged', <EngagedUnlock />], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />],
   ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <DateLog />], ['/dating/peace', <PeaceMonitor />], ['/dating/safety', <SafetyCheck />],
   ['/dating/where', <WhereGoing />], ['/dating/official', <MakeItOfficial />], ['/dating/:id', <DateDebrief />],
   ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <NextChapter />], ['/proposal', <ProposalPlanner />],

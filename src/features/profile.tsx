@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
-import { LANGS, STAGES, when, type Lang } from '../content/copy'
+import { LANGS, STAGES, when, cap, type Lang } from '../content/copy'
 import { ACCOUNTANTS } from '../content/accountants'
 import { prettyPhone, signOutClean } from '../lib/backend'
+import { PATHS, isPersonal } from '../content/chapters'
+import { lockOn } from './lock'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Switch, Choices, Field, ErrorBox, Skeleton, Empty, Chip, Avatar, Icon, Character, toast } from '../ui/kit'
 
 export function Profile() {
@@ -81,16 +83,17 @@ export function Settings() {
         {paired && <Row title={`What ${partner} can see`} meta="Confirmed entries, score, stage, profile" to="/settings/what-partner-sees" />}
         {paired && <Row title="Buddy access" meta={buddyMeta} to={!buddy || ['cancelled', 'declined'].includes(buddy.status) ? '/buddy/new' : buddy.status === 'active' ? '/buddy' : buddy.requested_by === me?.profile?.id ? '/buddy/pending' : '/buddy/ask'}
           right={buddy?.status === 'asked' ? <Chip>Asked</Chip> : undefined} />}
+        <Row title="App lock" meta={lockOn() ? 'On · a 6-digit code on this phone' : 'Off · for a shared phone'} to="/settings/lock" />
         <Row title="Lock screen and notifications" meta="Discreet mode, previews, quiet hours" to="/notifications/settings" />
         <Row title="Export everything" meta="Your whole record, as a file" onClick={exportAll} />
         <p className="t-label" style={{ marginTop: 10 }}>Your accountant</p>
         <Row icon={<Character who={acc} size={44} className="" />} title={ACCOUNTANTS[acc].name} meta={ACCOUNTANTS[acc].style} to="/settings/accountant" right={<span style={{ color: 'var(--accent)', fontWeight: 600 }}>Change</span>} />
         <p className="t-label" style={{ marginTop: 10 }}>Notifications</p>
-        <Switch checked={prefs.needs !== false} onChange={v => set({ notif_prefs: { ...prefs, needs: v } })} label="When something needs you" meta="Notes to confirm, things named" />
+        {paired && <Switch checked={prefs.needs !== false} onChange={v => set({ notif_prefs: { ...prefs, needs: v } })} label="When something needs you" meta="Notes to confirm, things named" />}
         {paired && <Switch checked={me?.profile?.read_status ?? true} onChange={v => set({ read_status: v })} label="Show when I’ve read something" meta={`${partner} sees “read” or “needs a little time”, nothing more`} />}
-        <Row title="Your score on Home" meta={({ tap: 'Tap to see', always: 'Always show', stage: 'Stage only' } as any)[me?.profile?.score_display ?? 'tap']} to="/settings/score" />
+        {paired && <Row title="Your score on Home" meta={({ tap: 'Tap to see', always: 'Always show', stage: 'Stage only' } as any)[me?.profile?.score_display ?? 'tap']} to="/settings/score" />}
         <Switch checked={prefs.accountant !== false} onChange={v => set({ notif_prefs: { ...prefs, accountant: v } })} label="Accountant notes" meta="A few a week, never at night" />
-        <Switch checked={prefs.nibble !== false} onChange={v => set({ notif_prefs: { ...prefs, nibble: v } })} label="Nibble" meta="A nudge after a few quiet days" />
+        {paired && <Switch checked={prefs.nibble !== false} onChange={v => set({ notif_prefs: { ...prefs, nibble: v } })} label="Nibble" meta="A nudge after a few quiet days" />}
         <p className="t-label" style={{ marginTop: 10 }}>Look</p>
         <div className="seg" role="group" aria-label="Theme">{(['system', 'light', 'dark'] as const).map(t => <button key={t} aria-pressed={(me?.profile?.theme ?? 'system') === t} onClick={() => set({ theme: t })}>{t === 'system' ? 'Match phone' : t === 'light' ? 'Light' : 'Dark'}</button>)}</div>
         <p className="t-label" style={{ marginTop: 10 }}>Support</p>
@@ -99,8 +102,9 @@ export function Settings() {
         {paired && <Row icon="pause" title="Take some space" meta="Pause the app together" to="/pause" />}
         {paired && <Row icon="spark" title="Going slower" meta="More room for repair, fewer prompts" to="/going-slower" />}
         <p className="t-label" style={{ marginTop: 10 }}>Relationship</p>
+        {!paired && <Row icon="map" title="Where you are" meta={PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? 'Not set'} to="/settings/path" />}
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
-          : <Row title="Invite your partner" meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code'} to="/invite" />}
+          : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your dating notes stay yours.'} to="/invite" />}
         <p className="t-label" style={{ marginTop: 10 }}>Growing</p>
         <Row icon="map" title="Your chapters" meta="What’s open now, and what opens next" to="/chapters" />
         <Row icon="sun" title="Sunday reset" meta="Two minutes, once a week" to="/reset" />
@@ -118,18 +122,18 @@ export function Settings() {
 export function WhatPartnerSees() {
   const { me, reload } = useApp()
   const { run } = useAction()
-  const partner = me?.partner?.name ?? 'Your partner'
+  const partner = me?.partner?.name ?? 'your partner'; const P = cap(partner)
   const buddy = useTable<any>('buddies').rows?.[0]
   const yes = [['Things you’ve both confirmed', 'Yes'], ['Your words on confirmed entries', 'Yes'], ['Your shared score and stage', 'Yes'], ['Your profile and love language', 'Yes']]
-  const no = [['Drafts and unsent replies', 'Never'], ['Your accountant’s notes', 'Never'], ['Your private game answers', 'Only after you both finish']]
+  const no = [['Drafts and unsent replies', 'Never'], ['Your accountant’s notes', 'Never'], ['Your private game answers', 'Only after you both finish'], ['Your dating notes, journal and list', 'Never. They stay yours']]
   return (
     <Screen>
       <Top back title={`What ${partner} can see`} />
       <Body>
-        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{partner} sees</p>{yes.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
-        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{partner} never sees</p>{no.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
+        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} sees</p>{yes.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
+        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} never sees</p>{no.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
         <p className="t-label">You choose</p>
-        <Switch checked={me?.profile?.read_status ?? true} onChange={async v => { await run('update_profile', { p: { read_status: v } }); await reload() }} label="Show when I’ve read something" meta={`${partner} sees “read” or “needs a little time”. On by default. Turn it off any time and ${partner} sees nothing.`} />
+        <Switch checked={me?.profile?.read_status ?? true} onChange={async v => { await run('update_profile', { p: { read_status: v } }); await reload() }} label="Show when I’ve read something" meta={`${P} sees “read” or “needs a little time”. On by default. Turn it off any time and ${partner} sees nothing.`} />
         <Row title={buddy && !['cancelled', 'declined'].includes(buddy.status) ? `Buddy: ${buddy.name}` : 'Buddy'} meta={!buddy || ['cancelled', 'declined'].includes(buddy.status) ? 'Nobody. Only if you both say yes.' : buddy.status === 'active' ? `${buddy.name} sees your stage only` : `Waiting. Nothing goes to ${buddy.name} until you both say yes.`} to="/settings" />
         <Row title="Your score on Home" meta="Tap to see · Change" to="/settings/score" />
         <Row title="Lock screen and notifications" to="/notifications/settings" />
@@ -173,6 +177,7 @@ export function NotifSettings() {
   const partner = me?.partner?.name ?? 'your partner'
   const prefs = me?.private?.notif_prefs ?? {}
   const set = async (p: Record<string, unknown>) => { if (await run('update_profile', { p }) !== null) await reload() }
+  const paired = me?.couple?.status === 'active'
   const flag = (k: string, label: string, meta: string) => <Switch key={k} checked={prefs[k] !== false} onChange={v => set({ notif_prefs: { ...prefs, [k]: v } })} label={label} meta={meta} />
   return (
     <Screen>
@@ -180,16 +185,22 @@ export function NotifSettings() {
       <Body tight>
         <Choices legend="On your lock screen" value={me?.profile?.notif_preview ?? 'names'} onChange={v => set({ notif_preview: v })} options={[
           { value: 'names', title: 'Names, no words', meta: `“${partner} logged something for you.” Recommended.` },
-          { value: 'discreet', title: 'Discreet', meta: 'Only “LUVBANK: something new.” No names, no characters. Good for shared phones.' },
+          { value: 'discreet', title: 'Discreet', meta: 'Only “Something new.” No names, no words. Good for shared phones. Your phone still shows the LuvBank name next to it.' },
           { value: 'full', title: 'Show full previews', meta: `${partner}’s words appear on your lock screen.` },
         ]} />
         <p className="t-label" style={{ marginTop: 10 }}>What to send</p>
-        {flag('needs', 'Something needs you', 'Notes, things named, repairs')}
-        {flag('games', 'Game turns and reveals', 'When it’s your turn, or both have finished')}
-        {flag('accountant', 'Accountant notes', 'A few a week')}
-        {flag('state', 'State of Us', 'Once a month')}
-        {flag('weather', 'Weather Report', 'A daily check-in')}
-        {flag('nibble', 'Nibble', 'After a few quiet days')}
+        {paired ? <>
+          {flag('needs', 'Something needs you', 'Notes, things named, repairs')}
+          {flag('games', 'Game turns and reveals', 'When it’s your turn, or both have finished')}
+          {flag('accountant', 'Accountant notes', 'A few a week')}
+          {flag('state', 'State of Us', 'Once a month')}
+          {flag('weather', 'Weather Report', 'A daily check-in')}
+          {flag('nibble', 'Nibble', 'After a few quiet days')}
+        </> : <>
+          {flag('checkin', 'Safety check-in reminders', 'Near the time you picked')}
+          {flag('reset', 'Sunday reset', 'Once a week')}
+          {flag('accountant', 'Accountant notes', 'A few a week')}
+        </>}
         <div className="row"><span className="grow"><span className="t-h3">Quiet hours</span><span className="t-small">Nothing between 10 pm – 8 am</span></span><Chip tone="accent">On</Chip></div>
         <p className="t-small">Things that need you wait until morning. Nothing is lost.</p>
         {!me?.private?.push_enabled && <Btn kind="secondary" to="/notifications/opt-in">Turn on notifications on this phone</Btn>}

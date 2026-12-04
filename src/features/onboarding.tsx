@@ -2,7 +2,8 @@ import { useRef, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp, useAction, useData } from '../lib/app'
 import { StyleStep } from './chapters'
-import { LANGS, LANG_ORDER, HOPES, type Lang } from '../content/copy'
+import { LANGS, LANG_ORDER, HOPES, cap, type Lang } from '../content/copy'
+import { HOPES_PERSONAL, HOPES_AGAIN, PATHS, isPersonal } from '../content/chapters'
 import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
 import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, Empty, toast } from '../ui/kit'
 
@@ -18,7 +19,7 @@ function useFlow() {
 export function StartPath() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const [v, setV] = useState<string | null>(me?.profile?.start_path ?? 'together')
+  const [v, setV] = useState<string | null>(me?.profile?.start_path ?? null)
   return (
     <Screen>
       <div style={{ height: 14 }} />
@@ -27,11 +28,10 @@ export function StartPath() {
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Where are you right now?</h1>
         <p className="t-body sec a-in d2">There’s no wrong answer, and you can change it as life does.</p>
         <Choices value={v} onChange={setV} options={[
-          { value: 'single', title: 'Single', meta: 'Getting clear on what I want before anyone else.' },
-          { value: 'dating', title: 'Dating', meta: 'Seeing someone, or a few people. Nothing official yet.' },
+          ...PATHS.slice(0, 3),
           { value: 'together', title: 'Together', meta: 'We’re a couple, and we’re both in from the start.' },
-          { value: 'solo', title: 'On my own', meta: 'I’m in a relationship. My partner isn’t here yet.' },
-          { value: 'rebuilding', title: 'Rebuilding after something', meta: 'Going slower, with more room for repair.' },
+          PATHS[3],
+          { value: 'rebuilding', title: 'Rebuilding us', meta: 'We’re a couple going slower after something hard, with more room for repair.' },
         ]} />
         <p className="t-small">Only you see which one you picked.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -46,7 +46,7 @@ export function Names() {
   const { run, busy, error } = useAction()
   const [name, setName] = useState(me?.profile?.name ?? '')
   const [partner, setPartner] = useState(me?.private?.partner_name ?? '')
-  const solo = ['solo', 'single', 'dating'].includes(me?.profile?.start_path ?? '')
+  const solo = me?.profile?.start_path === 'solo' || isPersonal(me?.profile?.start_path)
   return (
     <Screen>
       <Top back={f.url('style')} />
@@ -127,7 +127,8 @@ function Ranker({ order, setOrder }: { order: Lang[]; setOrder: (o: Lang[]) => v
 export function Receive() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const partner = f.joined ? (me?.partner?.name ?? 'Your partner') : (me?.private?.partner_name || 'Your partner')
+  const partner = f.joined ? (me?.partner?.name ?? 'your partner') : (me?.private?.partner_name || 'your partner')
+  const personal = !f.joined && isPersonal(me?.profile?.start_path)
   const [order, setOrder] = useState<Lang[]>((me?.profile?.receive_order?.length ? me.profile.receive_order : LANG_ORDER) as Lang[])
   return (
     <Screen>
@@ -136,7 +137,7 @@ export function Receive() {
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How do you like to receive care?</h1>
         <p className="t-body sec">Put what matters most to you at the top. There’s no wrong order, and you can change it later.</p>
-        <p className="t-small">{f.joined ? `${partner} will see your order, so they know what lands.` : `${partner} will see your order once you pair, so they know what lands.`}</p>
+        <p className="t-small">{personal ? 'Only you see this for now. If you pair with someone later, they’ll see your order so they know what lands.' : f.joined ? `${cap(partner)} will see your order, so they know what lands.` : `${cap(partner)} will see your order once you pair, so they know what lands.`}</p>
         <Ranker order={order} setOrder={setOrder} />
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
@@ -150,15 +151,19 @@ const TIP: Record<Lang, string> = {
   time: 'get undivided time. Put the phone away when you show up.',
   acts: 'have something taken off your plate. Say what would help most.',
   touch: 'feel it up close. A hand or a hug says it for you.',
-  gifts: 'get a small “I thought of you”. Tell your partner that’s what lands.',
+  gifts: 'get a small “I thought of you”. Let people know that’s what lands.',
 }
 
 export function Give() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
   const recv = (me?.profile?.receive_order?.length ? me.profile.receive_order : LANG_ORDER) as Lang[]
-  const [order, setOrder] = useState<Lang[]>((me?.profile?.give_order?.length ? me.profile.give_order : ['acts', 'time', 'words', 'touch', 'gifts']) as Lang[])
+  const [order, setOrderRaw] = useState<Lang[]>((me?.profile?.give_order?.length ? me.profile.give_order : ['acts', 'time', 'words', 'touch', 'gifts']) as Lang[])
+  // The insight waits until the person has actually ordered the circles (or had saved an order before).
+  const [moved, setMoved] = useState(!!me?.profile?.give_order?.length)
+  const setOrder = (o: Lang[]) => { setOrderRaw(o); setMoved(true) }
   const differs = order[0] !== recv[0]
+  const personal = !f.joined && isPersonal(me?.profile?.start_path)
   return (
     <Screen>
       <Top back={f.url('receive')} />
@@ -166,13 +171,14 @@ export function Give() {
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>And how do you tend to give it?</h1>
         <p className="t-body sec">How you naturally show care, which isn’t always how you like to get it.</p>
-        <div className="card soft a-rise d3">
+        <Ranker order={order} setOrder={setOrder} />
+        {moved && <div className="card soft a-rise" aria-live="polite">
           <p className="t-label" style={{ color: 'var(--accent)' }}>Worth knowing</p>
           <p className="t-body" style={{ fontSize: 14 }}>{differs
             ? `You give with ${LANGS[order[0]].short}, but you most like to ${TIP[recv[0]]}`
+            : personal ? `You give the way you like to receive: ${LANGS[order[0]].short}. Not everyone does, so it’s worth asking the people you date.`
             : `You give the way you like to receive: ${LANGS[order[0]].short}. Check your partner’s order once you pair. It may be different.`}</p>
-        </div>
-        <Ranker order={order} setOrder={setOrder} />
+        </div>}
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { give_order: order } }) !== null) nav(f.url('hopes')) }}>Continue</Btn></Bar>
@@ -184,6 +190,8 @@ export function Hopes() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
   const [picked, setPicked] = useState<string[]>(me?.private?.hopes ?? [])
+  const sp = me?.profile?.start_path
+  const options = f.joined ? HOPES : sp === 'again' ? HOPES_AGAIN : isPersonal(sp) ? HOPES_PERSONAL : HOPES
   const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? [p[1], h] : [...p, h])
   return (
     <Screen>
@@ -193,7 +201,7 @@ export function Hopes() {
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>What would make this worth it?</h1>
         <p className="t-body sec">Pick up to two. The guide you’ll choose in a moment (we call them accountants) uses this to know what to notice. Only you see it.</p>
         <div className="list" role="group" aria-label="Choose up to two">
-          {HOPES.map(h => <Choice key={h} multi checked={picked.includes(h)} onClick={() => toggle(h)} title={h} />)}
+          {options.map(h => <Choice key={h} multi checked={picked.includes(h)} onClick={() => toggle(h)} title={h} />)}
         </div>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
@@ -205,13 +213,19 @@ export function Hopes() {
 export function Privacy() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const partner = f.joined ? (me?.partner?.name ?? 'Your partner') : (me?.private?.partner_name || 'Your partner')
+  const partner = f.joined ? (me?.partner?.name ?? 'your partner') : (me?.private?.partner_name || 'your partner')
   const [improve, setImprove] = useState<boolean>(me?.private?.help_improve ?? false)
   const [read, setRead] = useState<boolean>(me?.profile?.read_status ?? true)
   const [research, setResearch] = useState<boolean>(me?.private?.research ?? false)
-  const lines = [
+  const personal = !f.joined && isPersonal(me?.profile?.start_path)
+  const lines = personal ? [
+    'Your list, date notes, journal and check-ins are encrypted and only for you.',
+    'If you pair with someone later, none of it is shared. Not even that it exists.',
+    'You can export or delete everything, any time.',
+    'We never sell your data. Any ads or sponsors are clearly labelled, and never use what you write.',
+  ] : [
     f.joined ? `Your entries are encrypted. Only you and ${partner} can read them.` : 'Your entries are encrypted. Only you and the partner you invite can read them.',
-    `${partner} never sees your drafts or your accountant’s notes. Game answers show only after you’ve both finished.`,
+    `${cap(partner)} never sees your drafts or your accountant’s notes. Game answers show only after you’ve both finished.`,
     'You can export or delete everything, any time.',
     'We never sell your data. Any ads or sponsors are clearly labelled, and never use what you write.',
   ]
@@ -224,11 +238,11 @@ export function Privacy() {
         {lines.map((l, i) => (
           <div key={i} className="a-in" style={{ animationDelay: `${120 + i * 70}ms`, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <Icon name={i === 0 ? 'lock' : i === 1 ? 'eye' : i === 2 ? 'book' : 'shield'} size={20} color="var(--accent)" style={{ marginTop: 2, flex: 'none' }} />
-            <p className="t-body" style={{ fontSize: 14 }}>{l}</p>
+            <p className="t-body" style={{ fontSize: 14, minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>{l}</p>
           </div>
         ))}
-        <Switch checked disabled onChange={() => {}} label="Store my entries · needed" meta="So the app works. Encrypted, and only for the two of you." />
-        <Switch checked={read} onChange={setRead} label={`Show ${partner} when I’ve read something`} meta={`${partner} sees “read” or “needs a little time”, nothing more. On by default.`} />
+        <Switch checked disabled onChange={() => {}} label="Store my entries · needed" meta={personal ? 'So the app works. Encrypted, and only for you.' : 'So the app works. Encrypted, and only for the two of you.'} />
+        {!personal && <Switch checked={read} onChange={setRead} label={`Show ${partner} when I’ve read something`} meta={`${cap(partner)} sees “read” or “needs a little time”, nothing more. On by default.`} />}
         <Switch checked={improve} onChange={setImprove} label="Help improve LUVBANK" meta="Anonymous usage counts, never what you write." />
         <Switch checked={research} onChange={setResearch} label="Research invitations" meta="Now and then, ask if we can learn from you." />
         <a href="/privacy" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>Read the full privacy policy</a>
@@ -250,24 +264,27 @@ const SUGGEST: Record<string, AccountantKey> = {
 export function AccountantPick({ fromSettings = false }: { fromSettings?: boolean }) {
   const { me, reload } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const suggested: AccountantKey = SUGGEST[me?.private?.hopes?.[0] ?? ''] ?? 'owl'
+  const style = me?.profile?.talk_style
+  const suggested: AccountantKey = style === 'practical' ? 'fox' : style === 'reflective' ? 'owl' : style === 'encouraging' ? 'otter' : SUGGEST[me?.private?.hopes?.[0] ?? ''] ?? 'owl'
   const [pick, setPick] = useState<AccountantKey>(fromSettings ? (me?.profile?.accountant as AccountantKey) : suggested)
-  const partner = me?.partner?.name ?? (me?.private?.partner_name || 'Your partner')
-  const solo = me?.profile?.start_path === 'solo'
+  const partner = me?.partner?.name ?? (me?.private?.partner_name || 'your partner')
+  const solo = me?.profile?.start_path === 'solo' || isPersonal(me?.profile?.start_path)
   const done = async () => {
     const r = await run('save_onboarding', { p: { accountant: pick, ...(fromSettings ? {} : { onboarded: true }) } })
     if (r === null) return
     await reload()
     if (fromSettings) { toast(`${ACCOUNTANTS[pick].name} is your accountant now.`); nav(-1); return }
     const sp = me?.profile?.start_path
-    nav(f.joined ? '/' : sp === 'dating' || sp === 'single' ? '/dating' : solo ? '/solo' : '/invite')
+    // Personal paths start discreet: a shared phone's lock screen shows only "Something new".
+    if (!f.joined && isPersonal(sp)) await run('update_profile', { p: { notif_preview: 'discreet' } })
+    nav(f.joined ? '/' : isPersonal(sp) ? '/dating' : sp === 'solo' ? '/solo' : '/invite')
   }
   return (
     <Screen>
       {fromSettings ? <Top back title="Your accountant" /> : <><div style={{ height: 14 }} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
       <Body tight>
         {!fromSettings && <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Choose your accountant</h1>}
-        <p className="t-body sec a-in d2" style={{ fontSize: 14 }}>They notice patterns and speak only to you. {solo ? '' : `${partner} never sees their notes. `}We suggested {ACCOUNTANTS[suggested].name} from your answers; pick anyone.</p>
+        <p className="t-body sec a-in d2" style={{ fontSize: 14 }}>They notice patterns and speak only to you. {solo ? '' : `${cap(partner)} never sees their notes. `}We suggested {ACCOUNTANTS[suggested].name} from {style ? 'how you like to be talked to' : 'your answers'}; pick anyone.</p>
         <div role="radiogroup" aria-label="Accountants" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
           {CAST.map((k, i) => (
             <button key={k} role="radio" aria-checked={pick === k} onClick={() => setPick(k)} className="a-in"
@@ -302,10 +319,11 @@ const NEVER: [string, string][] = [['Drafts and unsent replies', 'Never'], ['You
 export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
   return (
     <div className="card a-in d3" style={{ gap: 0 }}>
-      <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${who} will see` : `Once you’re paired, ${who} will see`}</p>
+      <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${cap(who)} will see` : `Once you’re paired, ${who} will see`}</p>
       {SEES.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)', textAlign: 'right' }}>{joined && v.startsWith('Yes, unless') ? 'Yes. Turn it off under Us' : v}</b></div>)}
-      <p className="t-label" style={{ margin: '14px 0 6px' }}>{joined ? `${who} will never see` : 'Never shared'}</p>
+      <p className="t-label" style={{ margin: '14px 0 6px' }}>{joined ? `${cap(who)} will never see` : 'Never shared'}</p>
       {NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}
+      <div className="kv"><span>Your dating notes, journal and list</span><b className="clay" style={{ textAlign: 'right' }}>Never. They stay yours</b></div>
     </div>
   )
 }
@@ -314,7 +332,7 @@ export function Invite() {
   const { me, be, reload } = useApp(); const nav = useNavigate()
   const { data, error, retry } = useData<{ code: string; status: string }>('create_invite')
   const partner = me?.private?.partner_name || 'your partner'
-  const Partner = me?.private?.partner_name || 'Your partner'
+  const Partner = cap(partner)
   useEffect(() => { if (me?.couple?.status === 'active') nav('/paired'); if (me?.couple?.status === 'requested') nav('/invite/confirm') }, [me?.couple?.status]) // eslint-disable-line
   const share = async () => {
     if (!data) return
@@ -324,7 +342,7 @@ export function Invite() {
   }
   return (
     <Screen>
-      <Top title="Invite your partner" back="/" />
+      <Top title={me?.private?.partner_name ? `Invite ${partner}` : 'Invite your partner'} back="/" />
       <Body>
         <div className="card soft a-pop center" style={{ alignItems: 'center' }}>
           <p className="t-label">Your invite code</p>
@@ -363,7 +381,7 @@ export function InviteSent() {
         <div className="row a-in d2"><span className="well a-pulse" style={{ borderRadius: 22 }}><Icon name="clock" /></span>
           <span className="grow"><span className="t-h3">Waiting for {partner} to join</span><span className="t-small">This screen updates the moment they do.</span></span></div>
         <p className="t-small">Nothing of yours is visible until {partner} accepts. You can look around while you wait.</p>
-        <p className="t-small">{partner} will see the same list you just read, from their side, before saying yes.</p>
+        <p className="t-small">{cap(partner)} will see the same list you just read, from their side, before saying yes.</p>
         <p className="t-small">When someone uses your code, you’ll be asked to confirm it’s {partner} before anything is shared.</p>
       </Body>
       <Bar>
@@ -398,7 +416,7 @@ export function JoinWelcome() {
   const code = localStorage.getItem('lb-join-code') ?? ''
   const { data, error, loading, retry } = useData<{ inviter: string } | null>('peek_invite', { p_code: code })
   const { run, busy, error: err } = useAction()
-  const who = data?.inviter || 'Your partner'
+  const who = data?.inviter || 'your partner'
   if (me?.couple?.status === 'active') { nav('/'); return null }
   if (me?.couple?.status === 'requested') { nav('/join/waiting'); return null }
   return (
@@ -408,7 +426,7 @@ export function JoinWelcome() {
         {loading ? <div className="skel" style={{ height: 140 }} /> : error ? <ErrorBox onRetry={retry} /> : !data ? <ErrorBox title="That invite isn’t open anymore">Ask your partner for a new code.</ErrorBox> :
           <>
             <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
-              <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{who} invited you</p>
+              <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{cap(who)} invited you</p>
               <h1 style={{ margin: 0, font: '700 20px/1.2 inherit' }}>Before you say yes</h1>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you ask and {who} confirms it’s you. You can unpair at any time, and both histories stay intact.</p>
             </div>
@@ -450,22 +468,27 @@ export function PushOptIn() {
   const { me } = useApp(); const nav = useNavigate()
   const { run, busy } = useAction()
   const p = me?.partner?.name ?? 'your partner'
-  const rows = useMemo(() => [
+  const personal = me?.couple?.status !== 'active' && isPersonal(me?.profile?.start_path)
+  const rows = useMemo(() => personal ? [
+    ['shield', 'Safety check-in reminders', 'So you don’t forget to say you’re OK.'],
+    ['sun', 'Your Sunday reset', 'Once a week. Skip it and nothing happens.'],
+    ['lock', 'Discreet by default', 'Your lock screen shows only “Something new”. No names, no words.'],
+  ] as const : [
     ['heart', `When ${p} leaves you a note`, 'So it never waits long for an answer.'],
     ['word', 'When something is named or repaired', 'You always get a chance to reply.'],
     ['spark', 'Accountant notes and game turns', 'A few a week, never at night.'],
-    ['lock', 'Words stay off your lock screen', `${p}’s words and your accountant’s notes only show inside the app, unless you choose otherwise.`],
-  ] as const, [p])
+    ['lock', 'Words stay off your lock screen', `${cap(p)}’s words and your accountant’s notes only show inside the app, unless you choose otherwise.`],
+  ] as const, [p, personal])
   const enable = async () => {
     let ok = false
     try { ok = 'Notification' in window && (await Notification.requestPermission()) === 'granted' } catch { ok = false }
-    await run('update_profile', { p: { push_enabled: ok } })
+    await run('update_profile', { p: { push_enabled: ok, ...(personal ? { notif_preview: 'discreet' } : {}) } })
     toast(ok ? 'Notifications are on.' : 'Notifications are off. You can turn them on in Settings.')
-    nav('/')
+    nav(personal ? '/dating' : '/')
   }
   return (
     <Screen>
-      <Top close="/" />
+      <Top back />
       <Body>
         <span className="well a-pop" style={{ width: 64, height: 64, borderRadius: 20 }}><Icon name="bell" size={30} /></span>
         <h1 className="t-h1 a-in d2">Know when something needs you</h1>
