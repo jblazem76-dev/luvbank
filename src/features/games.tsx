@@ -112,6 +112,14 @@ function SealedGame({ g }: { g: Sealed }) {
     if (!r) return
     if (last) { st.retry(); toast(r.revealed ? 'You’ve both finished.' : `Sealed. ${partner} can’t see it until they finish too.`) } else setI(i + 1)
   }
+  // Skipping a card skips its guess too: you aren't asked about it again straight away.
+  const skip = async () => {
+    const j = (g.steps[i + 1] as any)?.guessOf === step.id ? i + 2 : i + 1
+    const fin = j >= g.steps.length
+    const r = await run('game_save', { p_session: s.session.id, p_answers: ans, p_finished: fin })
+    if (!r) return
+    if (fin) { st.retry(); toast(r.revealed ? 'You’ve both finished.' : `Sealed. ${partner} can’t see it until they finish too.`) } else setI(j)
+  }
   return (
     <Screen>
       <Top back={i ? undefined : '/games'} onBack={i ? () => setI(i - 1) : undefined} title={g.name} />
@@ -126,7 +134,7 @@ function SealedGame({ g }: { g: Sealed }) {
       </Body>
       <Bar>
         <Btn busy={busy} disabled={!valid} onClick={next}>{last ? (g.key === 'state_of_us' ? 'Finish' : 'Seal my answers') : 'Next'}</Btn>
-        {step.kind === 'text' && step.optional && !v && !last && <Btn kind="link" onClick={next}>Skip this one</Btn>}
+        {step.kind === 'text' && step.optional && !v && !last && <Btn kind="link" onClick={skip}>Skip this one</Btn>}
         <p className="t-small center">{partner} can’t see this until you’ve both finished.</p>
         {g.key === 'state_of_us' && <Btn kind="link" onClick={async () => { await run('game_save', { p_session: s.session.id, p_answers: ans, p_finished: false }); nav('/games') }}>Save and come back later</Btn>}
       </Bar>

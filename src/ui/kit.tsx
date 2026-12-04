@@ -216,7 +216,8 @@ export function ToastHost() {
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => { toastSet = setMsg; return () => { toastSet = null } }, [])
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 2800); return () => clearTimeout(t) }, [msg])
-  return msg ? <div className="toast" role="status">{msg}</div> : null
+  // The live region is always on the page, so screen readers reliably hear a message that arrives in it.
+  return <><div className="sr-only" role="status" aria-live="polite">{msg ?? ''}</div>{msg ? <div className="toast" aria-hidden="true">{msg}</div> : null}</>
 }
 
 /* ───────── brand ───────── */

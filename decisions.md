@@ -240,3 +240,18 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - Two switches on "How you like to receive", both off by default: "Share these answers" and "Let [partner] know when today is a hard day".
 - Migration 0011 adds `share_hard_days`. Anyone already sharing keeps hard days on, so nobody's partner silently stops being told.
 - The giver still only ever learns "today", never the dates, the reason or the note.
+
+## Concierge round 14 fixes (four testers)
+
+- Checking up, newer wordings: cheating, lying, "whose number", "where she was last night", "what time did they get home", "can you check if". "Where does she like to go for brunch" is no longer refused. "I cheated" goes to repair, not refusal.
+- Silence after a fight ("not talking to me", "silent treatment") is a repair. More money and credit wordings ("can't really afford", "bills", "til payday", "pay it off monthly").
+- "Anything free" gets only things that cost little or nothing. "Something different" steps aside everything already shown in the chat.
+- Rule-outs: "don't want", "skip the", "keep showing me", typos, and things nobody sells, said back in the person's own word ("mugs").
+- The plan answer names what's in the plan, the total against the ceiling, says plainly when it's over, and never re-suggests what's already in it. Falls back to the last plan touched when none matches the day.
+- "Smells strong" covers perfume, cologne, candles and similar. Hard-day replies vary.
+- Privacy: the partner's shared words are never stored in the giver's chat. A marker is stored and the words show only while still shared; stopping sharing or deleting removes them from the giver's screen too.
+- Giving cards: skipping a card also skips guessing it. The intro no longer promises "nobody sees which", because if the other person answered every card the count gives it away. It now says a skipped card "isn't shown at the reveal".
+- Plans: typed-but-not-added "Something of your own" is kept on Done; the picker always shows every thing to do; "$0" reads "Costs little or nothing so far"; undated plans don't claim "the day has passed". Days list by when they next come round. Reminder wording matches everywhere ("two weeks ahead").
+- Shops: focus lands where you'd expect after add, edit, delete, keep and approval; the delete confirm is announced and focuses "Keep it"; the web address error waits until you leave the box and Apply stays reachable; listing kind uses arrow keys.
+- Toasts announce through an always-present live region. "Not saved yet" is announced. Ideas page drops the price line on a hard day. "Delete everything" says it includes receiving answers and hard days.
+- Not changed: anyone already sharing answers had hard days switched on by migration 0011 (decided earlier, so no partner silently stopped being told). Simone would rather it started off.

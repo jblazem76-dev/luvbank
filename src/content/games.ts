@@ -117,7 +117,7 @@ export const GAMES: Record<string, Game> = {
 const deck = (key: string, name: string, cards: string[], first: number): Sealed => ({
   key, mode: 'sealed', name, tagline: 'Five cards on gifts, letdowns and hard days. Answer, guess theirs, then reveal.',
   intro: { title: name, body: 'Five cards about giving and receiving. For each one, you answer for yourself and guess what {p} will say. You read them together once you’ve both finished.',
-    bullets: ['Answer for yourself.', 'Guess what {p} will say.', 'Skip any card. A card either of you skips isn’t shown, so nobody sees which.'], time: 'About 10 minutes.' },
+    bullets: ['Answer for yourself.', 'Guess what {p} will say.', 'Skip any card, no reason needed. A card either of you skips isn’t shown at the reveal.'], time: 'About 10 minutes.' },
   steps: cards.flatMap((c, i) => [
     { id: `c${first + i}`, kind: 'text' as const, prompt: c, optional: true, label: c },
     { id: `g${first + i}`, kind: 'text' as const, prompt: 'What do you think {p} will say?', sub: `To: “${c}”`, optional: true, label: c, guessOf: `c${first + i}` },

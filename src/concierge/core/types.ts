@@ -80,7 +80,7 @@ export type HelperCopy = {
   ideas: (ceiling: number, repeat?: string) => string
   none: (ceiling: number) => string
   hello: (recipient: string) => string
-  hardDay: (recipient: string) => string
+  hardDay: (recipient: string, n?: number) => string
   acts: (recipient: string) => string
   tightRange: (occasion: string, ceiling: number) => string
   habit: (repeat: string | undefined, recipient: string) => string
@@ -94,6 +94,8 @@ export type HelperCopy = {
   ruledOut: (word: string) => string
   offTopic: (recipient: string) => string
   planLeft: (left: number, total: number) => string
+  planSoFar: (title: string, items: string[], total: number, ceiling: number) => string
+  different: string
   hardWeek: (recipient: string) => string
 }
 
@@ -104,6 +106,8 @@ export type HelperCtx = {
   answers?: Answers
   /** Dollars already in an open plan for this kind of day. */
   planned?: number
+  /** The open plan being talked about, if any. */
+  plan?: { title: string; ceiling?: number; items: { key: string; title: string; price_cents: number }[] }
 }
 export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 
