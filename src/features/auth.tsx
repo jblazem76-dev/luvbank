@@ -35,7 +35,7 @@ export function SignUpEmail() {
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Anything you share only counts once the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Your private notes stay yours, and anything you share only counts once the other person agrees.</p>
         <form className="list" onSubmit={e => { e.preventDefault(); submit() }}>
           <Field label="Email" id="em"><input id="em" className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></Field>
           <Field label="Password" id="pw" hint="At least 8 characters."><input id="pw" className="input" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} required minLength={8} /></Field>
@@ -191,7 +191,7 @@ export function SignUp() {
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         {deleted && <div className="card soft" role="alert"><p className="t-small" style={{ color: 'var(--text)' }}>Your account and your notes are deleted.</p></div>}
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Anything you share only counts once the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Your private notes stay yours, and anything you share only counts once the other person agrees.</p>
         <PhoneEntry />
       </Body>
       <Bar>

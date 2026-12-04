@@ -41,7 +41,7 @@ function miss(): boolean {
 }
 const RESET_NOTE = (uid?: string) => `lb-lock-reset:${uid}`
 /** Codes a guesser tries first: one digit repeated, runs up or down, pairs repeated, and a few favourites. */
-export const weak = (p: string) => /^(\d)\1{5}$/.test(p) || '0123456789012'.includes(p) || '9876543210987'.includes(p) || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p) || ['123123', '112233', '121212', '696969', '520520'].includes(p)
+export const weak = (p: string) => /^(\d)\1{5}$/.test(p) || '0123456789012'.includes(p) || '9876543210987'.includes(p) || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p) || ['123123', '112233', '121212', '696969', '520520', '147258', '258369', '369258', '159753', '357159', '246810', '135790', '102030', '010203', '147369', '963852', '741852', '852963', '112358'].includes(p)
 /** A finished reset stays on show for a week, so the owner sees it, not just whoever finished it. */
 export function resetNote(uid = current): number | null {
   try { const v = Number(localStorage.getItem(RESET_NOTE(uid))); if (!v) return null; if (Date.now() - v > 7 * 864e5 + RESET_MS) { localStorage.removeItem(RESET_NOTE(uid)); return null } return v } catch { return null }
@@ -90,8 +90,8 @@ function Pad({ value, onChange, label }: { value: string; onChange: (v: string) 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(52px, 72px))', gap: 10, width: '100%', maxWidth: 236, justifyContent: 'center' }}>
         {keys.map((k, i) => k === '' ? <span key={i} /> :
           <button key={i} type="button" className="btn btn-secondary" style={{ width: '100%', height: 60, minHeight: 60, padding: 0, fontSize: k === 'del' ? '0.875rem' : '1.375rem', fontWeight: 650 }}
-            aria-label={k === 'del' ? 'Delete' : k}
-            onClick={() => onChange(k === 'del' ? value.slice(0, -1) : value.length < 6 ? value + k : value)}>{k === 'del' ? 'Delete' : k}</button>)}
+            aria-label={k === 'del' ? 'Erase last digit' : k}
+            onClick={() => onChange(k === 'del' ? value.slice(0, -1) : value.length < 6 ? value + k : value)}>{k === 'del' ? 'Erase' : k}</button>)}
       </div>
     </div>
   )
@@ -146,7 +146,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       setErr(`That code didn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left before you’re signed out.`)
     })()
   }, [pin]) // eslint-disable-line
-  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>{notice}<button className="btn btn-secondary" style={{ minHeight: 44, width: 'auto', alignSelf: 'flex-end' }} onClick={() => setNotice(null)}>OK</button></div>}</>
+  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto', display: 'flex', flexDirection: 'column', gap: 8, top: 'auto', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>{notice}<button className="btn btn-secondary" style={{ minHeight: 44, width: 'auto', alignSelf: 'flex-end' }} onClick={() => setNotice(null)}>OK</button></div>}</>
   const s = read(); const resetAt = s?.resetAt
   const wait = s?.waitUntil && Date.now() < s.waitUntil ? Math.ceil((s.waitUntil - Date.now()) / 60e3) : 0
   const left = MAX_TRIES - (s?.tries ?? 0)
@@ -171,10 +171,10 @@ export function LockGate({ children }: { children: ReactNode }) {
       <Body style={{ alignItems: 'center', textAlign: 'center', paddingTop: 30, gap: 22 }}>
         <span className="well" style={{ width: 64, height: 64, borderRadius: 20 }}><Icon name="lock" size={30} /></span>
         <h1 className="t-h1">Enter your code</h1>
-        {resetNote() && <p className="t-small" role="note">This code was set after a reset on {new Date(resetNote()!).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. If you didn’t do that, your old code won’t work. Use Forgot your code to start a new reset.</p>}
+        {resetNote() && <p className="t-small" role="note">This code was set after a reset finished on {new Date(resetNote()!).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. If you didn’t do that, your old code won’t work. Use Forgot your code to start a new reset.</p>}
         {wait ? <p className="t-body" role="alert">Too many wrong codes. Try again in {wait} {wait === 1 ? 'minute' : 'minutes'}.</p> : <Pad value={pin} onChange={setPin} label={`${pin.length} of 6 digits entered`} />}
         {err ? <p className="t-small" role="alert" style={{ color: 'var(--text)' }}>{err}</p> : !wait && left < MAX_TRIES && <p className="t-small">{left} {left === 1 ? 'try' : 'tries'} left before you’re signed out.</p>}
-        {ready ? <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => { const at = s?.resetAskedAt ?? Date.now(); clearLock(); try { localStorage.setItem(RESET_NOTE(current), String(at)) } catch { /* fine */ } setLocked(false); location.assign('/settings/lock') }}>Your reset is ready. Set a new code</button>
+        {ready ? <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => { const at = Date.now(); clearLock(); try { localStorage.setItem(RESET_NOTE(current), String(at)) } catch { /* fine */ } setLocked(false); location.assign('/settings/lock') }}>Your reset is ready. Set a new code</button>
           : resetAt ? <p className="t-small">Reset requested. You can set a new code in about {hours(resetAt - Date.now())} {hours(resetAt - Date.now()) === 1 ? 'hour' : 'hours'}.</p>
           : <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => setForgot(true)}>Forgot your code?</button>}
         <p className="t-small">In danger? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <a href="tel:988" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, padding: '0 6px', lineHeight: '44px' }}>Call 988</a> · <a href="sms:988" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, padding: '0 6px', lineHeight: '44px' }}>Text 988</a></p>
@@ -198,7 +198,8 @@ export function LockSettings() {
     if (step === 'new') { if (weak(pin)) { setErr('That one is easy to guess. Pick six digits that aren’t a run or a repeat.'); setPin(''); return } setErr(''); setFirst(pin); setPin(''); setStep('confirm'); return }
     if (step === 'confirm') {
       if (pin !== first) { setErr('Those didn’t match. Start again.'); setPin(''); setFirst(''); setStep('new'); return }
-      save(pin).then(() => { unlocked = true; setOn(true); setStep('idle'); setPin(''); toast('App lock is on.') })
+      // Changing the code yourself (after entering the old one) clears an old reset note; setting the first code after a reset keeps it.
+      const own = on; save(pin).then(() => { if (own) try { localStorage.removeItem(RESET_NOTE(uid)) } catch { /* fine */ } unlocked = true; setOn(true); setStep('idle'); setPin(''); toast('App lock is on.') })
     }
   }, [pin]) // eslint-disable-line
   return (
@@ -212,7 +213,7 @@ export function LockSettings() {
             <span className="t-small" style={{ color: 'var(--text)' }}>Quick exit locks the app too, so Back asks for your code. Not yet possible: a neutral app name or icon on your home screen. Notifications can be set to Discreet in Settings.</span>
           </div>
           <div className="row"><span className="grow"><span className="t-h3">App lock</span><span className="t-small">{on ? 'Asks for your code on this phone' : 'Not set on this phone'}</span></span><Chip tone={on ? 'accent' : ''}>{on ? 'On' : 'Off'}</Chip></div>
-          {note && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset asked for on {new Date(note).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} finished{on ? ' and a new code was set' : ', so app lock is off'}. If that wasn’t you, someone else may have your phone. This note stays here for a week.</p></div>}
+          {note && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset finished on {new Date(note).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} finished{on ? ' and a new code was set' : ', so app lock is off'}. If that wasn’t you, someone else may have your phone. This note stays here for a week.</p></div>}
           {err && <ErrorBox>{err}</ErrorBox>}
         </> : <>
           <h2 className="t-h1">{step === 'new' ? 'Choose a 6-digit code' : step === 'off' ? 'Enter your code to turn it off' : step === 'old' ? 'Enter your current code' : 'Enter it again'}</h2>

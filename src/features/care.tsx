@@ -14,7 +14,7 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
   const l = LINES[k]
   return (
     <div className="card a-in">
-      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more}</p>
+      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more.split(/(thehotline\.org|988lifeline\.org)/).map((x, i) => /\.org$/.test(x) ? <a key={i} href={`https://${x}`} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>{x}</a> : x)}</p>
       <div className="btn-row"><a className="btn btn-primary" href={l.call} aria-label={`Call the ${l.name}`}><Icon name="phone" size={18} />Call</a><a className="btn btn-secondary" href={l.text} aria-label={`Text the ${l.name}`}>Text</a></div>
     </div>
   )
@@ -50,7 +50,10 @@ export function SafetyHub() {
 
 /** Shown in place, under words that suggest someone may be at risk. Nothing is sent or changed. */
 export function CrisisCard({ risk }: { risk: 'self' | 'harm' | null }) {
-  if (!risk) return null
+  // The live region is always there, so the card is announced when it appears mid-typing.
+  return <div aria-live="polite">{risk && <CrisisBody risk={risk} />}</div>
+}
+function CrisisBody({ risk }: { risk: 'self' | 'harm' }) {
   return (
     <div className="card a-in" role="note" aria-label="Help, if you want it">
       <p className="t-h3">If things are this heavy, you don’t have to carry it alone</p>
@@ -58,8 +61,9 @@ export function CrisisCard({ risk }: { risk: 'self' | 'harm' | null }) {
       <div className="btn-row">
         {risk === 'self'
           ? <><a className="btn btn-primary" href="tel:988" aria-label="Call 988, the Suicide and Crisis Lifeline">Call 988</a><a className="btn btn-secondary" href="sms:988" aria-label="Text 988, the Suicide and Crisis Lifeline">Text 988</a></>
-          : <><a className="btn btn-primary" href="tel:18007997233" aria-label="Call the National Domestic Violence Hotline">Call the hotline</a><a className="btn btn-secondary" href="sms:88788?body=START" aria-label="Text the National Domestic Violence Hotline">Text START</a></>}
+          : <><a className="btn btn-primary" href="tel:18007997233" aria-label="Call the hotline: National Domestic Violence Hotline">Call the hotline</a><a className="btn btn-secondary" href="sms:88788?body=START" aria-label="Text START to 88788, the National Domestic Violence Hotline">Text START</a></>}
       </div>
+      <p className="t-small" style={{ color: 'var(--text)' }}>{risk === 'self' ? '988 Suicide and Crisis Lifeline. Free, confidential, 24/7.' : 'National Domestic Violence Hotline, 1-800-799-7233. Free, confidential, 24/7.'}</p>
       <p className="t-small">In danger right now? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <Link to="/safety" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>More help lines</Link></p>
     </div>
   )
@@ -73,7 +77,7 @@ export function PrivateResources() {
       <Top back title="Before you send" right={<QuickExitButton />} />
       <Body>
         <h1 className="t-h1">It sounds like things are really hard</h1>
-        <p className="t-body sec">Only you can see this. Your words haven’t been changed, and your partner hasn’t been told anything.</p>
+        <p className="t-body sec">Only you can see this. Your words haven’t been changed, and nobody has been told anything.</p>
         <LineCard k={988} /><LineCard k="dv" />
       </Body>
       <Bar><Btn onClick={() => nav(-1)}>Go back to my words</Btn></Bar>

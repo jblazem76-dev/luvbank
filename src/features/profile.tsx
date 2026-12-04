@@ -131,14 +131,15 @@ export function ExportScreen() {
   const go = async () => {
     setBusy(true); setErr('')
     try {
-      const [mine, meNow, rec] = await Promise.all([be.rpc('export_mine'), be.rpc('get_me'), paired ? be.rpc('get_record') : Promise.resolve(null)])
+      const history = new URLSearchParams(location.search).has('history')
+      const [mine, meNow, rec] = await Promise.all([be.rpc('export_mine'), be.rpc('get_me'), paired || history ? be.rpc('get_record') : Promise.resolve(null)])
       const m: any = { ...(meNow as any) }; if (!paired) { delete m.couple; delete m.partner }
       const own: any = { ...(mine as any) }
       // Leave out empty sections, and couple-only settings for someone who isn't paired.
       for (const k of Object.keys(own)) if (Array.isArray(own[k]) && !own[k].length) delete own[k]
       if (!paired) { for (const k of ['score_display', 'partner_name', 'read_status']) { if (m.profile) delete m.profile[k]; if (m.private) delete m.private[k] } for (const r of own.weekly_resets ?? []) delete r.share_heavy }
       if (me?.profile?.start_path === 'single') for (const r of own.looking_for ?? []) delete r.pace
-      const out = { exported_at: new Date().toISOString(), me: m, ...own, ...(paired ? { shared_record: rec } : {}) }
+      const out = { exported_at: new Date().toISOString(), me: m, ...own, ...(rec ? { shared_record: rec } : {}) }
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `notes-${new Date().toISOString().slice(0, 10)}.json`; a.click()
       toast('Downloaded. Keep it somewhere only you can open.')
@@ -465,7 +466,7 @@ export function Unpair() {
 }
 
 export function Unpaired() {
-  const { be, reload } = useApp(); const nav = useNavigate()
+  const { reload } = useApp(); const nav = useNavigate()
   const { run } = useAction()
   return (
     <Screen>
@@ -475,7 +476,7 @@ export function Unpaired() {
       </Body>
       <Bar>
         <Btn onClick={async () => { await run('update_profile', { p: { start_path: 'solo' } }); await reload(); nav('/solo') }}>Continue in Solo mode</Btn>
-        <Btn kind="secondary" onClick={async () => { const r = await be.rpc('get_record'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'notes-history.json'; a.click() }}>Export my history</Btn>
+        <Btn kind="secondary" to="/settings/export?history=1">Export my history</Btn>
         <Btn kind="link" to="/history">Close</Btn>
       </Bar>
     </Screen>

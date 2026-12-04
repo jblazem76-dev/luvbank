@@ -146,3 +146,11 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **A check-in's date name belongs to that check-in.** It's stored against the check-in, carried over by "Add 30 minutes" and cleared when it ends. The active check-in shows who it's with, and the form says the text will name them.
 - **Lock:** easy codes (a run, a repeat, repeated pairs) are refused. Export asks for the code, like Delete. The lock screen says when the code was set after a reset, so the owner knows why their old code fails.
 - Single users no longer see "Ready to pair with someone?" in Settings. Choice lists move with arrow keys and are one tab stop. Hotline buttons name their hotline for screen readers.
+
+## Round 9 fixes (synthetic test round 9)
+
+- **The help check catches more.** It now covers indirect wording ("thinking about ending it", "I wish I wasn't around", "what's the point of any of this") and danger phrases ("he pushed me", "he wouldn't let me leave", "I don't feel safe going home", "he said he'd hurt me"). Tests pin both what it catches and the everyday phrases it must ignore ("this week is killing me", "he pushed me to try the oysters", "I don't want to be here again, the place was too loud").
+- The help card is announced when it appears, names the hotline in visible text, and stays on screen after saving date notes. A journal entry with those words shows the card again when you come back. Make it official never suggests someone whose notes suggest you weren't safe with them.
+- A safety check-in started from the home card can name who you're meeting. The home card shows it.
+- Lock: keypad shapes (147258, 159753 …) are refused too. The reset note shows when the reset finished and clears once the owner changes the code. The keypad's erase key says "Erase", not "Delete". The unpaired history export goes through the same code check and warning as Settings.
+- The accountant picker and the path picker are single tab stops that move with arrow keys.

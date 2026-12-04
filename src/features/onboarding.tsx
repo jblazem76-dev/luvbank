@@ -28,7 +28,7 @@ export function StartPath() {
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Where are you right now?</h1>
         <p className="t-body sec a-in d2">There’s no wrong answer, and you can change it as life does.</p>
-        <Choices value={v} onChange={setV} options={[
+        <Choices legend="Where you are" value={v} onChange={setV} options={[
           ...PATHS.slice(0, 3),
           { value: 'together', title: 'Together', meta: 'We’re a couple, and we’re both in from the start.' },
           PATHS[3],
@@ -137,7 +137,7 @@ export function Receive() {
       <Steps step={f.stepOf('receive')} of={f.total} />
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How do you like to receive care?</h1>
-        <p className="t-body sec">Put what matters most to you at the top. There’s no wrong order, and you can change it later.</p>
+        <p className="t-body sec">Put what matters most to you at the top. There’s no wrong order{personal ? '.' : ', and you can change it later on your profile.'}</p>
         <p className="t-small">{personal ? 'Only you see this for now. If you pair with someone later, they’ll see your order so they know what lands.' : f.joined ? `${cap(partner)} will see your order, so they know what lands.` : `${cap(partner)} will see your order once you pair, so they know what lands.`}</p>
         <Ranker order={order} setOrder={setOrder} />
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -287,9 +287,13 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
       <Body tight>
         {!fromSettings && <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Choose your accountant</h1>}
         <p className="t-body sec a-in d2" style={{ fontSize: '0.875rem' }}>They notice patterns and speak only to you. {solo ? '' : `${cap(partner)} never sees their notes. `}{fromSettings ? 'Pick anyone. Your notes so far stay as they are.' : `We suggested ${ACCOUNTANTS[suggested].name} from ${style ? 'how you like to be talked to' : 'your answers'}; pick anyone.`}</p>
-        <div role="radiogroup" aria-label="Accountants" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
+        <div role="radiogroup" aria-label="Accountants" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }} onKeyDown={e => {
+          const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+          const j = e.key === 'Home' ? 0 : e.key === 'End' ? CAST.length - 1 : d ? (CAST.indexOf(pick) + d + CAST.length) % CAST.length : -1
+          if (j < 0) return; e.preventDefault(); setPick(CAST[j]); (e.currentTarget.querySelectorAll('[role="radio"]')[j] as HTMLElement)?.focus()
+        }}>
           {CAST.map((k, i) => (
-            <button key={k} role="radio" aria-checked={pick === k} onClick={() => setPick(k)} className="a-in"
+            <button key={k} role="radio" aria-checked={pick === k} tabIndex={pick === k ? 0 : -1} onClick={() => setPick(k)} className="a-in"
               style={{ animationDelay: `${i * 60}ms`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 8px 12px', borderRadius: 18, cursor: 'pointer',
                 background: 'var(--surface)', border: pick === k ? '2px solid var(--accent)' : '1px solid var(--line)', color: 'var(--text)' }}>
               <Character who={k} size={84} className={pick === k ? 'a-beat' : ''} />
@@ -563,7 +567,7 @@ export function InviteConfirm() {
     <Screen>
       <Top back="/" title="Confirm who joined" right={isPersonal(me?.profile?.start_path) ? <QuickExitButton /> : undefined} />
       <Body>
-        {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting" action={<Btn kind="secondary" to="/invite">Go to your invite</Btn>}>{me?.couple?.code ? 'Your invite is still open.' : 'There’s no open invite. Make one when you’re ready.'}</Empty> : <>
+        {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting" action={<Btn kind="secondary" to="/invite">{me?.couple?.code ? 'Go to your invite' : 'Make an invite'}</Btn>}>{me?.couple?.code ? 'Your invite is still open.' : 'There’s no open invite. Make one when you’re ready.'}</Empty> : <>
           <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
             {data.name ? <Avatar name={data.name} size={72} tone="soft" /> : <span className="well" aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 36 }}><Icon name="people" size={32} /></span>}
             <p className="t-label">Someone used your code</p>
