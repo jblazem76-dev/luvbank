@@ -123,3 +123,9 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - Single users can't open dating or couple screens by address (life events, next chapter, log a date, make it official); each one points to "Change where you are" or says it's for couples.
 - Dating home splits planned dates into "Coming up" so past dates stay visible. Make it official always asks who, including "Someone else".
 - The lock keypad fits at 200% zoom, and on short screens the whole page scrolls instead of only the middle.
+
+## App lock: where it lives (decided 3 December 2026)
+
+- **Web app, now:** the lock stays on the phone (browser storage), per account.
+- **App store version:** keep the code in the phone's secure storage (iOS Keychain / Android Keystore), add Face ID or fingerprint unlock, and have the server record that the account has a lock. A fresh install then still asks for the code, or for the 24-hour reset. Also blank the screen in the app switcher, and offer alternate home-screen icons on iOS.
+- Likely route to the stores: package the existing web app with Capacitor rather than rebuild it.
