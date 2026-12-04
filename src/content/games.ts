@@ -1,9 +1,10 @@
+import { GIVING_CARDS } from '../concierge/packs/gifts'
 // Game definitions. Questions written for LuvBank (original content).
 // {p} is replaced with the partner's name.
 export type Step =
   | { id: string; kind: 'one'; prompt: string; sub?: string; options: string[]; guessOf?: string; label: string }
   | { id: string; kind: 'many'; prompt: string; sub?: string; options: string[]; max: number; guessOf?: string; label: string }
-  | { id: string; kind: 'text'; prompt: string; sub?: string; placeholder?: string; optional?: boolean; label: string; why?: string }
+  | { id: string; kind: 'text'; prompt: string; sub?: string; placeholder?: string; optional?: boolean; label: string; why?: string; guessOf?: string }
   | { id: string; kind: 'odds'; prompt: string; options: [string, string]; label: string }
   | { id: string; kind: 'list'; prompt: string; sub?: string; label: string }
 
@@ -113,8 +114,20 @@ export const GAMES: Record<string, Game> = {
   llc: { key: 'llc', mode: 'special', name: 'Love Language Challenge', tagline: 'A week of each other’s language' },
 }
 
+const deck = (key: string, name: string, cards: string[], first: number): Sealed => ({
+  key, mode: 'sealed', name, tagline: 'Gifts, letdowns and hard days. Answer, guess theirs, then reveal.',
+  intro: { title: name, body: 'Five cards about giving and receiving. You each answer privately, and guess what the other will say. You read them together once you’ve both finished.',
+    bullets: ['Answer for yourself.', 'Guess what {p} will say.', 'Skip any card. Nobody sees which.'], time: 'About 10 minutes.' },
+  steps: cards.flatMap((c, i) => [
+    { id: `c${first + i}`, kind: 'text' as const, prompt: c, optional: true, sub: 'Your answer. You can skip this card.', label: c },
+    { id: `g${first + i}`, kind: 'text' as const, prompt: 'What do you think {p} will say?', optional: true, label: c, guessOf: `c${first + i}` },
+  ]),
+  bridge: 'What you guessed wrong is the useful part. It’s what to notice next.',
+})
+export const GIVING_GAMES = { giving: deck('giving', 'Talking about giving', GIVING_CARDS.slice(0, 5), 1), giving_2: deck('giving_2', 'Talking about giving, part two', GIVING_CARDS.slice(5), 6) }
+Object.assign(GAMES, GIVING_GAMES)
 export const LIBRARY = ['bid', 'rewrite', 'good_time', 'say_back', 'pause_plan', 'repair_kit', 'ask', 'weather', 'caught', 'map']
-export const MORE = ['future', 'odds', 'q36', 'bucket', 'llc']
+export const MORE = ['giving', 'giving_2', 'future', 'odds', 'q36', 'bucket', 'llc']
 
 export const SAY_BACK: Record<1 | 2 | 3, string[]> = {
   1: ['The best part of your week so far', 'Something small that made you smile', 'A place you’d love to go back to', 'What you’re looking forward to'],

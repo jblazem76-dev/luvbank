@@ -19,7 +19,7 @@ export interface Backend {
   /** Fires when shared data may have changed (the partner acted, or this device did). */
   subscribe(cb: () => void): () => void
   /** Demo only: act as one of the two sample people. */
-  demo?: { switchTo(email: string): Promise<void>; reset(): Promise<void>; simulateJoin(code: string): Promise<void>; people: { email: string; name: string }[] }
+  demo?: { switchTo(email: string): Promise<void>; reset(): Promise<void>; simulateJoin(code: string): Promise<void>; approveShops(): Promise<void>; people: { email: string; name: string }[] }
 }
 
 let current: Backend | null = null

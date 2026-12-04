@@ -11,8 +11,9 @@ import m4 from '../../db/migrations/0004_pairing_security.sql?raw'
 import m5 from '../../db/migrations/0005_chapters.sql?raw'
 import m6 from '../../db/migrations/0006_paths.sql?raw'
 import m7 from '../../db/migrations/0007_privacy_controls.sql?raw'
+import m8 from '../../db/migrations/0008_concierge.sql?raw'
 
-const VERSION = 'v5'
+const VERSION = 'v8'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -42,7 +43,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }
@@ -57,11 +58,22 @@ async function asUser<T>(db: PGlite, uid: string | null, sql: string, params: un
   })
 }
 
+// Which parameters are jsonb, per function, so a JS array goes in as JSON there and as a Postgres array elsewhere.
+const JSONB = new Map<string, Set<string>>()
+async function jsonbArgs(db: PGlite, fn: string) {
+  if (!JSONB.has(fn)) {
+    const r = await db.query<{ n: string; t: string }>(`select unnest(p.proargnames) n, unnest(array(select format_type(t, null) from unnest(p.proargtypes) t)) t from pg_proc p where p.proname = $1`, [fn])
+    JSONB.set(fn, new Set(r.rows.filter(x => x.t === 'jsonb').map(x => x.n)))
+  }
+  return JSONB.get(fn)!
+}
+
 async function call(db: PGlite, uid: string | null, fn: string, args: Record<string, unknown> = {}) {
   const keys = Object.keys(args).filter(k => args[k] !== undefined)
   if (!/^[a-z_]+$/.test(fn)) throw new Error('Unknown action')
+  const js = await jsonbArgs(db, fn)
   const sql = `select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as r`
-  const rows = await asUser<{ r: any }>(db, uid, sql, keys.map(k => args[k]))
+  const rows = await asUser<{ r: any }>(db, uid, sql, keys.map(k => js.has(k) && Array.isArray(args[k]) ? JSON.stringify(args[k]) : args[k]))
   return rows[0]?.r ?? null
 }
 
@@ -137,6 +149,7 @@ export async function createDemo(): Promise<Backend> {
         await call(db, pid, 'save_onboarding', { p: { receive_order: ['time','words','touch','acts','gifts'], give_order: ['words','time','touch','acts','gifts'], onboarded: true } })
         fire()
       },
+      async approveShops() { await db.query(`update concierge_sellers set status = 'approved' where status = 'pending'`); fire() },
       async switchTo(email) { const u = await findUser(email); if (u) { localStorage.setItem(KEY_USER, u.id); fire() } },
       async reset() {
         localStorage.removeItem(KEY_USER)
@@ -257,6 +270,62 @@ async function seed(db: PGlite) {
     await db.query(`update dates set created_at = now() - make_interval(days => $2::int) where id = $1`, [d.id, ago])
   }
   await M('add_journal', { p_prompt: 'What did you like about who you were today?', p_body: 'I asked for what I wanted instead of going along with the plan.' })
+
+  await seedConcierge(db, mk, alex, sam)
+}
+
+/* ───────── Concierge: made-up local partners for the preview, and a little history for Alex and Sam ───────── */
+const SHOPS: { name: string; kind: string; area: string; email?: string; items: [string, string, number, string, string[], 'product' | 'service' | 'experience', number, boolean?][] }[] = [
+  { name: 'Clayworks', kind: 'Pottery studio and shop', area: 'East side', email: 'shop@demo.luvbank.io', items: [
+    ['Ceramic pour-over set', 'Hand-thrown dripper and two mugs.', 64, 'kitchen', ['coffee', 'practical', 'keepsake', 'mug', 'machine', 'brew'], 'product', 2.1],
+    ['Pottery class for two', 'Two hours on the wheel, Saturday mornings. You keep what you make.', 90, 'experience', ['together', 'art', 'pottery', 'class'], 'experience', 2.1],
+    ['Small bud vase', 'One stem at a time.', 22, 'home', ['keepsake', 'home', 'vase'], 'product', 2.1]] },
+  { name: 'Garden Table', kind: 'Restaurant', area: 'Lakeside', items: [
+    ['Garden brunch for two', 'Saturdays and Sundays, on the patio.', 70, 'food', ['together', 'brunch', 'food'], 'experience', 3.4, true],
+    ['Chef’s tasting for two', 'Seven small courses, Thursday to Saturday.', 140, 'food', ['together', 'dinner', 'food'], 'experience', 3.4]] },
+  { name: 'Petal and Stem', kind: 'Florist', area: 'Old town', items: [
+    ['Seasonal bouquet', 'Whatever is best this week.', 45, 'flowers', ['flowers', 'bouquet'], 'product', 4.8],
+    ['A potted plant that’s hard to kill', 'Pothos, snake plant or ZZ, with a care card.', 38, 'plants', ['plants', 'home', 'practical'], 'product', 4.8]] },
+  { name: 'Fold Bookshop', kind: 'Bookshop', area: 'Downtown', items: [
+    ['A book picked by a bookseller', 'Tell them three books they loved. They choose.', 28, 'books', ['books', 'reading', 'novel'], 'product', 1.6],
+    ['Reading nook kit', 'A book, a candle and good tea.', 52, 'books', ['books', 'reading', 'tea', 'comfort'], 'product', 1.6]] },
+  { name: 'Stillwater Spa', kind: 'Day spa', area: 'North side', items: [
+    ['Couples massage', 'Sixty minutes, side by side.', 160, 'wellness', ['together', 'relax', 'massage', 'pampering'], 'experience', 6.2],
+    ['Hand and shoulder treatment', 'Forty minutes. Good for desk weeks.', 55, 'wellness', ['relax', 'massage', 'stress', 'pampering'], 'service', 6.2]] },
+  { name: 'Thread and Loom', kind: 'Clothing and textiles', area: 'East side', items: [
+    ['Wool scarf, blue', 'Woven here. Soft, not itchy.', 58, 'clothing', ['scarf', 'blue', 'keepsake', 'warm'], 'product', 2.7],
+    ['Weekend throw blanket', 'For the sofa, or the porch.', 85, 'home', ['blanket', 'comfort', 'home', 'cozy'], 'product', 2.7]] },
+  { name: 'Hearth Coffee Roasters', kind: 'Coffee roaster', area: 'Arts district', items: [
+    ['Three months of coffee', 'A bag every month, roasted that week.', 36, 'coffee', ['coffee', 'practical', 'food'], 'product', 3.0],
+    ['Coffee tasting for two', 'An hour with the roaster, Sunday afternoons.', 40, 'experience', ['coffee', 'together', 'class'], 'experience', 3.0]] },
+  { name: 'Night Off', kind: 'Babysitting and pet sitting', area: 'Citywide', items: [
+    ['Four hours of babysitting', 'Vetted sitters. Book a week ahead.', 80, 'service', ['kids', 'babysitting', 'practical', 'together'], 'service', 0]] },
+  { name: 'Fresh Start Cleaning', kind: 'Home cleaning', area: 'Citywide', items: [
+    ['A full home clean', 'Two people, about three hours.', 110, 'service', ['cleaning', 'home', 'practical', 'stress', 'chores'], 'service', 0]] },
+  { name: 'Leaf and Kettle', kind: 'Tea shop', area: 'Lakeside', items: [
+    ['Tea sampler', 'Eight teas, with brewing notes.', 24, 'tea', ['tea', 'comfort', 'practical'], 'product', 3.3]] },
+  { name: 'The Record Room', kind: 'Records and music', area: 'Arts district', items: [
+    ['A record from their year', 'Tell us the year that mattered. We find the record.', 30, 'music', ['music', 'vinyl', 'record', 'keepsake'], 'product', 3.1]] },
+]
+
+async function seedConcierge(db: PGlite, mk: (email: string) => Promise<string>, alex: string, sam: string) {
+  for (const sh of SHOPS) {
+    const owner = await mk(sh.email ?? `${sh.name.toLowerCase().replace(/[^a-z]+/g, '-')}@shops.demo.luvbank.io`)
+    await call(db, owner, 'ensure_profile', { p_name: sh.name })
+    const s = await call(db, owner, 'concierge_apply_seller', { p_name: sh.name, p_kind: sh.kind, p_area: sh.area, p_url: 'https://example.com' })
+    for (const [title, blurb, price, category, tags, kind, miles, sponsored] of sh.items) {
+      const it = await call(db, owner, 'concierge_seller_item', { p_id: null, p: { title, blurb, price_cents: price * 100, category, tags, kind, miles: String(miles), url: 'https://example.com' } })
+      if (sponsored) await call(db, owner, 'concierge_seller_item', { p_id: it.id, p: { sponsored: true } })
+      await db.query(`insert into concierge_stats (item_id, month, shown, visits) values ($1, to_char(now(), 'YYYY-MM'), $2, $3)`, [it.id, 20 + Math.floor(Math.random() * 300), Math.floor(Math.random() * 40)])
+    }
+    await db.query(`update concierge_sellers set status = 'approved' where id = $1`, [s.id])
+  }
+  // Alex has given flowers three times running. Sam shares how they like to receive.
+  for (const [label, ago] of [['Roses', 200], ['Tulips', 120], ['Peonies', 40]] as const)
+    await db.query(`insert into concierge_given (owner_id, category, label, given_on) values ($1, 'flowers', $2, current_date - $3::int)`, [alex, label, ago])
+  await call(db, sam, 'concierge_save_receiving', { p_answers: { surprise: 'depends', kind: 'together', size: 'small', missed: 'Flowers on the day of an argument. It felt like skipping the talk.' }, p_shared: true })
+  await call(db, alex, 'concierge_add_note', { p_body: 'Sam’s been making coffee twice a day since the machine broke', p_tag: 'needs' })
+  await call(db, alex, 'concierge_add_note', { p_body: 'Lights up talking about the pottery place on the east side', p_tag: 'likes' })
 }
 
 async function backdate(db: PGlite, table: string, id: string, daysAgo: number, respondedDaysAgo: number | null) {

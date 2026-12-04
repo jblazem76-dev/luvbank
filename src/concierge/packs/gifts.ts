@@ -1,0 +1,140 @@
+// LuvBank's pack for the Concierge engine: gifts, dates and help for a partner (spec §10).
+import type { Answers, Pack, Reflection } from '../core'
+
+const q = (id: string, prompt: string, opts: [string, string][]) => ({ id, prompt, options: opts.map(([value, label]) => ({ value, label })) })
+
+export const GIFTS: Pack = {
+  key: 'luvbank-gifts',
+  words: { client: 'giver', recipient: 'partner', helper: 'Wren' },
+  // Easy first, personal last: trust is built before the questions that need it.
+  questions: [
+    q('feel', 'How do you feel about giving gifts?', [['enjoy', 'I enjoy it'], ['stress', 'It stresses me out'], ['do', 'I’d rather do something than buy something'], ['none', 'I don’t think about it much']]),
+    q('good', 'Honestly, how good are you at it?', [['lands', 'It usually lands'], ['mixed', 'Hit and miss'], ['guess', 'I mostly guess'], ['unknown', 'I don’t know. I’ve never asked']]),
+    q('when', 'When do you usually buy?', [['ahead', 'Well ahead'], ['week', 'The week of'], ['day_before', 'The day before'], ['after', 'After the day has passed']]),
+    q('repeat', 'Do you find yourself giving the same kinds of things?', [['often', 'Often'], ['sometimes', 'Sometimes'], ['rarely', 'Rarely'], ['unsure', 'I’m not sure']]),
+    q('spend', 'How do you spend?', [['over', 'I tend to overspend'], ['careful', 'I’m careful'], ['unsure', 'I’m never sure what’s right'], ['tight', 'Money is tight, so I worry about it']]),
+    q('enjoy', 'Which do you enjoy more?', [['giving', 'Giving'], ['receiving', 'Receiving'], ['both', 'Both'], ['neither', 'Neither, honestly']]),
+    q('why', 'When you choose a gift, what are you mostly trying to do?', [['listening', 'Show I was listening'], ['happy', 'Make them happy'], ['avoid_wrong', 'Avoid getting it wrong'], ['make_up', 'Make up for something']]),
+    q('letdown', 'When a gift or a day doesn’t land, what do you usually do?', [['talk', 'Talk about it'], ['quiet', 'Go quiet'], ['harder', 'Try harder next time'], ['fine', 'Act like it was fine']]),
+  ],
+  receiving: {
+    questions: [
+      q('surprise', 'Surprise me, or ask me first?', [['surprise', 'Surprise me'], ['ask', 'Ask me first'], ['depends', 'Depends']]),
+      q('kind', 'Something to keep, to use, or to do together?', [['keep', 'Keep'], ['use', 'Use'], ['together', 'Together']]),
+      q('size', 'Big now and then, or small and often?', [['big', 'Big now and then'], ['small', 'Small and often'], ['either', 'Either']]),
+    ],
+    text: [
+      { id: 'meant', prompt: 'A gift that meant a lot to you, and why', placeholder: 'The mixtape you made the summer we met.' },
+      { id: 'missed', prompt: 'What makes a gift miss for you', placeholder: 'Perfume I’d never wear. It felt like a guess.' },
+    ],
+  },
+  occasions: [
+    { value: 'birthday', label: 'Birthday', ceilingKey: 'birthday', range: [50, 150], words: /\bbirthday|bday\b/i },
+    { value: 'anniversary', label: 'Anniversary', ceilingKey: 'big', range: [75, 300], words: /\banniversary\b/i },
+    { value: 'just_because', label: 'Just because', ceilingKey: 'everyday', range: [10, 40], words: /\bjust because|no reason\b/i },
+    { value: 'thank_you', label: 'Saying thank you', ceilingKey: 'everyday', range: [10, 40], words: /\bthank(?:s| you)\b/i },
+    { value: 'hard_week', label: 'A hard week for them', ceilingKey: 'everyday', range: [10, 40], words: /\bhard week|rough week|tough week|stressed\b/i },
+    { value: 'holiday', label: 'A holiday', ceilingKey: 'birthday', range: [30, 120], words: /\bchristmas|holiday|valentine|mother’?s day|father’?s day\b/i },
+    { value: 'making_up', label: 'Making up for something', ceilingKey: 'everyday', redirect: 'repair' },
+  ],
+  defaultCeilings: { everyday: 40, birthday: 150, big: 300 },
+  tightCeilings: { everyday: 15, birthday: 50, big: 100 },
+
+  reflect(a: Answers, r: string): Reflection[] {
+    const out: Reflection[] = []
+    if (a.why === 'make_up') out.push({ text: 'A gift can say sorry. It can’t do the repair for you.', link: { to: '/playbook/apologise', label: 'Apologize in three sentences' } })
+    if (a.why === 'avoid_wrong' || a.good === 'guess' || a.good === 'unknown') out.push({ text: 'You mostly try not to get it wrong. Guessing is tiring. Noticing makes it easier, so we’ll start there.' })
+    if (a.when === 'day_before' || a.when === 'after') out.push({ text: `You usually buy ${a.when === 'after' ? 'after the day' : 'the day before'}. Reminders now come two weeks ahead.` })
+    if (a.repeat === 'often') out.push({ text: 'You often give the same kinds of things. I’ll say so when an idea is close to something you’ve given before.' })
+    if (a.spend === 'tight' || a.spend === 'unsure') out.push({ text: 'Small and specific usually lands better than big and general.' })
+    if (a.spend === 'over') out.push({ text: 'You tend to overspend. Your ceiling is a promise to yourself, and I’ll keep to it.' })
+    if (a.feel === 'stress') out.push({ text: 'Giving stresses you out. We’ll keep it simple: a couple of ideas at a time, with time to spare.' })
+    if (a.letdown === 'quiet' || a.letdown === 'fine') out.push({ text: `When something doesn’t land, you tend to ${a.letdown === 'quiet' ? 'go quiet' : 'act like it was fine'}. The giving cards are a gentle way to talk about it with ${r}.`, link: { to: '/games/giving', label: 'Talking about giving' } })
+    if (a.enjoy === 'receiving' || a.enjoy === 'neither') out.push({ text: 'Giving isn’t your favourite part, and that’s common. Small, regular things work better than big efforts for most people.' })
+    if (!out.length) out.push({ text: `You’ve got a good base. What you notice about ${r} will sharpen it.` })
+    return out.slice(0, 3)
+  },
+  settingsFrom(a: Answers) {
+    return {
+      remindDays: a.when === 'day_before' || a.when === 'after' || a.when === 'week' ? 14 : 7,
+      ceilings: a.spend === 'tight' || a.spend === 'unsure' ? GIFTS.tightCeilings : GIFTS.defaultCeilings,
+    }
+  },
+
+  tasks: [
+    'Notice one thing {r} reaches for twice this week.',
+    'Notice what {r} mentions running out of.',
+    'Notice what {r} talks about with their whole face.',
+    'Notice what {r} picks up in a shop and puts back.',
+    'Notice what wears {r} out on a weekday.',
+    'Notice how {r} unwinds when nobody needs anything from them.',
+    'Notice what {r} complains about, kindly. Some of it is a wish.',
+    'Notice a place {r} says they’ve always meant to go.',
+    'Notice what {r} saves for later, then never gets to.',
+    'Notice what {r} does first when they get home.',
+    'Notice a small thing that is broken, worn or missing in {r}’s day.',
+    'Notice what {r} asks other people about. It’s often what they care about.',
+    'Notice what made {r} laugh this week.',
+    'Notice what {r} would do with a free Saturday.',
+    'Notice what {r} buys for other people, and never for themselves.',
+    'Notice when {r} seems most like themselves.',
+  ],
+  taskTails: {
+    practical: 'Write it down when you see it.',
+    reflective: 'What do you think it tells you about them?',
+    encouraging: 'Small things like this are how people feel known.',
+  },
+  noticeBoundary: 'Noticing means paying attention, not checking up. Never their phone, their messages, their location or their spending.',
+  noteTags: [
+    { value: 'likes', label: 'Likes' }, { value: 'dislikes', label: 'Dislikes' }, { value: 'needs', label: 'Needs' },
+    { value: 'running_low', label: 'Running low' }, { value: 'wishes', label: 'Wishes' }, { value: 'stress', label: 'Stress' },
+  ],
+  acts: [
+    { id: 'chores', title: 'Take the Saturday chores so they can sleep in', why: 'Free. Log it after, and they confirm it like anything else.', fits: ['acts', 'stress'] },
+    { id: 'coffee', title: 'Make their coffee or tea every morning for a week', why: 'Free. Small and often adds up.', fits: ['acts', 'time'] },
+    { id: 'evening', title: 'Plan an evening at home, phones away', why: 'Free. Your full attention is the gift.', fits: ['time'] },
+    { id: 'letter', title: 'Write down three things you’ve noticed and love about them', why: 'Free. Specific beats general.', fits: ['words'] },
+    { id: 'errand', title: 'Take one errand off their list this week', why: 'Free. Ask which one would help most.', fits: ['acts', 'stress'] },
+    { id: 'walk', title: 'A walk to somewhere they like, your idea, your planning', why: 'Free. The planning is part of the gift.', fits: ['time', 'touch'] },
+    { id: 'fix', title: 'Fix the small thing that’s been bothering them', why: 'Free or close to it. It says “I noticed.”', fits: ['acts'] },
+    { id: 'hug', title: 'A long hug when they get home, before anything else', why: 'Free. Ten seconds is longer than it sounds.', fits: ['touch'] },
+  ],
+  hardDay: [
+    { title: 'Clear your evening', meta: 'Be home, phone away' },
+    { title: 'Take one thing off their plate', meta: 'Dinner, an errand, the dishes' },
+    { title: 'Say you know what today is', meta: 'You don’t need the right words. Short is fine.' },
+    { title: 'Ask what would help', meta: 'Company, space, or a distraction' },
+  ],
+  stopwords: ['said', 'they', 'them', 'their', 'there', 'this', 'that', 'with', 'when', 'what', 'from', 'have', 'been', 'just', 'like', 'every', 'time', 'twice', 'again', 'since', 'week', 'today', 'always', 'never', 'really', 'about', 'thing', 'things', 'much', 'more', 'some', 'would', 'could', 'should', 'only', 'back', 'still', 'their', 'herself', 'himself', 'themselves', 'mention', 'mentioned', 'talk', 'talking', 'twice'],
+  categoryWords: {
+    flowers: ['flowers', 'flower', 'bouquet', 'roses'], plants: ['plants', 'plant'], kitchen: ['kitchen things', 'kitchen'], coffee: ['coffee'], tea: ['tea'],
+    experience: ['experiences', 'class', 'classes'], food: ['meals', 'food', 'brunch', 'dinner'], books: ['books', 'book'], wellness: ['spa things', 'spa', 'massage'],
+    clothing: ['clothes', 'clothing', 'scarf'], service: ['help at home', 'service', 'cleaning', 'babysitting'], music: ['music', 'records', 'vinyl'], jewelry: ['jewelry', 'jewellery'], chocolate: ['chocolate', 'chocolates', 'sweets'],
+  },
+  helper: {
+    safety: 'That sounds like more than a gift question. You don’t have to handle it alone. The help lines below are free and private.',
+    monitor: 'Noticing means paying attention, not checking up. I won’t help with their phone, messages, location or spending. I can help you notice what they enjoy.',
+    repair: 'A gift can say sorry. It can’t do the repair for you. Start with the repair, in your own words. A small thing afterwards can help, once you’ve talked.',
+    credit: 'I won’t suggest credit or paying later. Here are ideas within what you’ve set.',
+    overCeiling: (_asked, ceiling, occ) => `That’s above the $${ceiling} you set for ${occ === 'birthday' ? 'birthdays' : 'this'}, so I’ll stay at $${ceiling}. You can change your ceiling in Concierge settings.`,
+    range: (lo, hi, occ, ceiling) => `For a ${occ}, most people land somewhere between $${lo} and $${hi}. Specific beats expensive. Your ceiling is $${ceiling}. What feels comfortable to you?`,
+    ideas: (c, rep) => `${rep ? `${rep.charAt(0).toUpperCase() + rep.slice(1)} were your last few. ` : ''}Ideas up to $${c}, from what you’ve noticed and what’s near you:`,
+    none: c => `Nothing from local partners fits under $${c} yet. Here’s something to do instead, or raise the ceiling for this one.`,
+    hardDay: r => `Today is a hard day for ${r}, so no shopping today. Clear your evening, take one thing off their plate, or just say you know what today is. Being there matters more than anything you could buy.`,
+    hello: r => `Ask me about a gift, a plan or a budget for ${r}. I keep to your ceiling and I’ll always offer something to do instead of buy.`,
+  },
+}
+
+/** The giving cards (spec §10.4), run on the games engine as two decks. */
+export const GIVING_CARDS = [
+  'What’s the best thing anyone ever gave you, and why did it matter?',
+  'How did your family do birthdays?',
+  'What does feeling remembered look like to you?',
+  'Is there something you’ve wanted for a long time and never said?',
+  'Do you actually like surprises?',
+  'When a gift or a day lets you down, what do you need from me?',
+  'How do you handle disappointment: talk it out, take space, or move on?',
+  'From what you’ve seen, how do I handle it?',
+  'How do you handle grief, and what helps on the hard days?',
+  'What’s one thing I do that feels like a gift, even though it isn’t one?',
+]

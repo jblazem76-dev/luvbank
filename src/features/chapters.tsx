@@ -20,7 +20,7 @@ export function useChapter(): Chapter {
 }
 
 /** Quick exit and Settings, for the header of every private screen. */
-function PrivateTop({ title, back, settings = false }: { title?: string; back?: string | true; settings?: boolean }) {
+export function PrivateTop({ title, back, settings = false }: { title?: string; back?: string | true; settings?: boolean }) {
   return <Top title={title} back={back} right={<span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><QuickExitButton />
     {settings && <Link to="/settings" className="icon-btn" aria-label="Settings and log out"><Icon name="gear" /></Link>}</span>} />
 }

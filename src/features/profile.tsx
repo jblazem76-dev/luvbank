@@ -113,6 +113,9 @@ export function Settings() {
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="edit" title="Journal" meta="Private, always" to="/journal" />
         <Row icon="word" title="How LuvBank talks to you" meta={({ practical: 'Short and practical', reflective: 'Reflective', encouraging: 'Encouraging' } as any)[me?.profile?.talk_style ?? 'practical']} to="/settings/style" />
+        {paired && <Row icon="gift" title="Concierge" meta="Gifts, plans, and what Wren can see" to="/concierge/settings" />}
+        {paired && <Row icon="heart" title="How you like to receive" meta={`Share it with ${partner}, or keep it to yourself`} to="/concierge/receive" />}
+        <Row icon="hands" title="Run a local business?" meta="List it in the Concierge" to="/partners" />
         <h2 className="t-label" style={{ marginTop: 10 }}>Account</h2>
         <Row title="Log out" meta={user?.email ? `Signed in as ${user.email.startsWith('+') ? prettyPhone(user.email.replace('@phone.preview', '')) : user.email}` : undefined} onClick={async () => { await signOutClean(be); await reload(); nav('/login') }} />
         <Row title="Delete my account" meta="Your notes and your account, for good" to="/settings/delete" />

@@ -16,6 +16,7 @@ function PlusSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       {paired ? <>
         <Row icon="heart" title="Log a deposit" meta={`Something you did for ${partner}`} onClick={go('/log/deposit')} />
         <Row icon="word" title="Name what happened" meta="Something that hurt" onClick={go('/log/withdrawal')} />
+        <Row icon="gift" title={`Plan something for ${partner}`} meta="The Concierge: gifts, dates, help" onClick={go('/concierge')} />
       </> : <Row icon="leaf" title="Log for yourself" meta="Solo mode" onClick={go('/solo')} />}
       {open_.length > 0 && <p className="t-label" style={{ marginTop: 6 }}>From your Vault</p>}
       {open_.map(a => { const v = VAULT[a.addon]; return <Row key={a.id} icon={v.icon} title={v.quick!} meta={`${v.name} · ${a.scope === 'joint' ? 'joint' : 'just for you'}`} onClick={go(`/vault/${a.addon}`)} /> })}

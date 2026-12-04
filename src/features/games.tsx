@@ -38,6 +38,7 @@ export function Games() {
             {!sou?.me_finished && <span className="chip" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Your turn</span>}</span>
           <span className="t-h2">State of Us</span><span style={{ fontSize: '0.875rem', opacity: .9 }}>Three questions about this month, answered privately, read together.</span>
         </Link>
+        <Row icon="gift" title="Concierge" meta={`Gifts, plans and help for ${me?.partner?.name ?? 'your partner'}, from what you notice`} to="/concierge" />
         {list.error && <ErrorBox onRetry={list.retry}>Game progress didn’t load. The games still work.</ErrorBox>}
         <p className="t-label" style={{ marginTop: 8 }}>Ten games for how you talk</p>
         {LIBRARY.map((k, i) => <div key={k} className="a-in" style={{ animationDelay: `${i * 35}ms` }}><Row title={GAMES[k].name} meta={GAMES[k].tagline} to={`/games/${k}`} right={status(k) ?? undefined} /></div>)}
@@ -171,11 +172,12 @@ function Reveal({ g, s, partner }: { g: Sealed; s: any; partner: string }) {
           const base = g.steps.find(x => x.id === (gs as any).guessOf)!
           return (
             <div key={gs.id} className="list a-flip" style={{ animationDelay: `${k * 180}ms` }}>
-              <div className="card"><p className="t-label">{partner} {base.label}</p><p className="t-h3">{fmt(theirs[base.id])}</p>
+              <div className="card"><p className="t-label">{base.kind === 'text' ? base.label : `${partner} ${base.label}`}</p><p className="t-h3">{fmt(theirs[base.id])}</p>
+                {base.kind === 'text' ? <p className="t-small">{mine[gs.id] ? `You guessed “${fmt(mine[gs.id])}”` : 'You didn’t guess this one'}</p> : <>
                 <p className="t-small">{same(mine[gs.id], theirs[base.id]) ? 'You guessed it' : `You guessed “${fmt(mine[gs.id])}”`}</p>
-                <Chip tone={same(mine[gs.id], theirs[base.id]) ? 'ok' : 'accent'}>{same(mine[gs.id], theirs[base.id]) ? 'Same page' : 'New to me'}</Chip></div>
+                <Chip tone={same(mine[gs.id], theirs[base.id]) ? 'ok' : 'accent'}>{same(mine[gs.id], theirs[base.id]) ? 'Same page' : 'New to me'}</Chip></>}</div>
               <div className="card soft"><p className="t-label">Your answer</p><p className="t-h3">{fmt(mine[base.id])}</p>
-                <p className="t-small">{same(theirs[gs.id], mine[base.id]) ? `${partner} guessed it` : `${partner} guessed “${fmt(theirs[gs.id])}”`}</p></div>
+                <p className="t-small">{base.kind === 'text' ? (theirs[gs.id] ? `${partner} guessed “${fmt(theirs[gs.id])}”` : `${partner} didn’t guess this one`) : same(theirs[gs.id], mine[base.id]) ? `${partner} guessed it` : `${partner} guessed “${fmt(theirs[gs.id])}”`}</p></div>
             </div>)
         })}
         {plain.map((st, k) => st.kind === 'odds' ? (
