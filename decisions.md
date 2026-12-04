@@ -154,3 +154,11 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - A safety check-in started from the home card can name who you're meeting. The home card shows it.
 - Lock: keypad shapes (147258, 159753 …) are refused too. The reset note shows when the reset finished and clears once the owner changes the code. The keypad's erase key says "Erase", not "Delete". The unpaired history export goes through the same code check and warning as Settings.
 - The accountant picker and the path picker are single tab stops that move with arrow keys.
+
+## Round 10 fixes (synthetic test round 10)
+
+- **Dating peace notices an unsafe date.** A date whose notes suggest you weren't safe (or were in a very dark place) is never counted as calm. The home card and Dating peace say so, show the help card, and the accountant talks about safety, not pace.
+- **The help check catches more and misfires less.** Added: "sleep and not wake up", "pills saved up", "no way out", "tired of being alive", "better off without me", "nobody would miss me", "I'm a burden", "want it all to stop". It no longer fires on "disappear into a good book" or "ending it with the book club". The non-negotiable fields are checked too. Every phrase testers reported is now a test case.
+- **Honest about its limits:** a word check is a safety net, not a guarantee. For the store version, every private screen should carry a quiet "Help lines" link that doesn't depend on wording.
+- **Lock:** a reset that left the lock off now shows a warning on the dating home until a new code is set. Easy codes include arithmetic runs (135791, 246802), repeated groups (777999) and more keypad shapes. The app locks after five minutes untouched in the foreground, and blurs while in the background. Notices sit in a centered card that covers no button.
+- "More help lines" from a self-harm card opens Safety with 988 first. "On my own" is now "In a relationship, using it alone". The style setting no longer claims to change notes; whether to build per-style writing is Joey's call.

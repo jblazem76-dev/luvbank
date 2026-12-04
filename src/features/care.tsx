@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, EFFORT_LABEL, LANGS, quoteIt, when, type Lang } from '../content/copy'
@@ -14,7 +14,7 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
   const l = LINES[k]
   return (
     <div className="card a-in">
-      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more.split(/(thehotline\.org|988lifeline\.org)/).map((x, i) => /\.org$/.test(x) ? <a key={i} href={`https://${x}`} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>{x}</a> : x)}</p>
+      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more.split(/(thehotline\.org|988lifeline\.org)/).map((x, i) => /\.org$/.test(x) ? <a key={i} href={`https://${x}`} target="_blank" rel="noopener" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>{x}</a> : x)}</p>
       <div className="btn-row"><a className="btn btn-primary" href={l.call} aria-label={`Call the ${l.name}`}><Icon name="phone" size={18} />Call</a><a className="btn btn-secondary" href={l.text} aria-label={`Text the ${l.name}`}>Text</a></div>
     </div>
   )
@@ -34,7 +34,7 @@ export function SafetyHub() {
       <Body>
         <h2 className="t-h1 a-in">You deserve to feel safe</h2>
         <div className="card"><p className="t-h3">If you’re in danger right now, call 911.</p><a className="btn btn-primary" href="tel:911">Call 911</a></div>
-        <LineCard k="dv" /><LineCard k={988} />
+        {new URLSearchParams(useLocation().search).get('for') === 'self' ? <><LineCard k={988} /><LineCard k="dv" /></> : <><LineCard k="dv" /><LineCard k={988} /></>}
         {paired
           ? <Row icon="people" title="Find a couples counselor" meta="When things feel stuck, but safe" onClick={() => window.open('https://www.psychologytoday.com/us/therapists/couples-counseling', '_blank', 'noopener')} />
           : <Row icon="heart" title="Find a therapist" meta="Opens psychologytoday.com in a new tab" onClick={() => window.open('https://www.psychologytoday.com/us/therapists', '_blank', 'noopener')} />}
@@ -54,17 +54,20 @@ export function CrisisCard({ risk }: { risk: 'self' | 'harm' | null }) {
   return <div aria-live="polite">{risk && <CrisisBody risk={risk} />}</div>
 }
 function CrisisBody({ risk }: { risk: 'self' | 'harm' }) {
+  // Bring it into view when it appears, so it isn't hidden under the bottom buttons.
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [])
   return (
-    <div className="card a-in" role="note" aria-label="Help, if you want it">
+    <div ref={ref} className="card a-in" role="note" aria-label="Help, if you want it" style={{ scrollMarginBottom: 140 }}>
       <p className="t-h3">If things are this heavy, you don’t have to carry it alone</p>
       <p className="t-small" style={{ color: 'var(--text)' }}>Only you can see this. What you wrote stays private and unchanged.</p>
       <div className="btn-row">
         {risk === 'self'
           ? <><a className="btn btn-primary" href="tel:988" aria-label="Call 988, the Suicide and Crisis Lifeline">Call 988</a><a className="btn btn-secondary" href="sms:988" aria-label="Text 988, the Suicide and Crisis Lifeline">Text 988</a></>
-          : <><a className="btn btn-primary" href="tel:18007997233" aria-label="Call the hotline: National Domestic Violence Hotline">Call the hotline</a><a className="btn btn-secondary" href="sms:88788?body=START" aria-label="Text START to 88788, the National Domestic Violence Hotline">Text START</a></>}
+          : <><a className="btn btn-primary" href="tel:18007997233" aria-label="Call the hotline: National Domestic Violence Hotline">Call the hotline</a><a className="btn btn-secondary" href="sms:88788?body=START" aria-label="Text START to 88788, the National Domestic Violence Hotline">Text START to 88788</a></>}
       </div>
-      <p className="t-small" style={{ color: 'var(--text)' }}>{risk === 'self' ? '988 Suicide and Crisis Lifeline. Free, confidential, 24/7.' : 'National Domestic Violence Hotline, 1-800-799-7233. Free, confidential, 24/7.'}</p>
-      <p className="t-small">In danger right now? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <Link to="/safety" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>More help lines</Link></p>
+      <p className="t-small" style={{ color: 'var(--text)' }}>{risk === 'self' ? '988 Suicide and Crisis Lifeline. Free, confidential, 24/7.' : <>National Domestic Violence Hotline, <span style={{ whiteSpace: 'nowrap' }}>1-800-799-7233</span>. Free, confidential, 24/7.</>}</p>
+      <p className="t-small">In danger right now? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <Link to={risk === 'self' ? '/safety?for=self' : '/safety'} style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>More help lines</Link></p>
     </div>
   )
 }
@@ -76,7 +79,7 @@ export function PrivateResources() {
     <Screen>
       <Top back title="Before you send" right={<QuickExitButton />} />
       <Body>
-        <h1 className="t-h1">It sounds like things are really hard</h1>
+        <h2 className="t-h1">It sounds like things are really hard</h2>
         <p className="t-body sec">Only you can see this. Your words haven’t been changed, and nobody has been told anything.</p>
         <LineCard k={988} /><LineCard k="dv" />
       </Body>

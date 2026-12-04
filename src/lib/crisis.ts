@@ -2,12 +2,17 @@
 // nothing is sent, logged or shared, and the words are never changed. It only decides whether to show help lines.
 // Tested against everyday phrases ("this week is killing me", "dying to try that place") in tests/crisis.test.ts.
 const SELF = [
-  /\bkill(ing)? my ?self\b/, /\bend(ing)? (it all|my life|things)\b/, /\b(think|thinking|thought) about ending it\b/, /\bend it\b(?! (with|for|now,? we|early))/,
+  /\bkill(ing)? my ?self\b/, /\bend(ing)? (it all|my life|things)\b/, /\b(think|thinking|thought) about ending it\b(?! (with|for|early|now,? we))/, /\bend it\b(?! (with|for|now,? we|early))/,
   /\bwant(ed)? to die\b/, /\bsuicid(e|al)\b/, /\bhurt(ing)? my ?self\b/, /\bself[- ]?harm/, /\bcut(ting)? my ?self\b/,
   /\bno (reason|point) (to|in) (live|living|go on|going on)\b/, /\bbetter off (dead|without me)\b/,
   /\bdon'?t want to (be alive|live|exist|wake up)\b/, /\bdon'?t want to be here( any ?more| now)?([.,;!?]|$| and\b)/,
   /\bwish i (wasn'?t|weren'?t) (around|here|alive)\b/, /\bwish i (was|were) dead\b/, /\bwhat'?s the point of (living|anything|any of (this|it))\b/,
-  /\b(want|wanting|feel like) (to )?disappear(ing)?( forever)?\b/, /\bcan'?t (go on|do this any ?more|keep going)\b/,
+  /\bfeel like disappearing\b/, /\bwish i could (just )?disappear\b/, /\bdisappear (for good|forever)\b/, /\bwant(ing)? to disappear\b(?! (into|for|to|on|with|from) )/,
+  /\bcan'?t (go on|do this any ?more|keep going)\b/,
+  /\b(go to )?sleep and (not|never) wake up\b/, /\b(pills|tablets) (saved|stashed|stockpiled)\b/, /\b(saved|stashed|stockpiled|saving) (up )?(pills|tablets)\b/,
+  /\b(don'?t|can'?t) see (a|any) way out\b/, /\bno way out\b/, /\btired of (being alive|living)\b/,
+  /\b(everyone|they|people|my (family|kids))('?d| would) be better off (if i (was|were) gone|without me)\b/, /\bnobody would (miss|notice) me\b/, /\bno one would (miss|notice) me\b/,
+  /\bi'?m (just )?a burden\b/, /\bnot going to be (here|around) (much )?(longer|for long)\b/, /\bwant (it all|everything) to stop\b/,
 ]
 const HARM = [
   /\b(he|she|they) (hits?|hurts?|chokes?|choked|hit|hurt|shoved|grabbed|slapped|kicked|forced|strangled|threatened|threatens) me\b/,
@@ -19,7 +24,7 @@ const HARM = [
 ]
 export type Risk = 'self' | 'harm' | null
 export function riskIn(text: string | null | undefined): Risk {
-  const t = (text ?? '').toLowerCase().replace(/[’‘]/g, "'")
+  const t = (text ?? '').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
   if (SELF.some(r => r.test(t))) return 'self'
   if (HARM.some(r => r.test(t))) return 'harm'
   return null

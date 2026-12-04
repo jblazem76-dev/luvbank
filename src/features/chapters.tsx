@@ -4,6 +4,7 @@ import { useApp, useAction, useTable } from '../lib/app'
 import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton, CrisisCard } from './care'
 import { riskIn, type Risk } from '../lib/crisis'
+import { lockOn, resetNote } from './lock'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -40,12 +41,15 @@ const planned = (d: any) => !d.feel && (d.plan_when === 'this week' || d.plan_wh
 export function peace(rows: any[] | null | undefined) {
   const done = (rows ?? []).filter(d => d.feel).sort((a, b) => dayOf(b).getTime() - dayOf(a).getTime())
   const recent = done.slice(0, 5); const n = recent.length
-  const calm = recent.filter(d => d.feel === 'Calm').length
+  // A date whose notes suggest you weren't safe is never counted as calm, whatever was tapped.
+  const unsafe = done.slice(0, 8).filter(d => riskIn(d.notes))
+  const risk: Risk = (unsafe.find(d => riskIn(d.notes) === 'harm') ? 'harm' : unsafe.length ? 'self' : null)
+  const calm = recent.filter(d => d.feel === 'Calm' && !riskIn(d.notes)).length
   const crossed = done.slice(0, 8).flatMap(d => Object.entries(d.list_check ?? {}).filter(([, v]) => v === 'crossed').map(([k]) => ({ who: d.who, item: k, id: d.id })))
-  const headline = n === 0 ? null : crossed.length ? `Something on your list was crossed` : n === 1 ? `First debrief: ${recent[0].feel.toLowerCase()}` : calm >= Math.ceil(n / 2) ? 'Mostly calm lately' : 'A bit unsettled lately'
+  const headline = n === 0 ? null : unsafe.length ? (risk === 'harm' ? `Your date with ${unsafe[0].who} didn’t sound safe` : 'Something you wrote sounded heavy') : crossed.length ? `Something on your list was crossed` : n === 1 ? `First debrief: ${recent[0].feel.toLowerCase()}` : calm >= Math.ceil(n / 2) ? 'Mostly calm lately' : 'A bit unsettled lately'
   const calmLine = n === 1 ? 'One date so far. Patterns show after two.' : `${calm} of your last ${n} dates left you feeling calm.`
-  const line = n === 0 ? '' : crossed.length ? `“${crossed[0].item}” was crossed with ${crossed[0].who}.` : calmLine
-  return { done, recent, n, calm, crossed, headline, line, pattern: done.length >= 2 }
+  const line = n === 0 ? '' : unsafe.length ? 'Help is there if you want it. Tap for help lines.' : crossed.length ? `“${crossed[0].item}” was crossed with ${crossed[0].who}.` : calmLine
+  return { done, recent, n, calm, crossed, headline, line, pattern: done.length >= 2, unsafe, risk }
 }
 
 function Seg<T extends string>({ options, value, onChange, label }: { options: T[]; value: T | null | undefined; onChange: (v: T) => void; label: string }) {
@@ -169,7 +173,7 @@ export function StyleStep({ onDone, back, cta = 'Continue', step, quick, title }
       {step && <Steps step={step[0]} of={step[1]} />}
       <Body>
         {title ? <h2 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How should LuvBank talk to you?</h2> : <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How should LuvBank talk to you?</h1>}
-        <p className="t-body sec">Pick the one that sounds like you. It changes how your accountant’s notes are written. Change it any time.</p>
+        <p className="t-body sec">Pick the one that sounds like you. It helps us suggest an accountant who fits you. Change it any time.</p>
         <Choices value={v} onChange={setV} options={STYLES} legend="Style" />
         <div className="card soft"><span className="t-h3">Prefer talking to typing?</span><span className="t-small">Where your phone supports it, you can tap “Say it instead” anywhere you write.</span></div>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -200,10 +204,11 @@ export function DatingHome() {
     <Screen>
       <PrivateTop title={ch === 'dating' ? 'Dating' : 'Your space'} settings />
       <Body>
+        {resetNote() && !lockOn() && <Link to="/settings/lock" className="card soft" role="alert" style={{ textDecoration: 'none', color: 'var(--text)' }}><span className="t-h3">Your app lock was reset and is off</span><span className="t-small" style={{ color: 'var(--text)' }}>A reset finished on {new Date(resetNote()!).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. If that wasn’t you, set a new code now.</span><span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '0.875rem' }}>Set a new code</span></Link>}
         {check && <Link to="/dating/safety" className="card a-pop" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)', flexDirection: 'row', alignItems: 'center' }}>
           <Icon name="shield" /><span style={{ flex: 1 }}><span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8, display: 'block' }}>Check-in is on</span>
             <span className="t-h3" aria-live="polite">{new Date(check.due_at) < new Date() ? 'Past your time. Tap to check in.' : `Check in with ${check.contact_name} by ${clock(new Date(check.due_at))}`}</span>
-            {(() => { try { const w = JSON.parse(localStorage.getItem('lb-checkin-who') ?? '{}')[check.id]; return w ? <span style={{ fontSize: '0.875rem', opacity: .9 }}>Date with {w}</span> : null } catch { return null } })()}</span></Link>}
+            {(() => { try { const w = JSON.parse(localStorage.getItem('lb-checkin-who') ?? '{}')[check.id]; return w ? <span style={{ display: 'block', fontSize: '0.875rem', opacity: .9 }}>Date with {w}</span> : null } catch { return null } })()}</span></Link>}
         {pc.headline ? (
           <Link to="/dating/peace" className="card a-rise" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
             <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>Your dating peace</span>
@@ -217,7 +222,7 @@ export function DatingHome() {
         {list.rows === null && !list.error ? <Skeleton h={80} /> : lf ? (
           <Link to="/dating/list" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><span className="t-h3">{lf.my_values || 'Your values'}</span>
             <span className="t-small">{ch === 'dating' ? `${lf.non_negotiables.length} non-negotiable${lf.non_negotiables.length === 1 ? '' : 's'} · pace: ${lf.pace}` : (lf.non_negotiables.length ? `${lf.non_negotiables.length} thing${lf.non_negotiables.length === 1 ? '' : 's'} you won’t settle for` : 'Add what you won’t settle for')}</span><span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '0.875rem' }}>Review my list</span></Link>
-        ) : <Row icon="target" title="Write your list" meta={ch === 'dating' ? 'Values, non-negotiables and pace. Two minutes.' : 'What you value and won’t settle for. Two minutes.'} to="/dating/list" />}
+        ) : <Row icon="target" title="Write your list" meta={ch === 'dating' ? 'Values, non-negotiables and pace. Two minutes.' : 'What matters to you. Two minutes.'} to="/dating/list" />}
         {ch === 'dating' && <>
           {upcoming.length > 0 && <><h2 className="t-label">Coming up</h2>
             {upcoming.map(d => <Row key={d.id} icon="cal" title={d.who} meta={`${d.plan_when === 'tonight' ? 'Tonight' : d.plan_when === 'this week' ? 'This week' : 'Later'} · debrief after it happens`} to={`/dating/${d.id}`} />)}</>}
@@ -261,8 +266,8 @@ export function LookingFor() {
           {nn.map((x, i) => <input key={i} className="input" autoComplete="off" autoCorrect="off" value={x} aria-label={`Non-negotiable ${i + 1}`} placeholder={(single ? ['People who keep their word', 'Time for the things I love', 'Being treated with respect'] : ['Honest about what they want', 'Doesn’t make me guess where I stand', 'Treats my friends well'])[i] ?? 'Another one'}
             onChange={e => { const c = [...nn]; c[i] = e.target.value; if (i === c.length - 1 && e.target.value && c.length < 6) c.push(''); setNn(c) }} />)}</div>
         {!single && <Seg label="My pace" options={['Slow', 'Steady', 'Ready']} value={pace} onChange={setPace} />}
-        <Field label="What I’m not repeating" id="r" hint={single ? 'Only you see this.' : 'Only you see this. Your date debriefs can check against it.'}><textarea id="r" className="textarea" autoComplete="off" autoCorrect="off" value={rep} onChange={e => setRep(e.target.value)} placeholder={single ? 'Saying yes to everything and running on empty.' : 'Staying because the beginning felt good.'} /></Field>
-        <CrisisCard risk={riskIn(`${v} ${rep}`)} />
+        <Field label={single ? 'A habit I’m leaving behind' : 'What I’m not repeating'} id="r" hint={single ? 'Only you see this.' : 'Only you see this. Your date debriefs can check against it.'}><textarea id="r" className="textarea" autoComplete="off" autoCorrect="off" value={rep} onChange={e => setRep(e.target.value)} placeholder={single ? 'Saying yes to everything and running on empty.' : 'Staying because the beginning felt good.'} /></Field>
+        <CrisisCard risk={riskIn(v) ?? riskIn(rep) ?? nn.map(riskIn).find(Boolean) ?? null} />
         <p className="t-small">We’ll ask you to look at this again each month.</p>
         {error && <ErrorBox title="Your list didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
@@ -359,6 +364,7 @@ export function PeaceMonitor() {
               <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>{ini(d.who)}</span>
               <span className="t-small" style={{ fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>{dayOf(d).toLocaleDateString([], { month: 'numeric', day: 'numeric' })}</span></span>)}
           </div><p className="t-small">{pc.n ? (pc.n === 1 ? 'One date so far. Patterns show after two.' : `${pc.calm} of your last ${pc.n} dates left you feeling calm.`) : 'Calm after a date, from your own notes'}</p></div>)}
+        <CrisisCard risk={pc.risk} />
         {pc.crossed.length > 0 && <div className="card a-in" style={{ borderColor: 'var(--accent)' }}><span className="t-label" style={{ color: 'var(--accent)' }}>From your list</span>
           {pc.crossed.slice(0, 3).map(c => <Link key={c.id + c.item} to={`/dating/${c.id}`} style={{ color: 'var(--text)', fontSize: '0.875rem', minHeight: 44, display: 'flex', alignItems: 'center' }}>With {c.who}, “{c.item}” was crossed.</Link>)}
           <span className="t-small">{pc.crossed.length === 1 ? 'You wrote that one down for a reason. It counts more than how the date felt.' : 'You wrote these down for a reason. They count more than how a date felt.'}</span></div>}
@@ -367,7 +373,7 @@ export function PeaceMonitor() {
             {rushed.length > 0 && unsettled.some(u => rushed.includes(u)) && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>The dates that felt rushed are the ones that left you unsettled.</p></div>}
             {notMe > 0 && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>{notMe === 1 ? 'Once' : `${notMe} times`}, you didn’t feel like yourself. It’s worth noticing who you were with.</p></div>}
             {!unsettled.length && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>None of your recent dates left you unsettled.</p></div>}</>}
-          <Owl>{pc.crossed.length ? 'Trust the list you wrote when you were calm.' : unsettled.length ? 'Unsettled dates are information, not failure. Want to slow your pace for a couple of weeks?' : pc.pattern ? 'You seem steady. Your list is doing its job.' : 'Good start. Keep debriefing while it’s fresh.'}</Owl></>}
+          <Owl>{pc.risk === 'harm' ? 'You deserve to feel safe. That matters more than any list or any pace. If it helps, tell someone you trust what happened.' : pc.risk ? 'That sounded heavy. You don’t have to carry it alone, and you don’t have to decide anything about dating today.' : pc.crossed.length ? 'Trust the list you wrote when you were calm.' : unsettled.length ? 'Unsettled dates are information, not failure. Want to slow your pace for a couple of weeks?' : pc.pattern ? 'You seem steady. Your list is doing its job.' : 'Good start. Keep debriefing while it’s fresh.'}</Owl></>}
       </Body>
       <Bar><Btn to="/dating">Back to dating</Btn><Btn kind="link" to="/journal">Write in my journal</Btn></Bar>
     </Screen>
@@ -440,8 +446,8 @@ export function SafetyCheck() {
         {qWho ? <p className="t-small">Your text will say you’re meeting {qWho}.</p>
           : <Field label="Who you’re meeting (optional)" id="wm" hint="A first name is enough. It goes in your text, so your friend knows who you’re with."><input id="wm" className="input" autoComplete="off" autoCorrect="off" value={typedWho} maxLength={40} onChange={e => setTypedWho(e.target.value)} /></Field>}
         <Field label="Where" id="p"><input id="p" className="input" autoComplete="off" autoCorrect="off" value={place} onChange={e => setPlace(e.target.value)} placeholder="Lupe’s, Greenville Ave" /></Field>
-        <Field label="Check in by" id="t" hint={pick && !pick.passed ? `${pick.tomorrow ? 'Tomorrow' : 'Today'} at ${clock(pick.d)}` : undefined}><input id="t" type="time" className="input" autoComplete="off" autoCorrect="off" value={time} onChange={e => setTime(e.target.value)} /></Field>
-        {pick?.passed && <div className="card soft" role="alert"><p className="t-h3">That time has already passed</p><p className="t-small" style={{ color: 'var(--text)' }}>Pick a time in the next 12 hours. After midnight is fine.</p></div>}
+        <Field label="Check in by" id="t" hint={pick && !pick.passed ? `${pick.tomorrow ? 'Tomorrow' : 'Today'} at ${clock(pick.d)}` : undefined}><input id="t" type="time" aria-invalid={!!pick?.passed} className="input" autoComplete="off" autoCorrect="off" value={time} onChange={e => setTime(e.target.value)} /></Field>
+        {pick?.passed && <div className="card soft" role="alert"><p className="t-h3">That’s more than 12 hours away</p><p className="t-small" style={{ color: 'var(--text)' }}>Pick a time in the next 12 hours. After midnight is fine. For a date tomorrow, set the check-in on the day.</p></div>}
         <p className="t-small">When you end the check-in, the place and your friend’s name are deleted.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
@@ -471,7 +477,7 @@ export function Journal() {
         <p className="t-label" style={{ marginTop: 6 }}>Earlier</p>
         {t.rows === null && !t.error ? <Skeleton h={80} /> : !(t.rows ?? []).length ? <p className="t-small">Your entries show here, newest first.</p> :
           t.rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: '0.9375rem', whiteSpace: 'pre-wrap' }}>{e.body}</span>
-            <button className="btn btn-link" aria-label={delId === e.id ? `Tap again to delete the entry from ${new Date(e.created_at).toLocaleDateString([], { month: 'long', day: 'numeric' })} for good` : `Delete the entry from ${new Date(e.created_at).toLocaleString([], { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}`} style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={async () => { if (delId !== e.id) { setDelId(e.id); return } if (await run('delete_journal', { p_id: e.id })) { setDelId(null); t.retry(); toast('Deleted for good.') } }}>{delId === e.id ? 'Tap again to delete for good' : 'Delete'}</button></div>)}
+            <button className="btn btn-link" aria-label={delId === e.id ? 'Tap again to delete this entry for good' : `Delete the entry from ${new Date(e.created_at).toLocaleDateString([], { month: 'long', day: 'numeric' })} that starts “${String(e.body).slice(0, 30)}”`} style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={async () => { if (delId !== e.id) { setDelId(e.id); return } if (await run('delete_journal', { p_id: e.id })) { setDelId(null); t.retry(); toast('Deleted for good.') } }}>{delId === e.id ? 'Tap again to delete for good' : 'Delete'}</button></div>)}
       </Body>
       <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: w.trim() })) { setKept(riskIn(w)); setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>
     </Screen>
@@ -519,7 +525,10 @@ export function MakeItOfficial() {
           <Avatar name={me?.profile?.name} size={84} />{best && <><span className="a-beat" style={{ color: 'var(--accent)' }}><Icon name="hands" size={30} /></span><Avatar name={who} size={84} tone="soft" /></>}</div>
         {best && <p className="t-small center">You and {who}</p>}
         <h1 className="t-h1 a-in d2">Ready to make it official?</h1>
-        {names.length > 0 && <div className="list" style={{ gap: 8 }}><p className="legend" id="who-l">Who with?</p><div className="chips" role="radiogroup" aria-labelledby="who-l">{[...names.slice(0, 6), 'Someone else'].map(n => <button key={n} className="chip" role="radio" aria-checked={chosen === n} style={{ textTransform: 'none', minHeight: 44, padding: '0 14px', cursor: 'pointer', border: chosen === n ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setChosen(n)}>{n}</button>)}</div></div>}
+        {names.length > 0 && <div className="list" style={{ gap: 8 }}><p className="legend" id="who-l">Who with?</p><div className="chips" role="radiogroup" aria-labelledby="who-l" onKeyDown={e => {
+          const opts = [...names.slice(0, 6), 'Someone else']; const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+          if (!d) return; e.preventDefault(); const j = (Math.max(opts.indexOf(chosen ?? ''), 0) + d + opts.length) % opts.length; setChosen(opts[j]); (e.currentTarget.querySelectorAll('[role="radio"]')[j] as HTMLElement)?.focus()
+        }}>{[...names.slice(0, 6), 'Someone else'].map(n => <button key={n} className="chip" role="radio" aria-checked={chosen === n} tabIndex={(chosen ?? names[0]) === n ? 0 : -1} style={{ textTransform: 'none', minHeight: 44, padding: '0 14px', cursor: 'pointer', border: chosen === n ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setChosen(n)}>{n}</button>)}</div></div>}
         <p className="t-body sec">Invite {best ? who : 'the person you’re seeing'} and LuvBank becomes yours together: one shared record, games for two, and the Vault for couples.</p>
         <div className="card a-in d3" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What happens</p>
           {[['They join with a code you send', 'Their choice'], ['You confirm it’s really them', 'Your yes'], ['Your dating notes and journal', 'Stay yours'], ['Your list', 'Stays yours'], ['The shared record', 'Starts fresh']].map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>

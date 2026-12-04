@@ -17,7 +17,7 @@ export const ENGAGED_OPENS: [string, string, string][] = [
 
 export type Style = 'practical' | 'reflective' | 'encouraging'
 export const STYLES: { value: Style; title: string; meta: string }[] = [
-  { value: 'practical', title: 'Short and practical', meta: 'One line, one thing to do. “Plan Saturday. Book it by Thursday.”' },
+  { value: 'practical', title: 'Short and practical', meta: 'One line, one thing to do. “Pick one thing for the weekend. Book it by Thursday.”' },
   { value: 'reflective', title: 'Reflective', meta: 'Questions to think about, and room to write.' },
   { value: 'encouraging', title: 'Encouraging', meta: 'Warm and steady. “You’re showing up. That counts.”' },
 ]
@@ -113,5 +113,5 @@ export const PATHS: { value: string; title: string; meta: string }[] = [
   { value: 'single', title: 'Single', meta: 'Getting clear on what I want before anyone else.' },
   { value: 'dating', title: 'Dating', meta: 'Seeing someone, or a few people. Nothing official yet.' },
   { value: 'again', title: 'Starting again', meta: 'After a divorce or a breakup. Dating tools, at my pace.' },
-  { value: 'solo', title: 'On my own', meta: 'I’m in a relationship. My partner isn’t here yet.' },
+  { value: 'solo', title: 'In a relationship, using it alone', meta: 'My partner isn’t on LuvBank, or isn’t here yet.' },
 ]

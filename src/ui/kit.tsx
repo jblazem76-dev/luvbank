@@ -80,8 +80,8 @@ export function Bar({ children }: { children: ReactNode }) {
 export function Steps({ step, of }: { step: number; of: number }) {
   return (
     <div className="a-fade" style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <p className="t-small">Step {step} of {of}</p>
-      <div className="progress" role="progressbar" aria-valuenow={step} aria-valuemin={0} aria-valuemax={of}><span style={{ width: `${(step / of) * 100}%` }} /></div>
+      <p className="t-small" id="step-label">Step {step} of {of}</p>
+      <div className="progress" role="progressbar" aria-labelledby="step-label" aria-valuenow={step} aria-valuemin={0} aria-valuemax={of}><span style={{ width: `${(step / of) * 100}%` }} /></div>
     </div>
   )
 }

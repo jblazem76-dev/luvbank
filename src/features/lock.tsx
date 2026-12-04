@@ -13,6 +13,7 @@ const KEY = 'lb-lock'
 const AWAY_MS = 60_000
 const MAX_TRIES = 5
 const RESET_MS = 24 * 3600e3
+const IDLE_MS = 5 * 60_000
 
 type Stored = { salt: string; hash: string; tries?: number; strikes?: number; waitUntil?: number; resetAt?: number; resetAskedAt?: number; missed?: number }
 let current: string | undefined   // the signed-in account, set by LockGate
@@ -41,7 +42,8 @@ function miss(): boolean {
 }
 const RESET_NOTE = (uid?: string) => `lb-lock-reset:${uid}`
 /** Codes a guesser tries first: one digit repeated, runs up or down, pairs repeated, and a few favourites. */
-export const weak = (p: string) => /^(\d)\1{5}$/.test(p) || '0123456789012'.includes(p) || '9876543210987'.includes(p) || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p) || ['123123', '112233', '121212', '696969', '520520', '147258', '258369', '369258', '159753', '357159', '246810', '135790', '102030', '010203', '147369', '963852', '741852', '852963', '112358'].includes(p)
+const steady = (p: string) => { const d = [...p].map(Number); const step = (d[1] - d[0] + 10) % 10; return d.every((x, i) => i === 0 || (x - d[i - 1] + 10) % 10 === step) }
+export const weak = (p: string) => steady(p) || /^(\d)\1\1(\d)\2\2$/.test(p) || /^(\d)(\d)\1(\d)\1(\d)$/.test(p) || /^(\d\d)(\d\d)(\d\d)$/.test(p) && [p.slice(0, 2), p.slice(2, 4), p.slice(4)].map(Number).every((x, i, a) => i === 0 || x - a[i - 1] === a[1] - a[0]) || /^(\d)\1{5}$/.test(p) || '0123456789012'.includes(p) || '9876543210987'.includes(p) || /^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p) || ['123123', '112233', '121212', '696969', '520520', '147258', '258369', '369258', '159753', '357159', '951357', '753951', '147852', '258963', '369852', '246810', '135790', '102030', '010203', '147369', '963852', '741852', '852963', '112358', '090807'].includes(p)
 /** A finished reset stays on show for a week, so the owner sees it, not just whoever finished it. */
 export function resetNote(uid = current): number | null {
   try { const v = Number(localStorage.getItem(RESET_NOTE(uid))); if (!v) return null; if (Date.now() - v > 7 * 864e5 + RESET_MS) { localStorage.removeItem(RESET_NOTE(uid)); return null } return v } catch { return null }
@@ -117,8 +119,18 @@ export function LockGate({ children }: { children: ReactNode }) {
       else if (lockOn() && away.current && Date.now() - away.current > AWAY_MS) { unlocked = false; setLocked(true) }
     }
     const lock = () => { if (lockOn()) setLocked(true) }
-    document.addEventListener('visibilitychange', vis); window.addEventListener('lb:lock', lock)
-    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('lb:lock', lock) }
+    // Hidden in the app switcher: nothing readable while the app is in the background.
+    const hide = () => { if (document.visibilityState === 'hidden') document.documentElement.dataset.away = '1'; else delete document.documentElement.dataset.away }
+    // Left open and untouched for five minutes: lock as if put away.
+    let idle = window.setTimeout(() => {}, 0)
+    const poke = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { if (lockOn()) { unlocked = false; setLocked(true) } }, IDLE_MS) }
+    poke()
+    document.addEventListener('visibilitychange', vis); document.addEventListener('visibilitychange', hide); window.addEventListener('lb:lock', lock)
+    for (const e of ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const) window.addEventListener(e, poke, { passive: true, capture: true })
+    return () => {
+      document.removeEventListener('visibilitychange', vis); document.removeEventListener('visibilitychange', hide); window.removeEventListener('lb:lock', lock); window.clearTimeout(idle)
+      for (const e of ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const) window.removeEventListener(e, poke, { capture: true })
+    }
   }, [])
   const showing = !!user && locked && lockOn(uid) && loc.pathname !== '/leave'
   useEffect(() => { if (showing) document.documentElement.dataset.locked = '1'; else delete document.documentElement.dataset.locked }, [showing])
@@ -132,7 +144,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         // Someone else asked to reset the code? The owner's unlock cancels it, and they're told.
         const lines: string[] = []
         if (s?.missed) lines.push(`${s.missed} wrong ${s.missed === 1 ? 'code was' : 'codes were'} tried since you last opened LuvBank.`)
-        if (s?.resetAt) lines.push(`Someone asked to reset your code on ${new Date(s.resetAskedAt ?? s.resetAt - RESET_MS).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. It’s canceled.`)
+        if (s?.resetAt) lines.push(`Someone asked to reset your code on ${new Date(s.resetAskedAt ?? s.resetAt - RESET_MS).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. It’s canceled.`)
         if (lines.length) setNotice(`${lines.join(' ')} If that wasn’t you, keep your phone close.`)
         if (s) write({ salt: s.salt, hash: s.hash, tries: 0 })
         try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ }
@@ -146,7 +158,8 @@ export function LockGate({ children }: { children: ReactNode }) {
       setErr(`That code didn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left before you’re signed out.`)
     })()
   }, [pin]) // eslint-disable-line
-  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto', display: 'flex', flexDirection: 'column', gap: 8, top: 'auto', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>{notice}<button className="btn btn-secondary" style={{ minHeight: 44, width: 'auto', alignSelf: 'flex-end' }} onClick={() => setNotice(null)}>OK</button></div>}</>
+  if (!showing) return <>{children}{notice && <div style={{ position: 'absolute', inset: 0, zIndex: 70, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center', padding: 20 }}>
+    <div className="card" role="alertdialog" aria-modal="true" aria-label="About your app lock" style={{ maxWidth: 340, gap: 12 }}><p className="t-body">{notice}</p><button className="btn btn-primary" autoFocus onClick={() => setNotice(null)}>OK</button></div></div>}</>
   const s = read(); const resetAt = s?.resetAt
   const wait = s?.waitUntil && Date.now() < s.waitUntil ? Math.ceil((s.waitUntil - Date.now()) / 60e3) : 0
   const left = MAX_TRIES - (s?.tries ?? 0)
@@ -161,7 +174,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         <p className="t-small">Signing out won’t skip this. The code stays on this phone until it’s reset. If you unlock with your code before then, the reset is canceled, and you’re told it was asked for.</p>
       </Body>
       <Bar>
-        <Btn onClick={() => { if (s) write({ ...s, resetAt: Date.now() + RESET_MS, resetAskedAt: Date.now() }); setForgot(false); tick(x => x + 1); toast('Reset requested. Come back in 24 hours.') }}>Start the 24-hour reset</Btn>
+        <Btn onClick={() => { if (s) write({ ...s, resetAt: Date.now() + RESET_MS, resetAskedAt: Date.now() }); setForgot(false); tick(x => x + 1); /* the lock screen says it */ }}>Start the 24-hour reset</Btn>
         <Btn kind="link" onClick={() => setForgot(false)}>I remember it</Btn>
       </Bar>
     </div>)
@@ -195,11 +208,11 @@ export function LockSettings() {
     if (pin.length < 6) return
     if (step === 'old') { check(pin).then(ok => { setPin(''); if (ok) { setErr(''); setStep('new') } else wrong() }); return }
     if (step === 'off') { check(pin).then(ok => { setPin(''); if (ok) { clearLock(); setOn(false); setStep('idle'); setErr(''); toast('App lock is off.') } else wrong() }); return }
-    if (step === 'new') { if (weak(pin)) { setErr('That one is easy to guess. Pick six digits that aren’t a run or a repeat.'); setPin(''); return } setErr(''); setFirst(pin); setPin(''); setStep('confirm'); return }
+    if (step === 'new') { if (weak(pin)) { setErr('That one is easy to guess: a run, a repeat or a shape on the keypad. Try six digits with no pattern.'); setPin(''); return } setErr(''); setFirst(pin); setPin(''); setStep('confirm'); return }
     if (step === 'confirm') {
       if (pin !== first) { setErr('Those didn’t match. Start again.'); setPin(''); setFirst(''); setStep('new'); return }
       // Changing the code yourself (after entering the old one) clears an old reset note; setting the first code after a reset keeps it.
-      const own = on; save(pin).then(() => { if (own) try { localStorage.removeItem(RESET_NOTE(uid)) } catch { /* fine */ } unlocked = true; setOn(true); setStep('idle'); setPin(''); toast('App lock is on.') })
+      const own = on; save(pin).then(() => { if (own) try { localStorage.removeItem(RESET_NOTE(uid)) } catch { /* fine */ } unlocked = true; setOn(true); setStep('idle'); setPin(''); toast(own ? 'Your new code is set.' : 'App lock is on.') })
     }
   }, [pin]) // eslint-disable-line
   return (
@@ -213,7 +226,7 @@ export function LockSettings() {
             <span className="t-small" style={{ color: 'var(--text)' }}>Quick exit locks the app too, so Back asks for your code. Not yet possible: a neutral app name or icon on your home screen. Notifications can be set to Discreet in Settings.</span>
           </div>
           <div className="row"><span className="grow"><span className="t-h3">App lock</span><span className="t-small">{on ? 'Asks for your code on this phone' : 'Not set on this phone'}</span></span><Chip tone={on ? 'accent' : ''}>{on ? 'On' : 'Off'}</Chip></div>
-          {note && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset finished on {new Date(note).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} finished{on ? ' and a new code was set' : ', so app lock is off'}. If that wasn’t you, someone else may have your phone. This note stays here for a week.</p></div>}
+          {note && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset finished on {new Date(note).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} , {on ? 'and a new code was set' : 'and app lock is off'}. If that wasn’t you, someone else may have your phone. This note stays here for a week.</p></div>}
           {err && <ErrorBox>{err}</ErrorBox>}
         </> : <>
           <h2 className="t-h1">{step === 'new' ? 'Choose a 6-digit code' : step === 'off' ? 'Enter your code to turn it off' : step === 'old' ? 'Enter your current code' : 'Enter it again'}</h2>
