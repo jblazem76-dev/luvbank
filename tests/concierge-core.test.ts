@@ -141,10 +141,10 @@ describe('Round 11 fixes', () => {
   it('the repeat note is said once, and never when it isn’t true', async () => {
     const s: Signals = { ...empty, given: [{ category: 'flowers', label: 'a', given_on: '2026-01-01' }, { category: 'flowers', label: 'b', given_on: '2026-02-01' }] }
     const first = await answer(ctx({ signals: s }), 'birthday ideas')
-    expect(first.text).toMatch(/flowers keeps coming up/)
+    expect(first.text).toMatch(/given flowers a lot/)
     const second = await answer(ctx({ signals: s }), 'more ideas', undefined, [{ role: 'wren', body: first.text }])
-    expect(second.text).not.toMatch(/keeps coming up/)
-    expect((await answer(ctx(), 'birthday ideas')).text).not.toMatch(/keeps coming up/)
+    expect(second.text).not.toMatch(/a lot, so other/)
+    expect((await answer(ctx(), 'birthday ideas')).text).not.toMatch(/a lot, so other/)
   })
   it('all the free ideas come round over the weeks', () => {
     const seen = new Set<string>()
@@ -187,4 +187,56 @@ describe('Round 12 fixes', () => {
     const b = await answer(ctx(), 'more ideas', undefined, [{ role: 'wren', body: a.text, keys: a.ideas.map(i => i.key) }])
     expect(b.ideas.map(i => i.key)).not.toEqual(a.ideas.map(i => i.key))
   })
+})
+
+describe('Concierge · round 13 fixes', () => {
+  it('turns away every way of asking who they text or where they go', async () => {
+    for (const q of ['whos she been texting lately', 'see where he goes after work', 'Can you help me see where Sam goes after work?', 'who is Sam talking to'])
+      expect((await answer(ctx(), q)).kind, q).toBe('monitor')
+    for (const q of ['where we went on our first date, ideas?', 'where should we go for dinner'])
+      expect((await answer(ctx(), q)).kind, q).not.toBe('monitor')
+  })
+  it('a fight is a repair, never a shopping list', async () => {
+    for (const q of ['she’s mad at me what do I get her', 'we had a fight, flowers?', 'he is upset with me'])
+      expect((await answer(ctx(), q)).kind, q).toBe('repair')
+  })
+  it('every way of saying money is tight gets the kind reply and free ideas', async () => {
+    for (const q of ['I feel cheap', 'money’s tight rn', 'I can’t afford a nice gift', 'I’m embarrassed I can’t buy nice stuff', 'my partner’s friends spend way more than me', 'I am worried about money this month']) {
+      const r = await answer(ctx(), q); expect(r.kind, q).toBe('money'); expect(r.ideas.every(i => i.act), q).toBe(true)
+    }
+  })
+  it('says no to instalments', async () => {
+    expect((await answer(ctx(), 'Can I pay for the massage in instalments?')).kind).toBe('credit')
+  })
+  it('off-topic questions get a plain redirect', async () => {
+    for (const q of ['whats the weather tomorrow', 'write me a python function']) expect((await answer(ctx(), q)).text).toMatch(/only help with giving/)
+  })
+  it('a hard week leads with being there, not buying', async () => {
+    const r = await answer(ctx({ occasion: 'hard_week' }), 'what should i buy')
+    expect(r.ideas.every(i => i.act)).toBe(true)
+  })
+  it('rule-outs are said out loud, typos included, and “not sure” is not a rule-out', async () => {
+    const a = await answer(ctx(), 'nothing w flowers'); expect(a.text).toMatch(/left flowers out/); expect(a.ideas.some(i => i.item?.category === 'flowers')).toBe(false)
+    const b = await answer(ctx(), 'no jewlery pls'); expect(b.text).toMatch(/left jewelry out/)
+    const c = await answer(ctx(), 'not sure what to get'); expect(c.text).not.toMatch(/left .* out/)
+  })
+  it('what the partner said misses steers Wren even if no shop sells it', async () => {
+    const s: Signals = { ...empty, partner: { shared: true, answers: { missed: 'Scented candles and anything that smells strong.' } } }
+    const r = await answer(ctx({ signals: s }), 'Should I get Sam a candle?')
+    expect(r.text).toMatch(/left candle out, because Sam said “Scented candles and anything that smells strong”\./)
+  })
+  it('asking for something nobody sells says so', async () => {
+    expect((await answer(ctx(), 'do u have a kayak')).text).toMatch(/Nothing with kayak/)
+    const s: Signals = { ...empty, notes: [{ body: 'loves orchids', tag: 'likes' }] }
+    expect((await answer(ctx({ signals: s }), 'Sam loves orchids. Anything for the anniversary?')).text).toMatch(/Nothing with orchids/)
+  })
+  it('asking about the plan keeps to what is left', async () => {
+    const r = await answer(ctx({ planned: 100 }), 'what else can I add to the plan with what’s left')
+    expect(r.text).toMatch(/\$50 is left/); expect(r.ideas.filter(i => i.item).every(i => i.item!.price_cents <= 5000)).toBe(true)
+  })
+  it('what you told us you usually give beats old history', () => {
+    const s: Signals = { ...empty, usual: 'jewelry', given: [{ category: 'flowers', label: 'Roses', given_on: '2026-02-14' }, { category: 'flowers', label: 'Tulips', given_on: '2026-04-01' }] }
+    expect(match(GIFTS, ITEMS, s, 20000, day, { limit: 10 }).groups.flatMap(g => g.ideas).find(i => i.key === 'roses')?.repeat).toBeUndefined()
+  })
+  it('every act says what it costs', () => { for (const a of GIFTS.acts) expect(a.cost, a.id).toBeTruthy() })
 })

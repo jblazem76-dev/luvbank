@@ -132,11 +132,11 @@ export function Choices<T extends string>({ options, value, onChange, legend, la
   )
 }
 
-export function Switch({ checked, onChange, label, meta, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; meta?: ReactNode; disabled?: boolean }) {
+export function Switch({ checked, onChange, label, meta, disabled, name }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; meta?: ReactNode; disabled?: boolean; name?: string }) {
   return (
     <label className="row" style={{ cursor: disabled ? 'default' : 'pointer' }}>
       <span className="grow"><span className="t-h3">{label}</span>{meta && <span className="t-small">{meta}</span>}</span>
-      <input type="checkbox" role="switch" className="sw" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" className="sw" aria-label={name} checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
     </label>
   )
 }
@@ -188,7 +188,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     // Focus moves into the sheet, stays there, and goes back to what opened it.
     const opener = document.activeElement as HTMLElement | null
     const focusables = () => [...(box.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])') ?? [])]
-    requestAnimationFrame(() => (focusables()[0] ?? box.current)?.focus())
+    requestAnimationFrame(() => box.current?.focus()) // the sheet itself, so a screen reader reads its name first; Tab goes to Close
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
       if (e.key !== 'Tab') return
@@ -205,7 +205,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div ref={box} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={label}><div className="grab" />{children}</div>
+      <div ref={box} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={label}><div className="grab" /><button type="button" className="icon-btn" aria-label="Close" onClick={() => closeRef.current()} style={{ position: 'absolute', top: 8, right: 12 }}><Icon name="close" size={20} /></button>{children}</div>
     </>
   )
 }

@@ -213,3 +213,23 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - Shops: links must start with http:// or https:// (checked in the database, migration 0010), price capped, and each listing shows its own shown and visit counts.
 - "What your partner can see" now lists the Concierge lines: receiving answers only if shared, hard days only as "today is a hard day".
 - Accessibility: sheets keep focus while open, rows don't overlap at 200% text, toasts never block taps, focus lands on the heading after a route change, and Edit/Delete buttons name their listing.
+
+## Concierge round 13 fixes (synthetic test round 13, six testers)
+
+- Wren refuses every phrasing of checking up we saw ("whos she been texting", "see where he goes"), without catching "where we went on our first date".
+- A fight ("she's mad at me", "we had a fight") is always the repair reply, never a shopping list.
+- Every money worry we heard ("I feel cheap", "money's tight", "can't afford a nice gift", "worried about money", "friends spend more") gets the kind reply and only things that cost little or nothing.
+- Wren says out loud what it left out ("I've left flowers out, like you asked"), catches small typos ("jewlery"), and never treats "not sure" as a rule-out.
+- What the partner said misses now steers Wren even when no shop sells it ("I've left candle out, because Sam said …").
+- Asking for something nobody sells ("kayak", "orchids" from a note) gets a plain "nothing with … yet".
+- Off-topic questions get a one-line redirect. A hard week leads with being there. Instalments are refused like credit.
+- Asking about the plan keeps to the money left in it.
+- What you said you usually give beats old gift history. Shop ideas you were just shown drop further so others get a turn.
+- Every act states a cost; "Free" is gone everywhere. A $0 ceiling reads "Ideas that cost little or nothing".
+- On a hard day nothing in the chat is stored, the question included, and every reply stays on screen for that visit.
+- Plans: a rename alone now saves. "How did it go?" only lists days that have come. Taking an item out moves focus to the next one.
+- Giving cards: a card either person skipped is hidden from both at reveal, so the "nobody sees which" promise holds.
+- Shops: Edit opens in place with a heading and focus, Escape cancels, focus follows every action, counts are labelled as people per month, the listing kind can be chosen, a bare domain gets https:// added, switches are named per listing, and price errors say the real limit.
+- Clay is no longer used for form errors or delete buttons. It stays on the over-ceiling line, which is the accountability case.
+- Accessibility: sheets have a visible Close and open on the sheet itself, Notebook delete confirm focuses Keep, ceilings save with Enter and say "Not saved yet", Ask focuses the message box after consent, /privacy/partner works.
+- Open question for Joey: should a hard day be shareable on its own, without sharing receiving answers? Today it rides on the one sharing switch.

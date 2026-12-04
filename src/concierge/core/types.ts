@@ -91,6 +91,10 @@ export type HelperCopy = {
   money: string
   zero: string
   matched: (word: string, ceiling: number) => string
+  ruledOut: (word: string) => string
+  offTopic: (recipient: string) => string
+  planLeft: (left: number, total: number) => string
+  hardWeek: (recipient: string) => string
 }
 
 export type HelperCtx = {
@@ -98,6 +102,8 @@ export type HelperCtx = {
   today: Date; safety: SafetyCheck
   /** The giver's own answers, if any. */
   answers?: Answers
+  /** Dollars already in an open plan for this kind of day. */
+  planned?: number
 }
 export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 

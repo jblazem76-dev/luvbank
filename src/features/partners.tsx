@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp, useAction, useData } from '../lib/app'
 import { dollars } from '../concierge/core'
 import { Screen, Top, Body, Bar, Btn, Row, Field, ErrorBox, Chip, Skeleton, Switch, toast } from '../ui/kit'
@@ -9,7 +9,13 @@ export function Partners() {
   const [f, setF] = useState({ name: '', kind: '', area: '', url: '' })
   const blank = { title: '', blurb: '', price: '', kind: 'product', category: 'gift', tags: '', url: '' }
   const [item, setItem] = useState(blank); const [adding, setAdding] = useState(false); const [editing, setEditing] = useState<string | null>(null); const [confirmDel, setConfirmDel] = useState<string | null>(null)
-  const priceOk = /^\$?\s*\d{1,5}(\.\d{1,2})?$/.test(item.price.trim()) && Number(item.price.replace(/[^0-9.]/g, '')) > 0 && Number(item.price.replace(/[^0-9.]/g, '')) <= 100000
+  const priceNum = Number(item.price.replace(/[$,\s]/g, ''))
+  const priceOk = /^\$?\s*[\d,]{1,7}(\.\d{1,2})?$/.test(item.price.trim()) && priceNum > 0 && priceNum <= 99999
+  // "rosasflowers.com" becomes "https://rosasflowers.com" when you leave the box.
+  const withScheme = (u: string) => { const t = u.trim(); return t && !/^[a-z]+:/i.test(t) && /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(t) ? `https://${t}` : t }
+  // Focus follows what you just did, so keyboard and screen reader users don't start again from the top.
+  const focusSoon = (sel: string) => setTimeout(() => document.querySelector<HTMLElement>(sel)?.focus(), 80)
+  useEffect(() => { if (adding) focusSoon('#it') }, [adding, editing])
   const urlOk = (u: string) => !u.trim() || /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(u.trim())
   if (d.loading) return <Screen><Top back title="Local partners" /><Body><Skeleton h={200} /></Body></Screen>
   if (d.error) return <Screen><Top back title="Local partners" /><Body><ErrorBox onRetry={d.retry}>{d.error}</ErrorBox></Body></Screen>
@@ -24,19 +30,34 @@ export function Partners() {
         <Field label="Business name" id="sn"><input id="sn" className="input" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="What you do" id="sk"><input id="sk" className="input" value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })} placeholder="Florist, bakery, day spa" /></Field>
         <Field label="Neighborhood" id="sa"><input id="sa" className="input" value={f.area} onChange={e => setF({ ...f, area: e.target.value })} /></Field>
-        <Field label="Your website" id="su" hint="Orders happen here. LuvBank never takes payment."><input id="su" className="input" inputMode="url" value={f.url} onChange={e => setF({ ...f, url: e.target.value })} placeholder="https://" /></Field>
-        {!urlOk(f.url) && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a full web address that starts with https://</p>}
+        <Field label="Your website" id="su" hint="Orders happen here. LuvBank never takes payment."><input id="su" className="input" inputMode="url" value={f.url} onChange={e => setF({ ...f, url: e.target.value })} onBlur={() => setF({ ...f, url: withScheme(f.url) })} aria-invalid={!urlOk(f.url)} aria-describedby={!urlOk(f.url) ? 'su-err' : undefined} placeholder="https://" /></Field>
+        {!urlOk(f.url) && <p id="su-err" className="t-small" role="alert" style={{ color: 'var(--text)', fontWeight: 600 }}>Use a full web address, like https://yourshop.com</p>}
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn disabled={!f.name.trim() || !urlOk(f.url)} busy={busy} onClick={async () => { const r = await run('concierge_apply_seller', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_url: f.url }); if (r) { d.retry(); toast('Application received. We check every shop by hand before it appears.') } }}>Apply</Btn></Bar>
+      <Bar><Btn disabled={!f.name.trim() || !urlOk(f.url)} busy={busy} onClick={async () => { const r = await run('concierge_apply_seller', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_url: f.url }); if (r) { d.retry(); toast('Application received. We check every shop by hand before it appears.'); focusSoon('h1') } }}>Apply</Btn></Bar>
     </Screen>)
   const s = d.data.seller, items: any[] = d.data.items
   const saveItem = async () => {
     const cents = Math.round(Number(item.price.replace(/[^0-9.]/g, '')) * 100)
     if (await run('concierge_seller_item', { p_id: editing, p: { title: item.title, blurb: item.blurb, price_cents: cents, kind: item.kind, category: item.category, url: item.url, tags: item.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) } })) {
-      setItem(blank); setAdding(false); setEditing(null); d.retry(); toast(editing ? 'Listing updated.' : 'Listing added.') }
+      const was = editing; setItem(blank); setAdding(false); setEditing(null); d.retry(); toast(was ? 'Listing updated.' : 'Listing added.'); focusSoon(was ? `[data-edit="${was}"]` : '#addlisting button, #addlisting a, #addlisting') }
   }
-  const edit = (i: any) => { setEditing(i.id); setAdding(true); setItem({ title: i.title, blurb: i.blurb ?? '', price: String(i.price_cents / 100), kind: i.kind, category: i.category, tags: (i.tags ?? []).join(', '), url: i.url ?? '' }) }
+  const form = (
+        <div className="card" onKeyDown={e => { if (e.key === 'Escape') { const was = editing; setAdding(false); setEditing(null); setItem(blank); focusSoon(was ? `[data-edit="${was}"] button` : '#addlisting .row') } }}>
+          <h2 className="t-h3" tabIndex={-1}>{editing ? `Editing: ${item.title || 'listing'}` : 'New listing'}</h2>
+          <Field label="What is it?" id="it"><input id="it" className="input" value={item.title} onChange={e => setItem({ ...item, title: e.target.value })} /></Field>
+          <Field label="One line about it" id="ib"><input id="ib" className="input" value={item.blurb} onChange={e => setItem({ ...item, blurb: e.target.value })} /></Field>
+          <Field label="Price in dollars" id="ip"><input id="ip" className="input" inputMode="decimal" aria-invalid={!!item.price && !priceOk} aria-describedby={!!item.price && !priceOk ? 'ip-err' : undefined} value={item.price} onChange={e => setItem({ ...item, price: e.target.value })} placeholder="45" /></Field>
+          {!!item.price && !priceOk && <p id="ip-err" className="t-small" role="alert" style={{ color: 'var(--text)', fontWeight: 600 }}>Use a price in dollars, like 45 or 45.50, up to 99,999.</p>}
+          <Field label="Link to buy it" id="iu" hint="Leave blank to use your website."><input id="iu" className="input" inputMode="url" value={item.url} onChange={e => setItem({ ...item, url: e.target.value })} onBlur={() => setItem({ ...item, url: withScheme(item.url) })} aria-invalid={!urlOk(item.url)} aria-describedby={!urlOk(item.url) ? 'iu-err' : undefined} placeholder="https://" /></Field>
+          {!urlOk(item.url) && <p id="iu-err" className="t-small" role="alert" style={{ color: 'var(--text)', fontWeight: 600 }}>Use a full web address, like https://yourshop.com</p>}
+          <div role="radiogroup" aria-label="What kind of listing" className="chips">{[['product', 'Something to keep or use'], ['service', 'A service'], ['experience', 'Something to do']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={item.kind === v} className="chip" style={{ minHeight: 44, border: item.kind === v ? '2px solid var(--accent)' : 0, cursor: 'pointer' }} onClick={() => setItem({ ...item, kind: v })}>{l}</button>)}</div>
+          <Field label="Words people might use for it" id="ig" hint="Comma separated. This is how it gets matched to what people notice: coffee, plants, scarf."><input id="ig" className="input" value={item.tags} onChange={e => setItem({ ...item, tags: e.target.value })} /></Field>
+          {error && <ErrorBox>{error}</ErrorBox>}
+          <div className="btn-row"><Btn kind="secondary" onClick={() => { setAdding(false); setEditing(null); setItem(blank) }}>Cancel</Btn><Btn disabled={!item.title.trim() || !priceOk || !urlOk(item.url)} busy={busy} onClick={saveItem}>{editing ? 'Save changes' : 'Add listing'}</Btn></div>
+        </div>
+  )
+  const edit = (i: any) => { setEditing(i.id); setAdding(true); setItem({ title: i.title, blurb: i.blurb ?? '', price: (i.price_cents / 100).toFixed(i.price_cents % 100 ? 2 : 0), kind: i.kind, category: i.category, tags: (i.tags ?? []).join(', '), url: i.url ?? '' }) }
   return (
     <Screen>
       <Top back title="Local partners" />
@@ -46,35 +67,26 @@ export function Partners() {
         {s.status === 'pending' && <div className="card soft"><span className="t-h3">We’re checking your shop</span><span className="t-small">Every shop is checked by a person before anyone sees it. Your listings appear once that’s done. Add them now so they’re ready.</span>
           {be.mode === 'demo' && <Btn kind="secondary" onClick={async () => { await be.demo!.approveShops(); d.retry(); toast('Preview only: shop approved.') }}>Preview only: approve my shop</Btn>}</div>}
         <div className="card"><span className="t-label">This month</span>
-          <div className="kv"><span className="sec">Shown in ideas</span><span className="t-num">{d.data.month.shown}</span></div>
-          <div className="kv"><span className="sec">Visits to your page</span><span className="t-num">{d.data.month.visits}</span></div>
+          <span className="t-small">Each person counts once a month, however often they look.</span>
+          <div className="kv"><span className="sec">People shown your listings</span><span className="t-num">{d.data.month.shown}</span></div>
+          <div className="kv"><span className="sec">People who visited</span><span className="t-num">{d.data.month.visits}</span></div>
           <div className="kv"><span className="sec">Orders</span><span>On your own site</span></div></div>
-        <div className="card soft"><span className="t-h3">What you never see</span><span className="t-small">Who was shown your item, why it was suggested, anyone’s answers, notes or relationship. You only see orders people place with you.</span></div>
+        <div className="card soft"><span className="t-h3">What you never see</span><span className="t-small">Who was shown your item, why it was suggested, anyone’s answers, notes or relationship. Orders reach you on your own site, as they always have.</span></div>
         <p className="t-label" style={{ marginTop: 6 }}>Your listings</p>
-        {items.map(i => editing === i.id ? null : <div key={i.id} className="card">
+        {items.map(i => editing === i.id ? <div key={i.id}>{form}</div> : <div key={i.id} className="card">
           <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span className="t-h3">{i.title}</span><span className="t-num">{dollars(i.price_cents)}</span></span>
           {i.blurb && <span className="t-small">{i.blurb}</span>}
           <span className="t-small">Matched on: {(i.tags ?? []).length ? i.tags.join(', ') : 'no words yet. Add some so people find it.'}</span>
-          <span className="t-small">This month: shown {i.shown ?? 0} · visits {i.visits ?? 0}</span>
+          <span className="t-small">This month: shown to {i.shown ?? 0} {i.shown === 1 ? 'person' : 'people'} · {i.visits ?? 0} visited</span>
           <span className="t-small">{i.url ? `Link: ${i.url}` : s.url ? `Link: your website (${s.url})` : 'No link yet. Add one so people can buy.'}</span>
-          <Switch checked={i.active} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { active: v } })) d.retry() }} label="Shown to people" meta={i.active ? 'On' : 'Hidden'} />
-          <Switch checked={i.sponsored} disabled={!i.sponsored} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { sponsored: v } })) d.retry() }} label="Feature this listing" meta={i.sponsored ? 'On. Marked “Paid placement”. It never moves you up the list.' : 'Not available yet. When it is, you’ll see the price first. It adds a “Paid placement” label and never moves you up the list.'} />
-          <div className="btn-row"><Btn kind="secondary" aria-label={`Edit ${i.title}`} onClick={() => edit(i)}>Edit</Btn>
-            {confirmDel === i.id ? <Btn kind="clay" aria-label={`Delete ${i.title} for good`} onClick={async () => { if (await run('concierge_seller_delete_item', { p_id: i.id })) { setConfirmDel(null); d.retry(); toast('Listing deleted.') } }}>Delete for good</Btn>
+          <Switch checked={i.active} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { active: v } })) d.retry() }} label="Shown to people" name={`${i.title}: shown to people`} meta={i.active ? 'On' : 'Hidden'} />
+          <Switch checked={i.sponsored} disabled={!i.sponsored} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { sponsored: v } })) d.retry() }} label="Feature this listing" name={`Feature ${i.title}`} meta={i.sponsored ? 'On. Marked “Paid placement”. It never moves you up the list.' : 'Not available yet. When it is, you’ll see the price first. It adds a “Paid placement” label and never moves you up the list.'} />
+          <div className="btn-row"><span data-edit={i.id} style={{ display: 'contents' }}><Btn kind="secondary" aria-label={`Edit ${i.title}`} onClick={() => edit(i)}>Edit</Btn></span>
+            {confirmDel === i.id ? <Btn kind="primary" aria-label={`Delete ${i.title} for good`} onClick={async () => { if (await run('concierge_seller_delete_item', { p_id: i.id })) { setConfirmDel(null); d.retry(); toast('Listing deleted.') } }}>Delete for good</Btn>
               : <Btn kind="secondary" aria-label={`Delete ${i.title}`} onClick={() => setConfirmDel(i.id)}>Delete</Btn>}</div>
-          {confirmDel === i.id && <Btn kind="link" onClick={() => setConfirmDel(null)}>Keep it</Btn>}
+          {confirmDel === i.id && <Btn kind="link" onClick={() => { setConfirmDel(null); focusSoon(`[data-edit="${i.id}"] button`) }}>Keep it</Btn>}
         </div>)}
-        {adding ? <div className="card">
-          <Field label="What is it?" id="it"><input id="it" className="input" value={item.title} onChange={e => setItem({ ...item, title: e.target.value })} /></Field>
-          <Field label="One line about it" id="ib"><input id="ib" className="input" value={item.blurb} onChange={e => setItem({ ...item, blurb: e.target.value })} /></Field>
-          <Field label="Price in dollars" id="ip"><input id="ip" className="input" inputMode="decimal" aria-invalid={!!item.price && !priceOk} value={item.price} onChange={e => setItem({ ...item, price: e.target.value })} placeholder="45" /></Field>
-          {!!item.price && !priceOk && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a number up to 100000, like 45 or 45.50.</p>}
-          <Field label="Link to buy it" id="iu" hint="Leave blank to use your website."><input id="iu" className="input" inputMode="url" value={item.url} onChange={e => setItem({ ...item, url: e.target.value })} placeholder="https://" /></Field>
-          {!urlOk(item.url) && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a full web address that starts with https://</p>}
-          <Field label="Words people might use for it" id="ig" hint="Comma separated. This is how it gets matched to what people notice: coffee, plants, scarf."><input id="ig" className="input" value={item.tags} onChange={e => setItem({ ...item, tags: e.target.value })} /></Field>
-          {error && <ErrorBox>{error}</ErrorBox>}
-          <div className="btn-row"><Btn kind="secondary" onClick={() => { setAdding(false); setEditing(null); setItem(blank) }}>Cancel</Btn><Btn disabled={!item.title.trim() || !priceOk || !urlOk(item.url)} busy={busy} onClick={saveItem}>{editing ? 'Save changes' : 'Add listing'}</Btn></div>
-        </div> : <Row icon="plus" title="Add a listing" onClick={() => setAdding(true)} />}
+        {adding && !editing ? form : !adding ? <span id="addlisting" style={{ display: 'contents' }}><Row icon="plus" title="Add a listing" onClick={() => setAdding(true)} /></span> : null}
         <Btn kind="link" to="/start">Use LuvBank for yourself too</Btn>
       </Body>
     </Screen>

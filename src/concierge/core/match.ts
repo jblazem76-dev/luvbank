@@ -21,7 +21,8 @@ export function splitDislike(body: string): [string, string] {
 export function repeatOf(s: Signals, pack: Pack): string | undefined {
   const t = (g: { given_on?: unknown }) => g.given_on ? +new Date(g.given_on as string) : 0
   const last = [...s.given].sort((a, b) => t(b) - t(a)).slice(0, 3)
-  const cat = last.length >= 2 && last.every(g => g.category === last[0].category) ? last[0].category : s.usual
+  // What the person told us comes first; their recent history only when they haven't said.
+  const cat = s.usual ?? (last.length >= 2 && last.every(g => g.category === last[0].category) ? last[0].category : undefined)
   return cat ? pack.categoryWords[cat]?.[0] ?? cat : undefined
 }
 const repeatCategory = (s: Signals, pack: Pack) => { const r = repeatOf(s, pack); return r ? Object.entries(pack.categoryWords).find(([, w]) => w[0] === r)?.[0] ?? r : undefined }
@@ -83,7 +84,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
     if (s.language === 'acts' && it.kind === 'service') score += 1
     const isRepeat = !!repeatCat && (it.category === repeatCat || iw.has(norm(repeatCat)))
     if (isRepeat) score -= 4
-    if (avoid.has(it.id)) score -= 5 // shown in the last answers: give something else a turn
+    if (avoid.has(it.id)) score -= 8 // shown in the last answers: give something else a turn
     if (!why) why = it.kind === 'experience' ? 'Something to do together, from a local partner.' : it.kind === 'service' ? 'Help from a local partner.' : 'From a local partner.'
     ideas.push({ key: it.id, reason, why, item: it, score, repeat: isRepeat ? `Close to what you usually give (${repeat}).` : undefined })
   }

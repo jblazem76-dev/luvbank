@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { SignUp, LogIn, SignUpEmail, LogInEmail, PhoneCode, Forgot, JoinCode } from './features/auth'
 import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm, StyleOnb } from './features/onboarding'
@@ -29,7 +30,7 @@ export const routes: [string, ReactNode][] = [
   ['/reply/:id', <ForCouples><Reply /></ForCouples>], ['/reply/:id/later', <ForCouples><ReplyLater /></ForCouples>], ['/reply/:id/:kind', <ForCouples><ReplyWords /></ForCouples>], ['/reply-sent', <ForCouples><ReplySent /></ForCouples>],
   ['/repair/:id', <ForCouples><RepairScreen /></ForCouples>], ['/repair-sent', <ForCouples><RepairSent /></ForCouples>], ['/repair-received/:id', <ForCouples><RepairReceived /></ForCouples>],
   ['/history', <ForCouples><History /></ForCouples>], ['/history/:type/:id', <ForCouples><EntryDetail /></ForCouples>], ['/trend', <ForCouples><Trend /></ForCouples>], ['/stats', <ForCouples><Stats /></ForCouples>],
-  ['/profile', <ForCouples><Profile /></ForCouples>], ['/settings', <Settings />], ['/settings/what-partner-sees', <ForCouples><WhatPartnerSees /></ForCouples>], ['/settings/accountant', <AccountantPick fromSettings />],
+  ['/profile', <ForCouples><Profile /></ForCouples>], ['/settings', <Settings />], ['/settings/what-partner-sees', <ForCouples><WhatPartnerSees /></ForCouples>], ['/privacy/partner', <Navigate to="/settings/what-partner-sees" replace />], ['/settings/accountant', <AccountantPick fromSettings />],
   ['/notifications', <ForCouples><Notifications /></ForCouples>], ['/notifications/settings', <NotifSettings />],
   ['/goals', <ForCouples><Goals /></ForCouples>], ['/buddy/new', <ForCouples><BuddyNew /></ForCouples>], ['/buddy/pending', <ForCouples><BuddyPending /></ForCouples>], ['/buddy/ask', <ForCouples><BuddyAsk /></ForCouples>], ['/buddy', <ForCouples><Buddy /></ForCouples>],
   ['/graduation', <ForCouples><Graduation /></ForCouples>], ['/unpair', <ForCouples><Unpair /></ForCouples>], ['/unpaired', <ForCouples><Unpaired /></ForCouples>],

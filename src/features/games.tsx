@@ -158,9 +158,11 @@ function Reveal({ g, s, partner }: { g: Sealed; s: any; partner: string }) {
   const { me } = useApp(); const nav = useNavigate()
   const mine = s.mine?.answers ?? {}, theirs = s.partner?.answers ?? {}
   const { run, busy } = useAction()
+  function fmtOk(x: any) { return Array.isArray(x) ? x.length > 0 : typeof x === 'string' ? x.trim() !== '' : x != null }
   const fmt = (x: any) => Array.isArray(x) ? x.join(' · ') : (x ?? '—')
   const same = (a: any, b: any) => Array.isArray(a) ? (Array.isArray(b) && a.some(x => b.includes(x))) : a === b
-  const guesses = g.steps.filter(st => 'guessOf' in st && st.guessOf)
+  // A card either of you skipped is left out for both, so nobody can tell which was skipped.
+  const guesses = g.steps.filter(st => 'guessOf' in st && st.guessOf).filter(st => { const b = g.steps.find(x => x.id === (st as any).guessOf); return !(b?.kind === 'text') || (fmtOk(mine[b.id]) && fmtOk(theirs[b.id])) })
   const plain = g.steps.filter(st => !('guessOf' in st && st.guessOf) && !g.steps.some(x => 'guessOf' in x && x.guessOf === st.id))
   const acc = g.accountant ?? me?.profile?.accountant ?? 'owl'
   return (
@@ -173,11 +175,11 @@ function Reveal({ g, s, partner }: { g: Sealed; s: any; partner: string }) {
           return (
             <div key={gs.id} className="list a-flip" style={{ animationDelay: `${k * 180}ms` }}>
               <div className="card"><p className="t-label">{base.kind === 'text' ? base.label : `${partner} ${base.label}`}</p><p className="t-h3">{fmt(theirs[base.id])}</p>
-                {base.kind === 'text' ? <p className="t-small">{mine[gs.id] ? `You guessed “${fmt(mine[gs.id])}”` : 'You didn’t guess this one'}</p> : <>
+                {base.kind === 'text' ? <p className="t-small">{mine[gs.id] ? `You guessed “${fmt(mine[gs.id])}”` : ''}</p> : <>
                 <p className="t-small">{same(mine[gs.id], theirs[base.id]) ? 'You guessed it' : `You guessed “${fmt(mine[gs.id])}”`}</p>
                 <Chip tone={same(mine[gs.id], theirs[base.id]) ? 'ok' : 'accent'}>{same(mine[gs.id], theirs[base.id]) ? 'Same page' : 'New to me'}</Chip></>}</div>
               <div className="card soft"><p className="t-label">Your answer</p><p className="t-h3">{fmt(mine[base.id])}</p>
-                <p className="t-small">{base.kind === 'text' ? (theirs[gs.id] ? `${partner} guessed “${fmt(theirs[gs.id])}”` : `${partner} didn’t guess this one`) : same(theirs[gs.id], mine[base.id]) ? `${partner} guessed it` : `${partner} guessed “${fmt(theirs[gs.id])}”`}</p></div>
+                <p className="t-small">{base.kind === 'text' ? (theirs[gs.id] ? `${partner} guessed “${fmt(theirs[gs.id])}”` : '') : same(theirs[gs.id], mine[base.id]) ? `${partner} guessed it` : `${partner} guessed “${fmt(theirs[gs.id])}”`}</p></div>
             </div>)
         })}
         {plain.map((st, k) => st.kind === 'odds' ? (

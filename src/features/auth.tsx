@@ -196,7 +196,7 @@ export function SignUp() {
       </Body>
       <Bar>
         <Btn kind="link" to="/join">Someone invited me · Enter a code</Btn>
-        <button className="btn btn-link" onClick={() => { try { sessionStorage.setItem('lb-business', '1') } catch { /* fine */ } toast('Sign up below. You’ll go straight to listing your shop.') }}>I run a local business</button>
+        <button className="btn btn-link" onClick={() => { try { sessionStorage.setItem('lb-business', '1') } catch { /* fine */ } toast('Got it. Sign up with your phone or email, and you’ll go straight to listing your shop.'); window.scrollTo(0, 0) }}>I run a local business</button>
         <Btn kind="link" to="/signup/email">Use email instead</Btn>
         <Btn kind="link" to="/login">I already have an account · Log in</Btn>
       </Bar>
