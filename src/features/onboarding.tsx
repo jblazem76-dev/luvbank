@@ -190,9 +190,10 @@ export function Give() {
 export function Hopes() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const [picked, setPicked] = useState<string[]>(me?.private?.hopes ?? [])
   const sp = me?.profile?.start_path
   const options = f.joined ? HOPES : sp === 'again' ? HOPES_AGAIN : sp === 'single' ? HOPES_SINGLE : isPersonal(sp) ? HOPES_PERSONAL : HOPES
+  // Earlier picks from another path's list would count toward the two without showing, and lock every box. Keep only ones on this list.
+  const [picked, setPicked] = useState<string[]>(() => (me?.private?.hopes ?? []).filter((h: string) => options.includes(h)).slice(0, 2))
   const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? p : [...p, h])
   return (
     <Screen>
