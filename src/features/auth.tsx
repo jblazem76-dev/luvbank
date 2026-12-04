@@ -192,7 +192,7 @@ export function SignUp() {
         <PhoneEntry />
       </Body>
       <Bar>
-        <Btn kind="link" to="/join">My partner invited me · Enter a code</Btn>
+        <Btn kind="link" to="/join">Someone invited me · Enter a code</Btn>
         <Btn kind="link" to="/signup/email">Use email instead</Btn>
         <Btn kind="link" to="/login">I already have an account · Log in</Btn>
       </Bar>
@@ -202,7 +202,8 @@ export function SignUp() {
 
 export function LogIn() {
   const { be } = useApp()
-  const [reason] = useState(() => { try { const r = sessionStorage.getItem('lb-signout-reason'); sessionStorage.removeItem('lb-signout-reason'); return r } catch { return null } })
+  const [reason] = useState(() => { try { return sessionStorage.getItem('lb-signout-reason') } catch { return null } })
+  useEffect(() => () => { try { sessionStorage.removeItem('lb-signout-reason') } catch { /* fine */ } }, [])
   return (
     <Screen>
       <Top back="/signup" />

@@ -561,11 +561,11 @@ export function InviteConfirm() {
   if (me?.couple?.status === 'active') { nav('/paired', { replace: true }); return null }
   return (
     <Screen>
-      <Top back="/" title="Confirm who joined" />
+      <Top back="/" title="Confirm who joined" right={isPersonal(me?.profile?.start_path) ? <QuickExitButton /> : undefined} />
       <Body>
         {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting">Your invite is still open.</Empty> : <>
           <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
-            <Avatar name={data.name || '?'} size={72} tone="soft" />
+            {data.name ? <Avatar name={data.name} size={72} tone="soft" /> : <span className="well" aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 36 }}><Icon name="people" size={32} /></span>}
             <p className="t-label">Someone used your code</p>
             <h1 className="t-h1" style={{ margin: 0 }}>{data.name ? `Is this ${data.name}?` : 'Is this the person you invited?'}</h1>{!data.name && <p className="t-small">They haven’t added a name yet. Check with the person you sent your code to before you say yes.</p>}
             <p className="t-small">Joined {new Date(data.at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}</p>

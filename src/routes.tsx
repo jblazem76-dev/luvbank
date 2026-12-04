@@ -25,7 +25,7 @@ export const routes: [string, ReactNode][] = [
   ['/log/deposit', <ForCouples><LogDeposit /></ForCouples>], ['/log/sent/:id', <ForCouples><AfterLog /></ForCouples>], ['/confirm/:id', <ForCouples><ConfirmScreen /></ForCouples>], ['/confirmed/:id', <ForCouples><Confirmed /></ForCouples>],
   ['/didnt-land/:id', <ForCouples><DidntLand /></ForCouples>], ['/didnt-land-sent', <ForCouples><DidntLandSent /></ForCouples>],
   ['/log/withdrawal', <ForCouples><LogWithdrawal /></ForCouples>], ['/log/withdrawal/sent', <ForCouples><WithdrawalSent /></ForCouples>],
-  ['/reply/:id', <Reply />], ['/reply/:id/later', <ReplyLater />], ['/reply/:id/:kind', <ReplyWords />], ['/reply-sent', <ReplySent />],
+  ['/reply/:id', <ForCouples><Reply /></ForCouples>], ['/reply/:id/later', <ForCouples><ReplyLater /></ForCouples>], ['/reply/:id/:kind', <ForCouples><ReplyWords /></ForCouples>], ['/reply-sent', <ForCouples><ReplySent /></ForCouples>],
   ['/repair/:id', <ForCouples><RepairScreen /></ForCouples>], ['/repair-sent', <ForCouples><RepairSent /></ForCouples>], ['/repair-received/:id', <ForCouples><RepairReceived /></ForCouples>],
   ['/history', <ForCouples><History /></ForCouples>], ['/history/:type/:id', <ForCouples><EntryDetail /></ForCouples>], ['/trend', <ForCouples><Trend /></ForCouples>], ['/stats', <ForCouples><Stats /></ForCouples>],
   ['/profile', <ForCouples><Profile /></ForCouples>], ['/settings', <Settings />], ['/settings/what-partner-sees', <ForCouples><WhatPartnerSees /></ForCouples>], ['/settings/accountant', <AccountantPick fromSettings />],

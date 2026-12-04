@@ -34,6 +34,8 @@ export function HomeScreen() {
   useEffect(() => { if (me && !me.profile?.onboarded) nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/start') }, [me]) // eslint-disable-line
   useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo', { replace: true }); if (sp === 'dating' || sp === 'single' || sp === 'again') nav('/dating', { replace: true }) }, [me]) // eslint-disable-line
 
+  const personalHome = !!me && me.couple?.status !== 'active' && !!me.profile?.onboarded && ['solo', 'dating', 'single', 'again'].includes(me.profile?.start_path ?? '')
+  if (personalHome) return <div className="screen" />
   const d = h.data
   const first = d?.decisions?.[0]
   const reveal = display === 'always' || (display === 'tap' && shown)

@@ -32,6 +32,31 @@ async function save(pin: string) {
   write({ salt, hash: await digest(salt, pin), tries: 0 })
 }
 async function check(pin: string) { const s = read(); return !!s && (await digest(s.salt, pin)) === s.hash }
+/** A wrong code anywhere (lock screen or settings) counts toward the same five. Returns true when it's time to sign out. */
+function miss(): boolean {
+  const s = read(); if (!s) return false
+  const n = (s.tries ?? 0) + 1, missed = (s.missed ?? 0) + 1
+  if (n >= MAX_TRIES) { const strikes = (s.strikes ?? 0) + 1; write({ ...s, missed, tries: 0, strikes, waitUntil: strikes > 1 ? Date.now() + Math.min(24 * 60, 15 * 2 ** (strikes - 2)) * 60e3 : undefined }); return true }
+  write({ ...s, tries: n, missed }); return false
+}
+const RESET_NOTE = (uid?: string) => `lb-lock-reset:${uid}`
+/** A finished reset stays on show for a week, so the owner sees it, not just whoever finished it. */
+export function resetNote(uid = current): number | null {
+  try { const v = Number(localStorage.getItem(RESET_NOTE(uid))); if (!v) return null; if (Date.now() - v > 7 * 864e5 + RESET_MS) { localStorage.removeItem(RESET_NOTE(uid)); return null } return v } catch { return null }
+}
+/** Asks for the app lock code before something that can't be undone. Shows nothing when no lock is set. */
+export function ConfirmCode({ onOk, children }: { onOk: () => void; children?: ReactNode }) {
+  const { be, reload } = useApp(); const [pin, setPin] = useState(''); const [err, setErr] = useState('')
+  useEffect(() => {
+    if (pin.length < 6) return
+    check(pin).then(async ok => {
+      setPin(''); if (ok) { onOk(); return }
+      if (miss()) { try { sessionStorage.setItem('lb-signout-reason', 'lock') } catch { /* fine */ } await signOutClean(be); await reload(); location.assign('/login'); return }
+      const left = MAX_TRIES - (read()?.tries ?? 0); setErr(`That code didn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left before you’re signed out.`)
+    })
+  }, [pin]) // eslint-disable-line
+  return <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}>{children}<Pad value={pin} onChange={setPin} label={`${pin.length} of 6 digits entered`} />{err && <p className="t-small" role="alert" style={{ color: 'var(--text)' }}>{err}</p>}</div>
+}
 
 // Unlocked only in memory: a reload, a new tab or Back after Quick exit all ask again.
 let unlocked = false
@@ -81,7 +106,9 @@ export function LockGate({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [pin, setPin] = useState(''); const [err, setErr] = useState(''); const [forgot, setForgot] = useState(false); const [, tick] = useState(0)
   const away = useRef(0)
-  useEffect(() => { if (uid && lockOn(uid) && !unlocked) setLocked(true) }, [uid])
+  // A different account, or none (logged out), forgets the unlock: signing back in always asks for the code.
+  const prev = useRef(uid)
+  useEffect(() => { if (prev.current !== uid) { unlocked = false; prev.current = uid } if (uid && lockOn(uid) && !unlocked) setLocked(true) }, [uid])
   useEffect(() => {
     const vis = () => {
       if (document.visibilityState === 'hidden') away.current = Date.now()
@@ -111,19 +138,13 @@ export function LockGate({ children }: { children: ReactNode }) {
       }
       // Wrong tries are counted on the phone, so reloading doesn't reset them.
       // Every five wrong tries signs out, and each round after the first adds a longer wait.
-      const n = (s?.tries ?? 0) + 1; setPin('')
-      const missed = (s?.missed ?? 0) + 1
-      if (n >= MAX_TRIES) {
-        const strikes = (s?.strikes ?? 0) + 1
-        if (s) write({ ...s, missed, tries: 0, strikes, waitUntil: strikes > 1 ? Date.now() + Math.min(24 * 60, 15 * 2 ** (strikes - 2)) * 60e3 : undefined })
-        try { sessionStorage.setItem('lb-signout-reason', 'lock') } catch { /* fine */ }
-        await signOutClean(be); await reload(); location.assign('/login'); return
-      }
-      if (s) write({ ...s, tries: n, missed })
-      setErr(`That code didn’t match. ${MAX_TRIES - n} ${MAX_TRIES - n === 1 ? 'try' : 'tries'} left before you’re signed out.`)
+      setPin('')
+      if (miss()) { try { sessionStorage.setItem('lb-signout-reason', 'lock') } catch { /* fine */ } await signOutClean(be); await reload(); location.assign('/login'); return }
+      const left = MAX_TRIES - (read()?.tries ?? 0)
+      setErr(`That code didn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left before you’re signed out.`)
     })()
   }, [pin]) // eslint-disable-line
-  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto' }} onClick={() => setNotice(null)}>{notice} <u>OK</u></div>}</>
+  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>{notice}<button className="btn btn-secondary" style={{ minHeight: 44, width: 'auto', alignSelf: 'flex-end' }} onClick={() => setNotice(null)}>OK</button></div>}</>
   const s = read(); const resetAt = s?.resetAt
   const wait = s?.waitUntil && Date.now() < s.waitUntil ? Math.ceil((s.waitUntil - Date.now()) / 60e3) : 0
   const left = MAX_TRIES - (s?.tries ?? 0)
@@ -134,6 +155,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       <Body style={{ paddingTop: 30, gap: 18 }}>
         <h1 className="t-h1">Forgot your code?</h1>
         <p className="t-body sec">To keep your space safe from someone else holding this phone, a forgotten code takes 24 hours to reset. Your notes stay locked until then. Nothing is deleted.</p>
+        <p className="t-small">In danger? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <a href="tel:988" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, padding: '0 6px', lineHeight: '44px' }}>Call or text 988</a></p>
         <p className="t-small">Signing out won’t skip this. The code stays on this phone until it’s reset. If you unlock with your code before then, the reset is canceled, and you’re told it was asked for.</p>
       </Body>
       <Bar>
@@ -149,10 +171,10 @@ export function LockGate({ children }: { children: ReactNode }) {
         <h1 className="t-h1">Enter your code</h1>
         {wait ? <p className="t-body" role="alert">Too many wrong codes. Try again in {wait} {wait === 1 ? 'minute' : 'minutes'}.</p> : <Pad value={pin} onChange={setPin} label={`${pin.length} of 6 digits entered`} />}
         {err ? <p className="t-small" role="alert" style={{ color: 'var(--text)' }}>{err}</p> : !wait && left < MAX_TRIES && <p className="t-small">{left} {left === 1 ? 'try' : 'tries'} left before you’re signed out.</p>}
-        {ready ? <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => { const at = s?.resetAskedAt ?? Date.now(); clearLock(); try { localStorage.setItem(`lb-lock-reset:${current}`, String(at)) } catch { /* fine */ } setLocked(false); location.assign('/settings/lock') }}>Your reset is ready. Set a new code</button>
+        {ready ? <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => { const at = s?.resetAskedAt ?? Date.now(); clearLock(); try { localStorage.setItem(RESET_NOTE(current), String(at)) } catch { /* fine */ } setLocked(false); location.assign('/settings/lock') }}>Your reset is ready. Set a new code</button>
           : resetAt ? <p className="t-small">Reset requested. You can set a new code in about {hours(resetAt - Date.now())} {hours(resetAt - Date.now()) === 1 ? 'hour' : 'hours'}.</p>
           : <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => setForgot(true)}>Forgot your code?</button>}
-        <p className="t-small">In danger? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>Call 911</a> · <a href="tel:988" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>Call or text 988</a></p>
+        <p className="t-small">In danger? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <a href="tel:988" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, padding: '0 6px', lineHeight: '44px' }}>Call or text 988</a></p>
       </Body>
     </div>
   )
@@ -163,12 +185,13 @@ export function LockSettings() {
   const nav = useNavigate(); const { user } = useApp(); const uid = (user as any)?.id as string | undefined
   const [on, setOn] = useState(lockOn(uid))
   const [step, setStep] = useState<'idle' | 'old' | 'new' | 'confirm' | 'off'>('idle');
-  const [resetNote] = useState(() => { try { const v = localStorage.getItem(`lb-lock-reset:${uid}`); if (v) localStorage.removeItem(`lb-lock-reset:${uid}`); return v ? Number(v) : null } catch { return null } })
+  const note = resetNote(uid); const { be, reload } = useApp()
+  const wrong = async () => { if (miss()) { try { sessionStorage.setItem('lb-signout-reason', 'lock') } catch { /* fine */ } await signOutClean(be); await reload(); location.assign('/login'); return } const left = MAX_TRIES - (read()?.tries ?? 0); setErr(`That code didn’t match. ${left} ${left === 1 ? 'try' : 'tries'} left before you’re signed out.`) }
   const [first, setFirst] = useState(''); const [pin, setPin] = useState(''); const [err, setErr] = useState('')
   useEffect(() => {
     if (pin.length < 6) return
-    if (step === 'old') { check(pin).then(ok => { setPin(''); if (ok) { setErr(''); setStep('new') } else setErr('That code didn’t match.') }); return }
-    if (step === 'off') { check(pin).then(ok => { setPin(''); if (ok) { clearLock(); setOn(false); setStep('idle'); setErr(''); toast('App lock is off.') } else setErr('That code didn’t match.') }); return }
+    if (step === 'old') { check(pin).then(ok => { setPin(''); if (ok) { setErr(''); setStep('new') } else wrong() }); return }
+    if (step === 'off') { check(pin).then(ok => { setPin(''); if (ok) { clearLock(); setOn(false); setStep('idle'); setErr(''); toast('App lock is off.') } else wrong() }); return }
     if (step === 'new') { setFirst(pin); setPin(''); setStep('confirm'); return }
     if (step === 'confirm') {
       if (pin !== first) { setErr('Those didn’t match. Start again.'); setPin(''); setFirst(''); setStep('new'); return }
@@ -186,7 +209,7 @@ export function LockSettings() {
             <span className="t-small" style={{ color: 'var(--text)' }}>Quick exit locks the app too, so Back asks for your code. Not yet possible: a neutral app name or icon on your home screen. Notifications can be set to Discreet in Settings.</span>
           </div>
           <div className="row"><span className="grow"><span className="t-h3">App lock</span><span className="t-small">{on ? 'Asks for your code on this phone' : 'Not set on this phone'}</span></span><Chip tone={on ? 'accent' : ''}>{on ? 'On' : 'Off'}</Chip></div>
-          {resetNote && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset asked for on {new Date(resetNote).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} finished, so app lock is off. If that wasn’t you, someone else may have your phone. Set a new code.</p></div>}
+          {note && <div className="card soft" role="alert"><p className="t-h3">Your code was reset</p><p className="t-small" style={{ color: 'var(--text)' }}>A reset asked for on {new Date(note).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} finished{on ? ' and a new code was set' : ', so app lock is off'}. If that wasn’t you, someone else may have your phone. This note stays here for a week.</p></div>}
           {err && <ErrorBox>{err}</ErrorBox>}
         </> : <>
           <h2 className="t-h1">{step === 'new' ? 'Choose a 6-digit code' : step === 'off' ? 'Enter your code to turn it off' : step === 'old' ? 'Enter your current code' : 'Enter it again'}</h2>

@@ -129,3 +129,12 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Web app, now:** the lock stays on the phone (browser storage), per account.
 - **App store version:** keep the code in the phone's secure storage (iOS Keychain / Android Keystore), add Face ID or fingerprint unlock, and have the server record that the account has a lock. A fresh install then still asks for the code, or for the 24-hour reset. Also blank the screen in the app switcher, and offer alternate home-screen icons on iOS.
 - Likely route to the stores: package the existing web app with Capacitor rather than rebuild it.
+
+## Round 7 fixes (synthetic test round 7)
+
+- **Logging out forgets the unlock.** Signing back in always asks for the app lock code. (The unlock was remembered in memory through a log out, so the texted sign-in code got straight in.)
+- **One count of wrong codes everywhere.** Wrong codes in App lock settings (changing the code, turning it off) and on the new Delete account check count toward the same five as the lock screen.
+- **Delete my account asks for the app lock code** when one is set.
+- **A finished reset stays on show for a week** in Settings and App lock, so the owner sees it rather than only whoever finished it. Known limit: the owner isn't told outside the app. That needs a text or email alert, which waits on A2P registration and an email sender.
+- Narrow screens (200% zoom) give rows their full width and wrap button pairs, so names no longer stack one letter per line.
+- Choice groups move with the arrow keys. Planned dates can start a safety check-in. Single users don't see the couple home flash before their own space.

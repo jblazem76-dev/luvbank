@@ -6,7 +6,7 @@ import { ACCOUNTANTS } from '../content/accountants'
 import { prettyPhone, signOutClean } from '../lib/backend'
 import { PATHS, isPersonal } from '../content/chapters'
 import { weekOf } from './chapters'
-import { lockOn, clearLock } from './lock'
+import { lockOn, clearLock, resetNote, ConfirmCode } from './lock'
 import { QuickExitButton } from './care'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Switch, Choices, Field, ErrorBox, Skeleton, Empty, Chip, Avatar, Icon, Character, toast } from '../ui/kit'
 
@@ -82,7 +82,7 @@ export function Settings() {
         {paired && <Row title={`What ${partner} can see`} meta="Confirmed entries, score, stage, profile" to="/settings/what-partner-sees" />}
         {paired && <Row title="Buddy access" meta={buddyMeta} to={!buddy || ['cancelled', 'declined'].includes(buddy.status) ? '/buddy/new' : buddy.status === 'active' ? '/buddy' : buddy.requested_by === me?.profile?.id ? '/buddy/pending' : '/buddy/ask'}
           right={buddy?.status === 'asked' ? <Chip>Asked</Chip> : undefined} />}
-        <Row title="App lock" meta={lockOn() ? 'On · a 6-digit code on this phone' : 'Off · for a shared phone'} to="/settings/lock" />
+        <Row title="App lock" meta={resetNote() ? 'Your code was reset recently · check' : lockOn() ? 'On · a 6-digit code on this phone' : 'Off · for a shared phone'} to="/settings/lock" />
         <Row title="Lock screen and notifications" meta="Discreet mode, previews, quiet hours" to="/notifications/settings" />
         <Row title="Export everything" meta="Everything you wrote, as a file" to="/settings/export" />
         <Row title="Privacy, in full" meta="What we store, who can read it" to="/privacy" />
@@ -134,10 +134,11 @@ export function ExportScreen() {
       const own: any = { ...(mine as any) }
       // Leave out empty sections, and couple-only settings for someone who isn't paired.
       for (const k of Object.keys(own)) if (Array.isArray(own[k]) && !own[k].length) delete own[k]
-      if (!paired) { for (const k of ['score_display', 'partner_name']) { if (m.profile) delete m.profile[k]; if (m.private) delete m.private[k] } }
+      if (!paired) { for (const k of ['score_display', 'partner_name', 'read_status']) { if (m.profile) delete m.profile[k]; if (m.private) delete m.private[k] } for (const r of own.weekly_resets ?? []) delete r.share_heavy }
+      if (me?.profile?.start_path === 'single') for (const r of own.looking_for ?? []) delete r.pace
       const out = { exported_at: new Date().toISOString(), me: m, ...own, ...(paired ? { shared_record: rec } : {}) }
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `luvbank-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `notes-${new Date().toISOString().slice(0, 10)}.json`; a.click()
       toast('Downloaded. Keep it somewhere only you can open.')
     } catch (e: any) { setErr(e?.message ?? 'The export didn’t finish. Nothing was downloaded.') } finally { setBusy(false) }
   }
@@ -156,13 +157,15 @@ export function ExportScreen() {
 
 export function DeleteAccount() {
   const { me, be, reload, user } = useApp(); const nav = useNavigate(); const { run, busy, error } = useAction(); const [sure, setSure] = useState(false)
+  const [ok, setOk] = useState(!lockOn())
+  if (!ok) return <Screen><Top back="/settings" title="Delete my account" right={<QuickExitButton />} /><Body><ConfirmCode onOk={() => setOk(true)}><h2 className="t-h1">Enter your app lock code</h2><p className="t-small">So nobody else holding your phone can delete your account.</p></ConfirmCode></Body></Screen>
   const paired = me?.couple?.status === 'active'
   return (
     <Screen>
       <Top back="/settings" title="Delete my account" right={<QuickExitButton />} />
       <Body>
         {paired ? <Empty title="Unpair first" action={<Btn kind="secondary" to="/unpair">Unpair</Btn>}>Your shared record is half your partner’s, so it isn’t deleted from here. Unpair first, then come back.</Empty> : <>
-          <p className="t-body sec">This deletes your account and everything only you wrote: your list, {me?.profile?.start_path !== 'single' ? 'date notes, ' : ''}journal, Sunday resets and accountant notes. It can’t be undone.</p>
+          <p className="t-body sec">This deletes your account and everything only you wrote: your list, {me?.profile?.start_path !== 'single' ? 'date notes, ' : ''}journal, Sunday resets, missions and accountant notes. It can’t be undone.</p>
           <Btn kind="secondary" to="/settings/export">Export a copy first</Btn>
           <Switch checked={sure} onChange={setSure} label="I understand this can’t be undone" />
           {error && <ErrorBox title="Not deleted">{error}</ErrorBox>}
@@ -359,7 +362,7 @@ export function BuddyPending() {
           <p className="t-small">If {partner} says no, you’ll see “Not right now” or “No thanks,” nothing else.</p>
         </>}
       </Body>
-      <Bar><Btn to="/settings">Back to Settings</Btn><Btn kind="link" busy={busy} onClick={async () => { await run('cancel_buddy'); toast('Request cancelled'); nav('/settings') }}>Cancel the request</Btn></Bar>
+      <Bar><Btn to="/settings">Back to Settings</Btn><Btn kind="link" busy={busy} onClick={async () => { await run('cancel_buddy'); toast('Request canceled'); nav('/settings') }}>Cancel the request</Btn></Bar>
     </Screen>
   )
 }

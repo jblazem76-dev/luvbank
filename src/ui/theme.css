@@ -200,5 +200,16 @@ html[data-locked] .demo-bar { display: none; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .row > .chip, .row > :last-child:not(.grow):not(.well) { flex: none; }
-.row .t-h3, .row .t-small { overflow-wrap: anywhere; }
+.row .t-h3, .row .t-small { overflow-wrap: break-word; hyphens: auto; }
 @media (max-height: 520px) { .screen { overflow-y: auto; } .screen > .body { flex: none; overflow: visible; } .bar { position: static; } }
+
+/* Very narrow screens (200% zoom on a phone): rows give their whole width to the words. */
+@media (max-width: 340px) {
+  .body { padding-left: 12px; padding-right: 12px; }
+  .row { flex-wrap: wrap; }
+  .row > .well, .row > svg:last-child { display: none; }
+  .row > .grow { flex: 1 1 100%; }
+  .btn-row { flex-wrap: wrap; }
+  .btn-row > * { flex: 1 1 100%; }
+  .t-h1, .t-h2, .t-h3 { overflow-wrap: break-word; hyphens: auto; }
+}
