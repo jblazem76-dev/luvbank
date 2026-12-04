@@ -42,7 +42,7 @@ export function SafetyHub() {
           <p className="t-body" style={{ fontSize: '0.875rem' }}>{paired
             ? 'LuvBank is for two people who both feel safe. If your partner checks your phone, controls your money or time, or you’re afraid of how they’ll react, a tracking app can make things worse. The hotline can help you think it through.'
             : 'If someone you live with or date checks your phone, turn on app lock in Settings and set notifications to Discreet. If you’re afraid of how someone will react, the hotline can help you think it through.'}</p></div>
-        <p className="t-small">Quick exit sits at the top of this screen and every private screen. One tap shows a plain notes screen. With app lock on, going back asks for your code. Without it, close the app and open it again to come back.</p>
+        <p className="t-small">Quick exit sits at the top of this screen and every private screen. One tap shows a plain notes screen. To come back, tap Edit at the top of it. With app lock on, it asks for your code first, so turn the lock on if someone else might pick up your phone.</p>
       </Body>
     </Screen>
   )
@@ -97,7 +97,12 @@ export function QuietExit() {
   }
   return (
     <div className="screen" style={{ background: '#FFFFFF', color: '#1C1A22' }}>
-      <div style={{ padding: '54px 20px 12px' }}><h1 style={{ margin: 0, font: '700 30px/1.1 system-ui, sans-serif' }}>Notes</h1><p style={{ margin: '4px 0 0', color: '#8A8A8E', font: '400 13px system-ui' }}>2 notes</p></div>
+      {/* The way back looks like any notes app's Edit button. With app lock on, it asks for the code first. */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 12px 0' }}>
+        <button type="button" onClick={() => { try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ } location.replace('/') }}
+          style={{ minHeight: 44, minWidth: 44, padding: '0 8px', border: 0, background: 'none', color: '#007AFF', font: '400 17px system-ui, sans-serif', cursor: 'pointer' }}>Edit</button>
+      </div>
+      <div style={{ padding: '0 20px 12px' }}><h1 style={{ margin: 0, font: '700 30px/1.1 system-ui, sans-serif' }}>Notes</h1><p style={{ margin: '4px 0 0', color: '#8A8A8E', font: '400 13px system-ui' }}>2 notes</p></div>
       {[['Groceries', 'Milk, eggs, coffee, rice'], ['Weekend', 'Laundry, call the bank, haircut']].map(([t, s]) => (
         <div key={t} style={{ margin: '0 16px 10px', padding: '14px 16px', borderRadius: 12, background: '#F2F2F7', font: '400 15px/1.4 system-ui, sans-serif' }}><b style={{ display: 'block' }}>{t}</b><span style={{ color: '#6E6E73' }}>{s}</span></div>))}
     </div>
