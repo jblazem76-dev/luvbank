@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { match, answer, mmdd, type Item, type Signals } from '../src/concierge/core'
+import { match, answer, type Item, type Signals } from '../src/concierge/core'
 import { GIFTS } from '../src/concierge/packs/gifts'
 import { riskIn } from '../src/lib/crisis'
 
@@ -36,7 +36,7 @@ describe('Concierge core · the rules', () => {
     expect(b).toEqual(a)
   })
   it('a shared hard day returns no products at all', () => {
-    const s: Signals = { ...empty, partner: { shared: true, answers: {}, hard_days: [mmdd(day)] } }
+    const s: Signals = { ...empty, partner: { shared: true, answers: {}, hard_today: true } }
     const r = match(GIFTS, ITEMS, s, 20000, day)
     expect(r.hardDay).toBe(true); expect(r.groups).toHaveLength(0)
   })
@@ -102,7 +102,53 @@ describe('Concierge helper · policy first', () => {
 
 describe('Concierge helper · hard days', () => {
   it('on a shared hard day it suggests presence, not products', async () => {
-    const r = await answer(ctx({ signals: { ...empty, partner: { shared: true, answers: {}, hard_days: [mmdd(day)] } } }), 'what should I get her?')
+    const r = await answer(ctx({ signals: { ...empty, partner: { shared: true, answers: {}, hard_today: true } } }), 'what should I get her?')
     expect(r.ideas).toHaveLength(0); expect(r.text).toMatch(/hard day/)
+  })
+})
+
+const PLANTS: Item[] = [...ITEMS, it_('fig', 'Fiddle leaf fig', 45, 'plants', ['plants', 'plant', 'green']), it_('succ', 'Succulent trio', 32, 'plants', ['plants', 'succulent', 'desk'])]
+
+describe('Round 11 fixes', () => {
+  it('a dislike that carries a wish does not remove the wish', () => {
+    const s: Signals = { ...empty, notes: [{ body: 'Said flowers are nice but she’d rather we do something together', tag: 'dislikes' }] }
+    const keys = match(GIFTS, ITEMS, s, 20000, day, { limit: 10 }).groups.flatMap(g => g.ideas).map(i => i.key)
+    expect(keys).toContain('class'); expect(keys).toContain('brunch'); expect(keys).not.toContain('roses')
+  })
+  it('title words never match a note, only the seller’s tags do', () => {
+    const s: Signals = { ...empty, notes: [{ body: 'Keeps talking about finishing the raised garden bed out back', tag: 'likes' }] }
+    const brunch = match(GIFTS, [it_('b', 'Garden brunch for two', 70, 'food', ['together', 'brunch'], { sponsored: true })], s, 20000, day).groups.flatMap(g => g.ideas).find(i => i.key === 'b')
+    expect(brunch?.reason).not.toBe('noticed')
+  })
+  it('“too much to spend” rules out anything at that price or above', () => {
+    const s: Signals = { ...empty, feedback: [{ item_id: 'brunch', reason: 'price' }] }
+    const prices = match(GIFTS, ITEMS, s, 20000, day, { limit: 10 }).groups.flatMap(g => g.ideas).filter(i => i.item).map(i => i.item!.price_cents)
+    expect(Math.max(...prices)).toBeLessThan(7000)
+  })
+  it('Wren answers the product asked for', async () => {
+    const r = await answer(ctx({ items: PLANTS }), 'something with plants under 50')
+    expect(r.ideas.filter(i => i.item).every(i => i.item!.category === 'plants')).toBe(true)
+    expect(r.ideas.filter(i => i.item).length).toBeGreaterThan(0)
+  })
+  it('asking for help, not buying, gets things to do only', async () => {
+    const r = await answer(ctx(), 'Ideas that are about helping him, not buying?')
+    expect(r.kind).toBe('acts'); expect(r.ideas.every(i => i.act)).toBe(true); expect(r.ideas.length).toBeGreaterThanOrEqual(3)
+  })
+  it('when money is tight, no “most people spend” anchor, and free ideas lead', async () => {
+    const r = await answer(ctx({ answers: { spend: 'tight' }, ceilings: { everyday: 15, birthday: 50, big: 100 } }), 'what’s a good amount for a birthday when money is tight')
+    expect(r.text).not.toMatch(/most people/i); expect(r.ideas[0].act).toBeDefined()
+  })
+  it('the repeat note is said once, and never when it isn’t true', async () => {
+    const s: Signals = { ...empty, given: [{ category: 'flowers', label: 'a', given_on: '2026-01-01' }, { category: 'flowers', label: 'b', given_on: '2026-02-01' }] }
+    const first = await answer(ctx({ signals: s }), 'birthday ideas')
+    expect(first.text).toMatch(/flowers keeps coming up/)
+    const second = await answer(ctx({ signals: s }), 'more ideas', undefined, [{ role: 'wren', body: first.text }])
+    expect(second.text).not.toMatch(/keeps coming up/)
+    expect((await answer(ctx(), 'birthday ideas')).text).not.toMatch(/keeps coming up/)
+  })
+  it('all the free ideas come round over the weeks', () => {
+    const seen = new Set<string>()
+    for (let w = 0; w < 20; w++) match(GIFTS, [], empty, 1000, new Date(+day + w * 7 * 86400000)).groups.at(-1)!.ideas.forEach(i => seen.add(i.key))
+    expect(seen.size).toBe(GIFTS.acts.length)
   })
 })

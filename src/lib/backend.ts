@@ -22,14 +22,15 @@ export interface Backend {
   demo?: { switchTo(email: string): Promise<void>; reset(): Promise<void>; simulateJoin(code: string): Promise<void>; approveShops(): Promise<void>; people: { email: string; name: string }[] }
 }
 
-let current: Backend | null = null
-export async function backend(): Promise<Backend> {
+// One backend per page. Kept as a promise so two callers at start-up share it instead of opening two.
+let current: Promise<Backend> | null = null
+export function backend(): Promise<Backend> {
   if (current) return current
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
   const forceDemo = new URLSearchParams(location.search).has('demo') || localStorage.getItem('lb-mode') === 'demo'
-  if (url && key && !forceDemo) current = (await import('./supa')).createLive(url, key)
-  else current = await (await import('./demo')).createDemo()
+  current = (url && key && !forceDemo) ? import('./supa').then(m => m.createLive(url, key)) : import('./demo').then(m => m.createDemo())
+  current.catch(() => { current = null })
   return current
 }
 

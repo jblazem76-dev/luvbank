@@ -10,13 +10,13 @@ import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Icon, Chip, Skeleton, Emp
 
 const PACK = GIFTS
 const N_Q = PACK.questions.length
-const STEPS = N_Q + 2 // eight questions, then ceilings, then days
+const STEPS = N_Q + 2 // the questions, then ceilings, then days
 
 /* ───────── Wren: the Concierge's own character. The art is still to be drawn; this mark stands in. ───────── */
 export function Wren({ size = 56, label = true }: { size?: number; label?: boolean }) {
   return <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
     <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', border: '2px dashed var(--accent)', display: 'grid', placeItems: 'center', flex: 'none',
-      color: 'var(--accent)', fontWeight: 700, fontSize: Math.max(11, Math.round(size / 5)), letterSpacing: '.06em' }}>WREN</span>
+      color: 'var(--accent)', fontWeight: 700, fontSize: `max(0.8125rem, ${Math.round(size / 5)}px)`, letterSpacing: '.04em' }}>WREN</span>
     {label && <span className="t-small">Wren, your Concierge</span>}
   </span>
 }
@@ -31,9 +31,17 @@ function Seg({ label, options, value, onChange }: { label: string; options: { va
     }}>{options.map((o, k) => <button key={o.value} role="radio" aria-checked={value === o.value} tabIndex={value === o.value || (!value && k === 0) ? 0 : -1} onClick={() => onChange(o.value)}>{o.label}</button>)}</div></div>
 }
 const Note = ({ children }: { children: ReactNode }) => <p className="t-small" style={{ color: 'var(--text)', opacity: .85 }}>{children}</p>
-const Tag = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) =>
-  <button type="button" className="chip" role="radio" aria-checked={on} onClick={onClick} style={{ minHeight: 44, border: 0, padding: '0 14px', cursor: 'pointer' }}>{children}</button>
+/** A row of chips that behaves as one radio group: one tab stop, arrow keys move. */
+function TagGroup({ label, options, value, onChange }: { label: string; options: { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
+  return <div className="chips" role="radiogroup" aria-label={label} onKeyDown={e => {
+    const i = options.findIndex(o => o.value === value), d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!d) return; e.preventDefault(); const n = options[(Math.max(i, 0) + d + options.length) % options.length]; onChange(n.value)
+    ;(e.currentTarget.querySelectorAll('button')[options.indexOf(n)] as HTMLButtonElement)?.focus()
+  }}>{options.map(o => <button key={o.value} type="button" className="chip" role="radio" aria-checked={value === o.value} tabIndex={value === o.value ? 0 : -1}
+    onClick={() => onChange(o.value)} style={{ minHeight: 44, border: 0, padding: '0 14px', cursor: 'pointer' }}>{o.label}</button>)}</div>
+}
 const tagLabel = (v: string) => PACK.noteTags.find(t => t.value === v)?.label ?? v
+const inDays = (n: number) => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`
 const ago = (iso: string) => { const d = Math.floor((Date.now() - +new Date(iso)) / 86400000); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? `${d} days ago` : d < 14 ? 'last week' : `${Math.floor(d / 7)} weeks ago` }
 const isPreview = (be: { mode: string }) => be.mode === 'demo'
 /** Dates come back as strings from Supabase and as Date objects from the preview database. */
@@ -56,11 +64,14 @@ function useConcierge() {
   const p = prof.rows?.[0] ?? null
   const sellerName = useMemo(() => Object.fromEntries((sellers.rows ?? []).map(s => [s.id, s.name])), [sellers.rows])
   const items: Item[] = useMemo(() => (itemsT.rows ?? []).filter(i => i.active).map(i => ({ ...i, tags: i.tags ?? [], miles: i.miles == null ? null : Number(i.miles), seller: sellerName[i.seller_id] })), [itemsT.rows, sellerName])
-  const signals: Signals = { notes: notes.rows ?? [], given: given.rows ?? [], feedback: feedback.rows ?? [], partner: partner.data ?? null, language: me?.partner?.receive_order?.[0] }
+  const signals: Signals = { notes: notes.rows ?? [], given: given.rows ?? [], feedback: feedback.rows ?? [], partner: partner.data ?? null, language: me?.partner?.receive_order?.[0], usual: PACK.usualCategory[p?.answers?.usual ?? ''] }
+  // Ideas wait for every signal, so the list doesn't rearrange itself a moment after it appears.
+  const settled = (notes.rows !== null || !!notes.error) && (given.rows !== null || !!given.error) && (feedback.rows !== null || !!feedback.error) && !partner.loading
   const ceilings: Ceilings = p?.ceilings ?? PACK.defaultCeilings
   const loading = prof.rows === null || itemsT.rows === null
   const error = prof.error || itemsT.error
-  return { me, p, prof, notes, given, feedback, saved, moments, plans, items, signals, ceilings, partner, loading, error,
+  const actsFirst = p?.answers?.spend === 'tight' || p?.answers?.feel === 'do' || partner.data?.answers?.kind === 'use'
+  return { me, p, prof, notes, given, feedback, saved, moments, plans, items, signals, ceilings, partner, loading, error, settled, actsFirst,
     retry: () => { prof.retry(); itemsT.retry(); sellers.retry(); notes.retry() }, recipient: me?.partner?.name ?? 'your partner' }
 }
 
@@ -80,7 +91,7 @@ function IdeaCard({ idea, onOpen }: { idea: Idea; onOpen?: () => void }) {
     <Link to={`/concierge/item/${it.id}`} onClick={onOpen} className="card" style={{ flexDirection: 'row', gap: 12, textDecoration: 'none', color: 'var(--text)' }}>
       <span className="well" style={{ background: it.kind === 'product' ? 'var(--lang-gifts)' : 'var(--lang-time)', color: 'var(--on-lang)' }}><Icon name={it.kind === 'product' ? 'gift' : it.kind === 'service' ? 'hand' : 'heart'} /></span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="t-h3">{it.title}</span>{it.sponsored && <Chip>Paid placement</Chip>}</span>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}><span className="t-h3" style={{ overflowWrap: 'anywhere' }}>{it.title}</span>{it.sponsored && <span className="chip" style={{ whiteSpace: 'normal' }}>Paid placement</span>}</span>
         <span className="t-small">{dollars(it.price_cents)}{it.seller ? ` · ${it.seller}` : ''}{it.miles ? ` · ${it.miles} mi` : ''}</span>
         <span className="t-small" style={{ color: 'var(--text)' }}>{idea.why}</span>
         {idea.repeat && <span className="t-small" style={{ color: 'var(--clay)' }}>{idea.repeat}</span>}
@@ -93,18 +104,20 @@ function IdeaCard({ idea, onOpen }: { idea: Idea; onOpen?: () => void }) {
 export function ConciergeHome() {
   const c = useConcierge(); const { be, me } = useApp(); const { run } = useAction()
   const style = (me?.profile?.talk_style ?? 'practical') as Style
-  const ticked = useRef(false); const seen = useRef(false)
+  const ticked = useRef(false); const seen = useRef('')
   const today = new Date()
   const upcoming = (c.moments.rows ?? []).map(m => ({ ...m, ...nextDate(m.on_date) })).sort((a, b) => a.days - b.days)
   const next = upcoming[0]
-  const ceiling = next ? c.ceilings[ceilingKeyFor(next.kind)] : c.ceilings.birthday
-  const result = useMemo(() => match(PACK, c.items, c.signals, (ceiling ?? 150) * 100, today), [c.items, c.signals, ceiling]) // eslint-disable-line
+  const ceilingKey = next ? ceilingKeyFor(next.kind) : 'birthday'
+  const ceiling = c.ceilings[ceilingKey] ?? 150
+  const [more, setMore] = useState(false)
+  const result = useMemo(() => match(PACK, c.items, c.signals, ceiling * 100, today, { actsFirst: c.actsFirst, limit: more ? 8 : 3 }), [c.items, c.signals, ceiling, c.actsFirst, more]) // eslint-disable-line
   useEffect(() => { if (c.p && !ticked.current) { ticked.current = true; run('concierge_tick') } }, [c.p]) // eslint-disable-line
   useEffect(() => {
     const ids = result.groups.flatMap(g => g.ideas).map(i => i.item?.id).filter(Boolean)
-    if (ids.length && !seen.current && c.p) { seen.current = true; be.rpc('concierge_seen', { p_items: ids }).catch(() => {}) }
-  }, [result, c.p]) // eslint-disable-line
-  if (c.loading && !c.error) return <Screen><PrivateTop title="Concierge" back /><Body><Skeleton h={90} /><Skeleton h={60} /><Skeleton h={120} /></Body></Screen>
+    if (ids.length && c.p && c.settled && seen.current !== ids.join()) { seen.current = ids.join(); be.rpc('concierge_seen', { p_items: ids }).catch(() => {}) }
+  }, [result, c.p, c.settled]) // eslint-disable-line
+  if ((c.loading || !c.settled) && !c.error) return <Screen><PrivateTop title="Concierge" back /><Body><Skeleton h={90} /><Skeleton h={60} /><Skeleton h={120} /></Body></Screen>
   if (!c.p) return <Welcome recipient={c.recipient} error={c.error} retry={c.retry} />
   const task = taskFor(PACK.tasks, today, c.recipient)
   const due = (c.plans.rows ?? []).filter(pl => !pl.done)
@@ -122,19 +135,24 @@ export function ConciergeHome() {
           </Link>
           {!c.p.intake_done && <Row icon="spark" title="Finish getting to know you" meta="About 3 minutes. Ideas get better." to="/concierge/start" />}
           <p className="t-label" style={{ marginTop: 6 }}>Coming up</p>
-          {upcoming.slice(0, 2).map(m => <Row key={m.id} icon="cal" title={m.label} meta={`${m.days === 0 ? 'Today' : `In ${m.days} ${m.days === 1 ? 'day' : 'days'}`} · up to $${c.ceilings[ceilingKeyFor(m.kind)]}`} to={`/concierge/plan?moment=${m.id}`} right={<Chip tone="accent">Plan it</Chip>} />)}
+          {upcoming.slice(0, 2).map(m => { const pl = due.find(x => x.moment_id === m.id)
+            return <Row key={m.id} icon="cal" title={m.label} meta={`${inDays(m.days)} · up to $${c.ceilings[ceilingKeyFor(m.kind)]}${pl ? ` · ${(pl.items ?? []).length} in the plan` : ''}`}
+              to={pl ? `/concierge/plan/${pl.id}` : `/concierge/plan?moment=${m.id}`} right={<Chip tone="accent">{pl ? 'Your plan' : 'Plan it'}</Chip>} /> })}
           {!upcoming.length && <Row icon="plus" title="Add the days that matter" meta="Birthdays, your anniversary, a just-because" to="/concierge/days" />}
-          {due.slice(0, 2).map(pl => <Row key={pl.id} icon="map" title={pl.title} meta={`${(pl.items ?? []).length} in the plan`} to={`/concierge/plan/${pl.id}`} />)}
+          {due.filter(pl => !pl.moment_id || !upcoming.slice(0, 2).some(m => m.id === pl.moment_id)).slice(0, 2).map(pl => <Row key={pl.id} icon="map" title={pl.title} meta={`${(pl.items ?? []).length} in the plan`} to={`/concierge/plan/${pl.id}`} />)}
+          <SharedCard c={c} />
+          <p className="t-small">Ideas up to ${ceiling}, your {ceilingKey === 'big' ? 'big-day' : ceilingKey} ceiling{next ? ` for ${next.label}` : ''}.</p>
           {result.groups.map(g => <div key={g.reason} className="list">
             <p className="t-label" style={{ marginTop: 6 }}>{g.reason === 'shared' ? `Because ${c.recipient} shared` : g.title}</p>
             {g.ideas.map(i => <IdeaCard key={i.key} idea={i} />)}</div>)}
+          {!more && c.items.length > 3 && <Btn kind="link" onClick={() => setMore(true)}>Show more ideas</Btn>}
           {!c.items.length && !c.error && <Empty title="No local partners here yet">We’re still signing up shops near you. Things to do work today.</Empty>}
           <p className="t-small center">A bought gift never scores more than something you did yourself. Price never moves your score.</p>
           <div className="list" style={{ marginTop: 4 }}>
             <Row icon="book" title="Your notebook" meta="What you’ve noticed" to="/concierge/notebook" />
             <Row icon="cal" title="Days and reminders" meta={`${upcoming.length} ${upcoming.length === 1 ? 'day' : 'days'} · reminders ${c.p.remind_days} days ahead`} to="/concierge/days" />
             <Row icon="check" title="How did it go?" meta="After a day, tell Wren what landed" to="/concierge/after" />
-            <Row icon="people" title="Talking about giving" meta="Ten cards for two. Answer first, then reveal." to="/games/giving" />
+            <Row icon="people" title="Talking about giving" meta="Two short decks of cards for two. Answer, guess theirs, then reveal." to="/games/giving" />
             <Row icon="gear" title="Concierge settings" meta="What Wren can see, ceilings, your data" to="/concierge/settings" />
           </div>
         </>}
@@ -144,10 +162,21 @@ export function ConciergeHome() {
   )
 }
 
+/** What the partner chose to share, shown to the giver in full: sharing promises they'll see it. */
+function SharedCard({ c }: { c: ReturnType<typeof useConcierge> }) {
+  const a = c.partner.data?.shared ? c.partner.data.answers ?? {} : null
+  if (!a || !Object.keys(a).length) return null
+  const lab = (q: string) => { const qq = PACK.receiving.questions.find(x => x.id === q); return qq?.options.find(o => o.value === a[q])?.label }
+  return <details className="card soft"><summary className="t-h3" style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>What {c.recipient} shared</summary>
+    {PACK.receiving.questions.map(q => lab(q.id) && <span key={q.id} className="t-small" style={{ color: 'var(--text)' }}>{q.prompt} <b>{lab(q.id)}</b></span>)}
+    {PACK.receiving.text.map(t => a[t.id] && <span key={t.id} className="t-small" style={{ color: 'var(--text)' }}>{t.prompt}: “{a[t.id]}”</span>)}
+    <span className="t-small">{c.recipient} chose to share this, and can stop sharing any time.</span></details>
+}
+
 function HardDay({ recipient }: { recipient: string }) {
   return <>
     <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Today is a hard day for {recipient}</span>
-      <span className="t-body" style={{ fontSize: '0.9375rem' }}>No shopping today. Being there matters more than anything you could buy.</span></div>
+      <span className="t-body" style={{ fontSize: '0.9375rem' }}>Today isn’t a day for shopping. Being there matters more than anything you could buy.</span></div>
     <p className="t-label">Ways to be there</p>
     <div className="list">{PACK.hardDay.map(h => <Row key={h.title} title={h.title} meta={h.meta} />)}</div>
     <Note>{recipient} shared this as “a hard day”. You don’t see why unless they tell you.</Note>
@@ -168,7 +197,7 @@ function Welcome({ recipient, error, retry }: { recipient: string; error?: strin
           <span className="t-body" style={{ fontSize: '0.875rem' }}>Nothing you buy changes your score.</span>
           <span className="t-body" style={{ fontSize: '0.875rem' }}>Some suggestions are paid placements. They’re always marked.</span></div>
         <div className="list">
-          <Row icon="spark" title="Get to know how I give" meta={`${N_Q} questions, about 3 minutes`} to="/concierge/start" />
+          <Row icon="spark" title="Get to know how I give" meta={`${N_Q} short questions, then your budget and dates. About 3 minutes.`} to="/concierge/start" />
           <Row icon="clock" title="I need something soon" meta="Tell me the day and a budget. Ideas right away." to="/concierge/soon" />
         </div>
         <Link className="btn btn-link" to="/concierge/sees">What Wren can see</Link>
@@ -184,6 +213,8 @@ export function ConciergeIntake() {
   const [a, setA] = useState<Answers>({}); const [ceil, setCeil] = useState<Ceilings | null>(null)
   useEffect(() => { if (c.p?.answers) setA(x => ({ ...c.p.answers, ...x })) }, [c.p?.updated_at]) // eslint-disable-line
   const go = (n: number) => setSp({ step: String(n) }, { replace: false })
+  // Each step announces itself: focus moves to the new question.
+  useEffect(() => { requestAnimationFrame(() => document.getElementById('q')?.focus()) }, [step])
   const save = async (extra: Partial<Parameters<typeof run>[1]> = {}) => run('concierge_save_intake', { p_answers: a, p_ceilings: null, p_remind: null, p_done: null, ...extra })
   if (step <= N_Q) {
     const q = PACK.questions[step - 1]
@@ -192,9 +223,9 @@ export function ConciergeIntake() {
         <PrivateTop title="Getting to know you" back={step === 1 ? '/concierge' : true} />
         <Steps step={step} of={STEPS} />
         <Body>
-          <h1 className="t-h1" style={{ marginTop: 8 }} id="q">{q.prompt}</h1>
+          <h1 className="t-h1" style={{ marginTop: 8 }} id="q" tabIndex={-1}>{q.prompt}</h1>
           <Note>There’s no wrong answer. This stays with you.</Note>
-          <Choices legend={q.prompt} options={q.options.map(o => ({ value: o.value, title: o.label }))} value={a[q.id] ?? null} onChange={v => setA({ ...a, [q.id]: v })} />
+          <Choices label={q.prompt} options={q.options.map(o => ({ value: o.value, title: o.label }))} value={a[q.id] ?? null} onChange={v => setA({ ...a, [q.id]: v })} />
           {error && <ErrorBox>{error} Your answers are still here.</ErrorBox>}
         </Body>
         <Bar>
@@ -212,10 +243,10 @@ export function ConciergeIntake() {
         <PrivateTop title="Getting to know you" back />
         <Steps step={step} of={STEPS} />
         <Body>
-          <h1 className="t-h1" style={{ marginTop: 8 }}>What feels comfortable to spend?</h1>
+          <h1 className="t-h1" style={{ marginTop: 8 }} id="q" tabIndex={-1}>What feels comfortable to spend?</h1>
           <Note>We never ask about income. This is a ceiling. Wren never suggests anything above it.</Note>
           {groups.map(([k, label, vals]) => <Seg key={k} label={label} options={opts(vals)} value={String(vals.find(v => v >= (base[k] ?? 0)) ?? vals.at(-1))} onChange={v => setCeil({ ...base, [k]: Number(v) })} />)}
-          <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Not sure?</span><span className="t-body" style={{ fontSize: '0.875rem' }}>Ask Wren what’s typical for an occasion. It gives a range, then asks what feels right to you.</span></div>
+          <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Not sure?</span><span className="t-body" style={{ fontSize: '0.875rem' }}>Ask me what’s typical for an occasion. I’ll give a range, then ask what feels right to you.</span></div>
           <p className="t-small">Change it any time in Concierge settings.</p>
           {error && <ErrorBox>{error}</ErrorBox>}
         </Body>
@@ -229,9 +260,9 @@ export function ConciergeIntake() {
 export function Days({ intake, onDone, outerError }: { intake?: boolean; onDone?: () => void; outerError?: string | null }) {
   const c = useConcierge(); const { me } = useApp(); const { run, busy, error } = useAction()
   const [adding, setAdding] = useState(false); const [label, setLabel] = useState(''); const [kind, setKind] = useState('birthday'); const [on, setOn] = useState('')
-  const r = c.recipient
+  const r = c.recipient; void me
   const remind = String(c.p?.remind_days ?? 14)
-  const pairedOn = me?.couple?.paired_at ? ymd(String(me.couple.paired_at)) : undefined
+  const open = (k: string, l: string) => { setAdding(true); setKind(k); setLabel(l); requestAnimationFrame(() => document.getElementById(l ? 'md' : 'ml')?.focus()) }
   const has = (k: string) => (c.moments.rows ?? []).some(m => m.kind === k)
   const add = async (k: string, l: string, d: string, fromForm = false) => { if (await run('concierge_add_moment', { p_kind: k, p_label: l, p_on: d })) { c.moments.retry(); if (fromForm) { setAdding(false); setLabel(''); setOn('') } toast('Added.') } }
   return (
@@ -239,17 +270,18 @@ export function Days({ intake, onDone, outerError }: { intake?: boolean; onDone?
       <PrivateTop title={intake ? 'Getting to know you' : 'Days and reminders'} back />
       {intake && <Steps step={STEPS} of={STEPS} />}
       <Body>
-        <h1 className="t-h1" style={{ marginTop: 8 }}>Which days matter?</h1>
+        <h1 className="t-h1" style={{ marginTop: 8 }} id="q" tabIndex={-1}>Which days matter?</h1>
         <p className="t-body sec">{c.p?.answers?.when === 'day_before' || c.p?.answers?.when === 'after' ? 'You said you usually buy late. I’ll remind you two weeks ahead instead.' : 'I’ll remind you ahead of each one, so nothing is bought in a rush.'}</p>
         <div className="list">
-          {(c.moments.rows ?? []).map(m => { const n = nextDate(m.on_date); return <Row key={m.id} icon="cal" title={m.label} meta={`${n.date.toLocaleDateString([], { day: 'numeric', month: 'long' })} · in ${n.days} ${n.days === 1 ? 'day' : 'days'}`}
+          {(c.moments.rows ?? []).map(m => { const n = nextDate(m.on_date); return <Row key={m.id} icon="cal" title={m.label} meta={`${n.date.toLocaleDateString([], { day: 'numeric', month: 'long' })} · ${inDays(n.days).toLowerCase()} · ${m.kind === 'anniversary' ? 'big-day' : ceilingKeyFor(m.kind)} ceiling`}
             right={<button className="btn btn-link" style={{ minHeight: 44 }} aria-label={`Remove ${m.label}`} onClick={async () => { if (await run('concierge_delete_moment', { p_id: m.id })) c.moments.retry() }}>Remove</button>} /> })}
-          {!has('anniversary') && pairedOn && <Row icon="cal" title="Your anniversary" meta={`${new Date(pairedOn + 'T00:00:00').toLocaleDateString([], { day: 'numeric', month: 'long' })} · from when you paired`} onClick={() => add('anniversary', 'Your anniversary', pairedOn)} right={<Chip tone="accent">Add</Chip>} />}
-          {!has('birthday') && !adding && <Row icon="cal" title={`${r}’s birthday`} meta="Add the date" onClick={() => { setAdding(true); setKind('birthday'); setLabel(`${r}’s birthday`) }} />}
-          {!adding && <Row icon="plus" title="Add another day" meta="A holiday, a milestone, a just-because" onClick={() => { setAdding(true); setKind('other'); setLabel('') }} />}
+          {!has('anniversary') && !adding && <Row icon="cal" title="Your anniversary" meta="The date you count from" onClick={() => open('anniversary', 'Our anniversary')} />}
+          {!has('birthday') && !adding && <Row icon="cal" title={`${r}’s birthday`} meta="Add the date" onClick={() => open('birthday', `${r}’s birthday`)} />}
+          {!adding && <Row icon="plus" title="Add another day" meta="A holiday, a milestone, a just-because" onClick={() => open('other', '')} />}
         </div>
         {adding && <div className="card">
           <Field label="What’s the day?" id="ml"><input id="ml" className="input" value={label} onChange={e => setLabel(e.target.value)} placeholder="The day we met" /></Field>
+          <Seg label="What kind of day" options={[{ value: 'birthday', label: 'Birthday' }, { value: 'anniversary', label: 'Anniversary' }, { value: 'holiday', label: 'Holiday' }, { value: 'other', label: 'Other' }]} value={kind} onChange={setKind} />
           <Field label="Date" id="md"><input id="md" className="input" type="date" value={on} onChange={e => setOn(e.target.value)} /></Field>
           <div className="btn-row"><Btn kind="secondary" onClick={() => setAdding(false)}>Cancel</Btn><Btn disabled={!label.trim() || !on} busy={busy} onClick={() => add(kind, label, on, true)}>Add</Btn></div>
         </div>}
@@ -273,7 +305,7 @@ export function ConciergeReady() {
   const paired = me?.couple?.status === 'active'
   return (
     <Screen>
-      <PrivateTop title="Concierge" />
+      <PrivateTop title="Concierge" back="/concierge/start?step=1" />
       <Body>
         <p className="t-label" style={{ marginTop: 8 }}>What you told me</p>
         {refl.map(r => <div key={r.text} className="card"><span className="t-body">{r.text}</span>{r.link && <Link to={r.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{r.link.label}</Link>}</div>)}
@@ -293,7 +325,7 @@ export function ConciergeInvite() {
   const r = me?.partner?.name ?? 'your partner'
   return (
     <Screen>
-      <PrivateTop title="Concierge" />
+      <PrivateTop title="Concierge" back="/concierge/ready" />
       <Body>
         <h1 className="t-h1" style={{ marginTop: 8 }}>Want {r} to tell you how they like to receive?</h1>
         <p className="t-body sec">It’s optional. {r} answers privately and chooses what to share with you.</p>
@@ -323,50 +355,57 @@ export function ConciergeReceive() {
     <Screen>
       <PrivateTop title="How you like to receive" back />
       <Body>
-        <p className="t-body sec" style={{ marginTop: 6 }}>{giver} is getting better at giving. Answer what you like. Share only what you want them to see.</p>
+        <p className="t-body sec" style={{ marginTop: 6 }}>{giver} wants to get better at giving to you. Answer what you like. Nothing is shared unless you turn sharing on.</p>
+        <Switch checked={shared} onChange={async v => { setShared(v); if (!(await run('concierge_save_receiving', { p_answers: null, p_shared: v }))) setShared(!v); else toast(v ? `Sharing is on. ${giver} can see your saved answers.` : `Sharing is off. ${giver} sees nothing from here on.`) }}
+          label={`Share with ${giver}`} meta={shared ? `On. ${giver} sees your saved answers below, including what you write, and on a hard day only that it’s a hard day. Never your notes or why.` : `Off. ${giver} sees nothing from this page.`} />
         {rec.error && <ErrorBox onRetry={rec.retry}>Your answers didn’t load.</ErrorBox>}
         {PACK.receiving.questions.map(q => <Seg key={q.id} label={q.prompt} options={q.options} value={a[q.id]} onChange={v => setA({ ...a, [q.id]: v })} />)}
         {PACK.receiving.text.map(t => <Field key={t.id} id={`r-${t.id}`} label={<>{t.prompt} <span className="sec" style={{ fontWeight: 400 }}>(optional)</span></>}>
           <textarea id={`r-${t.id}`} className="textarea" style={{ minHeight: 72 }} autoComplete="off" value={a[t.id] ?? ''} onChange={e => setA({ ...a, [t.id]: e.target.value })} placeholder={t.placeholder} /></Field>)}
         <div className="card soft"><span className="t-h3">Hard days</span>
-          <span className="t-small">The anniversary of a loss, a tough season. On these days {giver} sees ideas for being there, not things to buy. {giver} only sees “a hard day”, never why.</span>
+          <span className="t-small">The anniversary of a loss, a tough season. On these days {giver} sees ideas for being there, not things to buy. Even with sharing on, {giver} only learns that today is a hard day, on the day, never which days or why.</span>
           {(hard.rows ?? []).map(h => <div key={h.id} className="kv" style={{ alignItems: 'center' }}><span>{new Date(h.day + 'T00:00:00').toLocaleDateString([], { day: 'numeric', month: 'long' })}{h.note ? <span className="t-small"> · {h.note}</span> : null}</span>
             <button className="btn btn-link" style={{ minHeight: 44 }} aria-label="Remove this hard day" onClick={async () => { if (await run('concierge_delete_hard_day', { p_id: h.id })) hard.retry() }}>Remove</button></div>)}
           {addHard ? <>
             <Field label="Date" id="hd"><input id="hd" type="date" className="input" value={hd} onChange={e => setHd(e.target.value)} /></Field>
             <Field label="A note for you (never shared)" id="hn"><input id="hn" className="input" autoComplete="off" value={hn} onChange={e => setHn(e.target.value)} /></Field>
-            <div className="btn-row"><Btn kind="secondary" onClick={() => setAddHard(false)}>Cancel</Btn><Btn disabled={!hd} busy={busy} onClick={async () => { if (await run('concierge_add_hard_day', { p_day: hd, p_note: hn })) { hard.retry(); setAddHard(false); setHd(''); setHn('') } }}>Add</Btn></div>
+            <div className="btn-row"><Btn kind="secondary" onClick={() => setAddHard(false)}>Cancel</Btn><Btn disabled={!hd} busy={busy} onClick={async () => { if (await run('concierge_add_hard_day', { p_day: hd, p_note: hn })) { hardT.retry(); setAddHard(false); setHd(''); setHn(''); toast(shared ? `Added. On that day, ${giver} sees only that it’s a hard day.` : 'Added. Only you can see it.') } }}>Add</Btn></div>
           </> : <Btn kind="secondary" style={{ alignSelf: 'flex-start', width: 'auto', minHeight: 44 }} onClick={() => setAddHard(true)}>Add a hard day</Btn>}
         </div>
-        <Switch checked={shared} onChange={setShared} label={`Share my answers with ${giver}`} meta={shared ? `On. ${giver} sees your answers above and that a day is hard, never your notes.` : `Off. ${giver} sees nothing until you turn this on.`} />
         {error && <ErrorBox>{error} Your answers are still here.</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} onClick={async () => { if (await run('concierge_save_receiving', { p_answers: a, p_shared: shared })) { toast(shared ? `Saved and shared with ${giver}.` : 'Saved. Only you can see it.'); nav(-1) } }}>Save</Btn></Bar>
+      <Bar><Btn busy={busy} onClick={async () => { if (await run('concierge_save_receiving', { p_answers: a, p_shared: null })) { toast(shared ? `Saved. ${giver} can see these answers.` : 'Saved. Only you can see them.'); nav(-1) } }}>Save answers</Btn></Bar>
     </Screen>
   )
 }
 
 /* ═════════════════════════ 8 · The fast door ═════════════════════════ */
 export function ConciergeSoon() {
-  const nav = useNavigate(); const { run } = useAction()
-  const [occ, setOcc] = useState('birthday'); const [when, setWhen] = useState('this_week'); const [max, setMax] = useState('150')
+  const nav = useNavigate(); const { run } = useAction(); const c = useConcierge()
+  const [occ, setOcc] = useState('birthday'); const [when, setWhen] = useState('this_week'); const [max, setMax] = useState<string | null>(null)
   const o = PACK.occasions.find(x => x.value === occ)!
+  // The choices come from the person's own ceiling for this kind of day, never above it.
+  const saved = c.ceilings[o.ceilingKey] ?? 150
+  const steps = [...new Set([Math.max(5, Math.round(saved / 3 / 5) * 5), Math.max(5, Math.round(saved * 2 / 3 / 5) * 5), saved])].filter(v => v <= saved)
+  const pick = max ?? String(saved)
+  const careful = c.p?.answers?.spend === 'tight' || c.p?.answers?.spend === 'unsure'
   return (
     <Screen>
       <PrivateTop title="Something soon" back />
       <Body>
         <h1 className="t-h1" style={{ marginTop: 8 }}>What’s coming up?</h1>
-        <div className="chips" role="radiogroup" aria-label="Occasion">{PACK.occasions.map(x => <Tag key={x.value} on={occ === x.value} onClick={() => setOcc(x.value)}>{x.label}</Tag>)}</div>
+        <TagGroup label="What’s it for?" options={PACK.occasions} value={occ} onChange={v => { setOcc(v); setMax(null) }} />
         {o.redirect === 'repair' ? <div className="card soft"><span className="t-h3">A gift can say sorry. It can’t do the repair for you.</span>
           <span className="t-small">Start with the repair, in your own words. A small thing afterwards can help, once you’ve talked.</span>
           <Link to="/playbook/apologise" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>Apologize in three sentences</Link></div> : <>
           <Seg label="When?" options={[{ value: 'this_week', label: 'This week' }, { value: 'next_week', label: 'Next week' }, { value: 'later', label: 'Later' }]} value={when} onChange={setWhen} />
-          <Seg label="What feels comfortable?" options={[{ value: '50', label: 'Under $50' }, { value: '150', label: '$50–150' }, { value: '300', label: '$150+' }, { value: 'unsure', label: 'Not sure' }]} value={max} onChange={setMax} />
-          {max === 'unsure' && <Note>For a {o.label.toLowerCase()}, most people land somewhere between ${o.range?.[0]} and ${o.range?.[1]}. Specific beats expensive. We’ll use ${o.range?.[1]} as the ceiling.</Note>}
+          <Seg label="What feels comfortable?" options={[...steps.map(v => ({ value: String(v), label: `Up to $${v}` })), { value: 'unsure', label: 'Not sure' }]} value={pick} onChange={setMax} />
+          <p className="t-small">Your {o.ceilingKey === 'big' ? 'big-day' : o.ceilingKey} ceiling is ${saved}. Change it in Concierge settings.</p>
+          {pick === 'unsure' && <Note>{careful || !o.range ? `There’s no right amount. Small and specific usually lands better than big and general. We’ll stay within your $${saved}.` : `For a ${o.label.toLowerCase()}, most people land somewhere between $${o.range[0]} and $${Math.min(o.range[1], saved)}. Specific beats expensive. We’ll stay within your $${saved}.`}</Note>}
           <div className="card soft"><span className="t-small" style={{ color: 'var(--text)' }}>Ideas in under a minute. Afterwards, the 3-minute version means next time isn’t a scramble.</span></div></>}
       </Body>
       {o.redirect !== 'repair' && <Bar><Btn onClick={async () => {
-        const ceiling = max === 'unsure' ? o.range?.[1] ?? 150 : Number(max)
+        const ceiling = pick === 'unsure' ? saved : Math.min(Number(pick), saved)
         await run('concierge_save_intake', { p_answers: { fast: '1' }, p_ceilings: null, p_remind: null, p_done: null })
         nav(`/concierge/ideas?occ=${occ}&max=${ceiling}`)
       }}>Show me ideas</Btn></Bar>}
@@ -376,14 +415,18 @@ export function ConciergeSoon() {
 
 export function ConciergeIdeas() {
   const c = useConcierge(); const [sp] = useSearchParams()
+  const { be } = useApp()
   const occ = PACK.occasions.find(o => o.value === sp.get('occ')) ?? PACK.occasions[0]
-  const max = Math.min(Number(sp.get('max') ?? 150), 1000)
-  const r = useMemo(() => match(PACK, c.items, c.signals, max * 100, new Date()), [c.items, c.signals, max]) // eslint-disable-line
+  const saved = c.ceilings[occ.ceilingKey] ?? 150
+  const max = Math.min(Number(sp.get('max') ?? saved) || saved, saved)
+  const r = useMemo(() => match(PACK, c.items, c.signals, max * 100, new Date(), { actsFirst: c.actsFirst || max <= 20, limit: 5 }), [c.items, c.signals, max, c.actsFirst]) // eslint-disable-line
+  const seen = useRef('')
+  useEffect(() => { const ids = r.groups.flatMap(g => g.ideas).map(i => i.item?.id).filter(Boolean); if (ids.length && c.settled && seen.current !== ids.join()) { seen.current = ids.join(); be.rpc('concierge_seen', { p_items: ids }).catch(() => {}) } }, [r, c.settled]) // eslint-disable-line
   return (
     <Screen>
       <PrivateTop title={`${occ.label} ideas`} back />
       <Body tight>
-        <p className="t-small">Up to ${max}. Some are paid placements, and they’re always marked. Nothing about you is shared with sellers.</p>
+        <p className="t-small">Up to ${max}{max === saved ? `, your ${occ.ceilingKey === 'big' ? 'big-day' : occ.ceilingKey} ceiling` : ''}. Some are paid placements, and they’re always marked. Nothing about you is shared with sellers.</p>
         {c.loading && <Skeleton h={160} />}
         {c.error && <ErrorBox onRetry={c.retry}>Ideas didn’t load. Try again in a moment.</ErrorBox>}
         {r.hardDay ? <HardDay recipient={c.recipient} /> : r.groups.map(g => <div key={g.reason} className="list"><p className="t-label" style={{ marginTop: 6 }}>{g.reason === 'shared' ? `Because ${c.recipient} shared` : g.title}</p>
@@ -407,7 +450,7 @@ export function ConciergeNotebook() {
         <Note>Only you can read this. Wren uses it for ideas.</Note>
         <div className="card">
           <Field label="What did you notice?" id="nb"><textarea id="nb" className="textarea" autoComplete="off" autoCorrect="off" value={body} onChange={e => setBody(e.target.value)} placeholder={`${c.recipient} put the blue scarf back twice at the market.`} /></Field>
-          <div className="chips" role="radiogroup" aria-label="What kind of thing">{PACK.noteTags.map(t => <Tag key={t.value} on={tag === t.value} onClick={() => setTag(t.value)}>{t.label}</Tag>)}</div>
+          <TagGroup label="What kind of thing" options={PACK.noteTags} value={tag} onChange={setTag} />
           {error && <ErrorBox>{error} Your words are still here.</ErrorBox>}
           <Btn disabled={!body.trim()} busy={busy} onClick={async () => { if (await run('concierge_add_note', { p_body: body, p_tag: tag })) { setBody(''); c.notes.retry(); toast('Noted. Only you can see it.') } }}>Save</Btn>
         </div>
@@ -417,7 +460,7 @@ export function ConciergeNotebook() {
         {c.notes.rows === null && !c.notes.error && <Skeleton h={80} />}
         {c.notes.rows?.length === 0 && <Empty title="Nothing noticed yet">This week’s task on the Concierge home is a good place to start.</Empty>}
         <div className="list">{(c.notes.rows ?? []).map(n => <Row key={n.id} title={n.body} meta={`${tagLabel(n.tag)} · ${ago(n.created_at)}`}
-          right={confirm === n.id ? <button className="btn btn-link" style={{ minHeight: 44, color: 'var(--clay)' }} onClick={async () => { if (await run('concierge_delete_note', { p_id: n.id })) { setConfirm(null); c.notes.retry() } }}>Delete for good</button>
+          right={confirm === n.id ? <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }} onKeyDown={e => { if (e.key === 'Escape') setConfirm(null) }}><button className="btn btn-link" style={{ minHeight: 44 }} onClick={() => setConfirm(null)}>Keep</button><button className="btn btn-link" autoFocus style={{ minHeight: 44, color: 'var(--clay)' }} onClick={async () => { if (await run('concierge_delete_note', { p_id: n.id })) { setConfirm(null); c.notes.retry() } }}>Delete for good</button></span>
             : <button className="btn btn-link" style={{ minHeight: 44 }} aria-label={`Delete note: ${n.body}`} onClick={() => setConfirm(n.id)}>Delete</button>} />)}</div>
         <div className="card soft"><span className="t-small" style={{ color: 'var(--text)' }}>{PACK.noticeBoundary}</span></div>
       </Body>
@@ -434,7 +477,8 @@ export function ConciergeItem() {
   const saved = (c.saved.rows ?? []).some(s => s.item_id === id)
   if (c.loading) return <Screen><PrivateTop back /><Body><Skeleton h={300} /></Body></Screen>
   if (!it) return <Screen><PrivateTop back /><Body><Empty title="That idea isn’t available any more" action={<Btn to="/concierge">Back to the Concierge</Btn>}>The seller may have taken it down.</Empty></Body></Screen>
-  const under = Object.entries(c.ceilings).find(([, v]) => it.price_cents <= v * 100)
+  const names: Record<string, string> = { everyday: 'everyday', birthday: 'birthday', big: 'big-day' }
+  const fits = Object.entries(c.ceilings).filter(([, v]) => it.price_cents <= v * 100).map(([k]) => names[k] ?? k)
   return (
     <Screen>
       <PrivateTop title={it.title} back />
@@ -444,12 +488,13 @@ export function ConciergeItem() {
           <span style={{ display: 'flex', gap: 6 }}>{it.sponsored && <Chip>Paid placement</Chip>}<Chip tone="ok">Local{it.miles ? ` · ${it.miles} mi` : ''}</Chip></span></div>
         {it.blurb && <p className="t-body">{it.blurb}</p>}
         <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Why Wren picked it</span>
-          <span className="t-body" style={{ fontSize: '0.875rem' }}>{idea?.why}{under ? ` It’s within your ceiling.` : ''}</span>
+          <span className="t-body" style={{ fontSize: '0.875rem' }}>{idea?.why}</span>
+          <span className="t-small">{fits.length ? `Fits your ${fits.join(fits.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1')} ${fits.length === 1 ? 'ceiling' : 'ceilings'}.` : 'Above all your ceilings.'}</span>
           {idea?.repeat && <span className="t-small" style={{ color: 'var(--clay)' }}>{idea.repeat}</span>}</div>
         {it.sponsored && <Note>This seller paid to be featured. It’s shown because it fits, and paying never moves anything up the list.</Note>}
         <div><div className="kv"><span className="sec">Seller</span><span>{it.seller}, a local partner</span></div>
           <div className="kv"><span className="sec">Kind</span><span>{it.kind === 'product' ? 'Something to keep or use' : it.kind === 'service' ? 'A service' : 'Something to do'}</span></div></div>
-        <Note>Buying happens on {it.seller}’s own page. They see your order and nothing else about you.</Note>
+        <Note>Buying happens on the seller’s own page. {it.seller} sees your order and nothing else about you.</Note>
       </Body>
       <Bar>
         <Btn onClick={async () => { const r = await be.rpc('concierge_visit', { p_item: it.id }).catch(() => null); if (isPreview(be)) toast('In the preview, sellers’ pages aren’t real. In the app, this opens their site.'); else if (r?.url) window.open(r.url, '_blank', 'noopener') }}>Go to {it.seller}</Btn>
@@ -460,9 +505,9 @@ export function ConciergeItem() {
       </Bar>
       <Sheet open={sheet} onClose={() => setSheet(false)} label="What’s off about it?">
         <h2 className="t-h2">What’s off about it?</h2>
-        <Choices legend="What’s off about it?" value={why} onChange={setWhy} options={[{ value: 'style', title: 'Not their style' }, { value: 'price', title: 'Too much to spend' }, { value: 'given', title: 'Given something like it before' }, { value: 'have', title: 'They already have one' }, { value: 'other', title: 'Something else' }]} />
+        <Choices label="What’s off about it?" value={why} onChange={setWhy} options={[{ value: 'style', title: 'Not their style' }, { value: 'price', title: 'Too much to spend' }, { value: 'given', title: 'Given something like it before' }, { value: 'have', title: 'They already have one' }, { value: 'other', title: 'Something else' }]} />
         <Note>Wren uses this for your ideas only. Nobody else sees it, including the seller.</Note>
-        <Btn disabled={!why} busy={busy} onClick={async () => { if (await run('concierge_feedback_add', { p_item: it.id, p_reason: why })) { if (why === 'given') await run('concierge_mark_given', { p_category: it.category, p_label: it.title }); setSheet(false); toast('Got it. Wren won’t suggest it again.'); nav('/concierge') } }}>Done</Btn>
+        <Btn disabled={!why} busy={busy} onClick={async () => { if (await run('concierge_feedback_add', { p_item: it.id, p_reason: why })) { if (why === 'given') await run('concierge_mark_given', { p_category: it.category, p_label: it.title }); setSheet(false); toast(why === 'price' ? 'Got it. Nothing at that price or above for now.' : 'Got it. Wren won’t suggest it again.'); nav(-1) } }}>Done</Btn>
       </Sheet>
     </Screen>
   )
@@ -471,20 +516,47 @@ export function ConciergeItem() {
 /* ═════════════════════════ 14 · Plan the day ═════════════════════════ */
 type PlanItem = { key: string; title: string; price_cents: number; item_id?: string; category?: string; status: 'to_book' | 'booked' | 'planned'; note?: string }
 export function ConciergePlan() {
-  const { id } = useParams(); const [sp] = useSearchParams(); const c = useConcierge(); const nav = useNavigate(); const { run, busy, error } = useAction()
-  const existing = (c.plans.rows ?? []).find(p => p.id === id)
+  const { id } = useParams(); const [sp] = useSearchParams(); const c = useConcierge(); const { run, busy, error } = useAction()
+  const [planId, setPlanId] = useState<string | null>(id ?? null)
+  const existing = (c.plans.rows ?? []).find(p => p.id === planId)
   const moment = (c.moments.rows ?? []).find(m => m.id === (existing?.moment_id ?? sp.get('moment')))
   const [title, setTitle] = useState(''); const [items, setItems] = useState<PlanItem[]>([]); const [loaded, setLoaded] = useState(false); const [pick, setPick] = useState(false); const [own, setOwn] = useState('')
-  useEffect(() => { if (loaded) return; if (existing) { setTitle(existing.title); setItems(existing.items ?? []); setLoaded(true) } else if (c.moments.rows && (!id)) { setTitle(moment ? `${moment.label}` : 'A plan'); setLoaded(true) } }, [existing, c.moments.rows]) // eslint-disable-line
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  useEffect(() => { if (loaded) return; if (existing) { setTitle(existing.title); setItems(existing.items ?? []); setLoaded(true) } else if (c.moments.rows && !id) { setTitle(moment ? `${moment.label}` : 'A plan'); setLoaded(true) } }, [existing, c.moments.rows]) // eslint-disable-line
+  // The plan saves itself as you go, so leaving the screen never loses it. Changes made while a save is running are saved straight after it.
+  const first = useRef(true); const saving = useRef(false); const again = useRef(false); const idRef = useRef<string | null>(id ?? null)
+  const latest = useRef({ items, title }); latest.current = { items, title }
+  const saveNow = async () => {
+    if (saving.current) { again.current = true; return }
+    saving.current = true
+    do {
+      again.current = false
+      const { items: it, title: tt } = latest.current
+      const p = await run('concierge_save_plan', { p_id: idRef.current, p_title: tt, p_moment: moment?.id ?? null, p_items: it })
+      if (!p) { setStatus('failed'); break }
+      if (!idRef.current) { idRef.current = p.id; setPlanId(p.id); window.history.replaceState(window.history.state, '', `/concierge/plan/${p.id}`) }
+      setStatus('saved')
+    } while (again.current)
+    saving.current = false; c.plans.retry()
+  }
+  useEffect(() => {
+    if (!loaded) return
+    if (first.current) { first.current = false; return }
+    if (!idRef.current && !items.length) return
+    setStatus('saving')
+    const t = setTimeout(saveNow, 500)
+    return () => clearTimeout(t)
+  }, [items, title, loaded]) // eslint-disable-line
   const ceiling = c.ceilings[ceilingKeyFor(moment?.kind)] ?? c.ceilings.birthday
   const total = items.reduce((s, i) => s + i.price_cents, 0)
-  const r = useMemo(() => match(PACK, c.items, c.signals, ceiling * 100, new Date(), { limit: 6 }), [c.items, c.signals, ceiling]) // eslint-disable-line
+  const r = useMemo(() => match(PACK, c.items, c.signals, ceiling * 100, new Date(), { limit: 6, acts: 6 }), [c.items, c.signals, ceiling]) // eslint-disable-line
   const savedIds = new Set((c.saved.rows ?? []).map(s => s.item_id))
-  const candidates = [...c.items.filter(i => savedIds.has(i.id)).map(i => ({ key: i.id, title: i.title, price_cents: i.price_cents, item_id: i.id, category: i.category, why: 'Saved' })),
-    ...r.groups.flatMap(g => g.ideas).filter(i => !i.item || !savedIds.has(i.item.id)).map(i => i.item ? { key: i.item.id, title: i.item.title, price_cents: i.item.price_cents, item_id: i.item.id, category: i.item.category, why: i.why } : { key: i.act!.id, title: i.act!.title, price_cents: 0, why: 'Free. Something to do.' })]
+  const candidates = [...c.items.filter(i => savedIds.has(i.id) && i.price_cents <= ceiling * 100).map(i => ({ key: i.id, title: i.title, price_cents: i.price_cents, item_id: i.id, category: i.category, why: 'Saved', sponsored: i.sponsored, kind: i.kind })),
+    ...r.groups.flatMap(g => g.ideas).filter(i => !i.item || !savedIds.has(i.item.id)).map(i => i.item ? { key: i.item.id, title: i.item.title, price_cents: i.item.price_cents, item_id: i.item.id, category: i.item.category, why: i.why, sponsored: i.item.sponsored, kind: i.item.kind } : { key: i.act!.id, title: i.act!.title, price_cents: 0, why: i.why, sponsored: false, kind: 'act' })]
     .filter(x => !items.some(i => i.key === x.key))
   const cycle = (k: string) => setItems(items.map(i => i.key === k ? { ...i, status: i.status === 'to_book' ? 'booked' : i.status === 'booked' ? 'planned' : 'to_book' } : i))
-  const saveIt = async () => { const p = await run('concierge_save_plan', { p_id: existing?.id ?? null, p_title: title, p_moment: moment?.id ?? null, p_items: items }); if (p) { c.plans.retry(); toast('Plan saved. Only you can see it.'); if (!existing) nav(`/concierge/plan/${p.id}`, { replace: true }) } }
+  const m = moment ? nextDate(moment.on_date) : null
+  const passed = !m || m.days === 0 || m.days > 300
   if (id && !existing && c.plans.rows) return <Screen><PrivateTop back /><Body><Empty title="That plan isn’t here" action={<Btn to="/concierge">Back to the Concierge</Btn>}>It may have been deleted.</Empty></Body></Screen>
   return (
     <Screen>
@@ -492,10 +564,10 @@ export function ConciergePlan() {
       <Body>
         <Field label="Plan name" id="pt"><input id="pt" className="input" value={title} onChange={e => setTitle(e.target.value)} /></Field>
         <div className="row" style={{ cursor: 'default' }}><Icon name="coin" size={20} color={total > ceiling * 100 ? 'var(--clay)' : 'var(--accent)'} />
-          <span className="grow"><span className="t-h3">{dollars(total)} of ${ceiling}</span><span className="t-small">{moment ? `${moment.label} · ${nextDate(moment.on_date).date.toLocaleDateString([], { day: 'numeric', month: 'long' })}` : 'Your ceiling for this kind of day'}</span></span></div>
-        {total > ceiling * 100 && <p className="t-small" style={{ color: 'var(--clay)' }}>This plan is over the ${ceiling} you set. Take something out, or change your ceiling in settings.</p>}
+          <span className="grow"><span className="t-h3">{dollars(total)} of ${ceiling}</span><span className="t-small">{moment && m ? `${moment.label} · ${m.date.toLocaleDateString([], { day: 'numeric', month: 'long' })} · ${inDays(m.days).toLowerCase()}` : 'Your ceiling for this kind of day'}</span></span></div>
+        {total > ceiling * 100 && <p className="t-small" style={{ color: 'var(--clay)' }}>This plan is over the ${ceiling} you set. Take something out to bring it back under. Your plan is saved as it is.</p>}
         <div className="list">{items.map(i => <Row key={i.key} icon={i.item_id ? 'gift' : 'hand'} title={i.title} meta={i.price_cents ? dollars(i.price_cents) : 'Free'}
-          right={<span style={{ display: 'flex', gap: 4, alignItems: 'center' }}><button className="chip" style={{ minHeight: 44, border: 0, cursor: 'pointer' }} onClick={() => cycle(i.key)} aria-label={`${i.title}: ${i.status.replace('_', ' ')}. Tap to change.`}>{i.status === 'to_book' ? 'To book' : i.status === 'booked' ? 'Booked' : 'Planned'}</button>
+          right={<span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{i.item_id && <button className="chip" style={{ minHeight: 44, border: 0, cursor: 'pointer' }} onClick={() => cycle(i.key)} aria-label={`${i.title}: ${i.status === 'to_book' ? 'to book' : i.status}. Tap to change.`}>{i.status === 'to_book' ? 'To book' : i.status === 'booked' ? 'Booked' : 'Planned'}</button>}
             <button className="icon-btn" aria-label={`Take ${i.title} out of the plan`} onClick={() => setItems(items.filter(x => x.key !== i.key))}><Icon name="close" size={18} /></button></span>} />)}</div>
         {!items.length && <Empty title="Nothing in the plan yet">Add a gift, something to do, or both. A good day usually has one of each.</Empty>}
         <Btn kind="secondary" onClick={() => setPick(true)}><Icon name="plus" size={18} />Add to the plan</Btn>
@@ -503,12 +575,13 @@ export function ConciergePlan() {
           <input id="own" className="input" value={own} onChange={e => setOwn(e.target.value)} placeholder="Write a card, in my own words" />
           <Btn kind="secondary" style={{ width: 'auto' }} disabled={!own.trim()} onClick={() => { setItems([...items, { key: 'own-' + Date.now(), title: own.trim(), price_cents: 0, status: 'planned' }]); setOwn('') }}>Add</Btn></div></Field>
         <Note>Each booking happens on the seller’s own page. Nothing here is shared with {c.recipient}.</Note>
-        {error && <ErrorBox>{error} Your plan is still here.</ErrorBox>}
+        <p className="t-small" aria-live="polite">{status === 'saving' || busy ? 'Saving…' : status === 'saved' ? 'Saved. Only you can see this plan.' : ''}</p>
+        {(error || status === 'failed') && <ErrorBox>{error ?? 'That didn’t save.'} Your plan is still here, and saves again when you change it.</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} onClick={saveIt}>Save plan</Btn>{existing && <Btn kind="link" to={`/concierge/after/${existing.id}`}>The day has passed</Btn>}</Bar>
+      <Bar><Btn to="/concierge">Done</Btn>{planId && passed && <Btn kind="link" to={`/concierge/after/${planId}`}>The day has passed. How did it go?</Btn>}</Bar>
       <Sheet open={pick} onClose={() => setPick(false)} label="Add to the plan">
         <h2 className="t-h2">Add to the plan</h2>
-        {candidates.length ? candidates.slice(0, 10).map(x => <Row key={x.key} title={x.title} meta={`${x.price_cents ? dollars(x.price_cents) : 'Free'} · ${x.why}`} onClick={() => { setItems([...items, { key: x.key, title: x.title, price_cents: x.price_cents, item_id: (x as any).item_id, category: (x as any).category, status: x.price_cents ? 'to_book' : 'planned' }]); setPick(false) }} />)
+        {candidates.length ? candidates.slice(0, 12).map(x => <Row key={x.key} title={x.title} meta={`${x.price_cents ? dollars(x.price_cents) : 'Free'}${x.sponsored ? ' · Paid placement' : ''} · ${x.why}`} onClick={() => { setItems([...items, { key: x.key, title: x.title, price_cents: x.price_cents, item_id: (x as any).item_id, category: (x as any).category, status: x.kind === 'product' ? 'planned' : x.price_cents ? 'to_book' : 'planned' }]); setPick(false) }} />)
           : <Empty title="Nothing else fits right now">Everything within your ceiling is already in the plan.</Empty>}
       </Sheet>
     </Screen>
@@ -520,7 +593,7 @@ export function ConciergeAfter() {
   const { id } = useParams(); const c = useConcierge(); const { run, busy, error } = useAction()
   const plan = (c.plans.rows ?? []).find(p => p.id === id)
   const open = (c.plans.rows ?? []).filter(p => !p.done)
-  const [landed, setLanded] = useState<string | null>(null); const [note, setNote] = useState(''); const [label, setLabel] = useState(''); const [done, setDone] = useState(false)
+  const [landed, setLanded] = useState<string | null>(null); const [note, setNote] = useState(''); const [label, setLabel] = useState(''); const [done, setDone] = useState(false); const [missed, setMissed] = useState(false)
   const risk = riskIn(note)
   if (!id && open.length && !done) return (
     <Screen><PrivateTop title="How did it go?" back />
@@ -530,8 +603,10 @@ export function ConciergeAfter() {
     <Screen><PrivateTop title="Concierge" />
       <Body><Wren size={48} label={false} /><h1 className="t-h1">Thank you for telling me</h1>
         <p className="t-body sec">That’s how Wren learns what lands with {c.recipient}.</p>
-        <div className="card soft"><span className="t-h3">Want it on the record?</span><span className="t-small">Log the day as a deposit. It only counts once {c.recipient} confirms it, like anything else. What it cost never changes the score.</span>
-          <Btn kind="secondary" to="/log/deposit" style={{ alignSelf: 'flex-start', width: 'auto' }}>Log it</Btn></div></Body>
+        {missed ? <div className="card soft"><span className="t-h3">When something misses</span><span className="t-small">It’s information, not a failure. The giving cards are a gentle way to hear what lands for each of you.</span>
+          <Btn kind="secondary" to="/games/giving" style={{ alignSelf: 'flex-start', width: 'auto' }}>Talking about giving</Btn></div>
+        : <div className="card soft"><span className="t-h3">Want it on the record?</span><span className="t-small">Log the day as a deposit. It only counts once {c.recipient} confirms it, like anything else. What it cost never changes the score.</span>
+          <Btn kind="secondary" to="/log/deposit" style={{ alignSelf: 'flex-start', width: 'auto' }}>Log it</Btn></div>}</Body>
       <Bar><Btn to="/concierge">Back to the Concierge</Btn></Bar></Screen>)
   return (
     <Screen>
@@ -541,8 +616,8 @@ export function ConciergeAfter() {
         <h1 className="t-h1">How did {plan ? plan.title : 'it'} go?</h1>
         <Note>Just for you. This is how Wren learns what lands with {c.recipient}.</Note>
         {!plan && <Field label="What was the day?" id="al"><input id="al" className="input" value={label} onChange={e => setLabel(e.target.value)} placeholder="Saturday, just because" /></Field>}
-        <Choices legend="Did it land?" value={landed} onChange={setLanded} options={[{ value: 'landed', title: 'It landed' }, { value: 'mixed', title: 'Mixed' }, { value: 'missed', title: 'It missed' }, { value: 'unsure', title: 'I’m not sure' }]} />
-        <Field label={<>What did you notice when they opened it? <span className="sec" style={{ fontWeight: 400 }}>(optional)</span></>} id="an">
+        <Choices label="Did it land?" value={landed} onChange={setLanded} options={[{ value: 'landed', title: 'It landed' }, { value: 'mixed', title: 'Mixed' }, { value: 'missed', title: 'It missed' }, { value: 'unsure', title: 'I’m not sure' }]} />
+        <Field label={<>What did you notice in the moment? <span className="sec" style={{ fontWeight: 400 }}>(optional)</span></>} id="an">
           <textarea id="an" className="textarea" style={{ minHeight: 72 }} autoComplete="off" value={note} onChange={e => setNote(e.target.value)} placeholder="Quiet smile, used it the next morning." /></Field>
         <CrisisCard risk={risk} />
         {landed === 'missed' && <Note>A miss is information, not a failure. If it stung for either of you, the giving cards are a gentle way to talk about it.</Note>}
@@ -550,7 +625,7 @@ export function ConciergeAfter() {
       </Body>
       <Bar><Btn disabled={!landed || (!plan && !label.trim())} busy={busy} onClick={async () => {
         const given = (plan?.items ?? []).filter((i: PlanItem) => i.category).map((i: PlanItem) => ({ category: i.category, label: i.title }))
-        if (await run('concierge_outcome', { p_plan: plan?.id ?? null, p_label: plan?.title ?? label, p_landed: landed, p_note: note, p_given: given })) { c.plans.retry(); setDone(true); setLanded('saved') }
+        if (await run('concierge_outcome', { p_plan: plan?.id ?? null, p_label: plan?.title ?? label, p_landed: landed, p_note: note, p_given: given })) { c.plans.retry(); setMissed(landed === 'missed'); setDone(true); setLanded('saved') }
       }}>Save</Btn></Bar>
     </Screen>
   )
@@ -561,6 +636,7 @@ export function ConciergeAsk() {
   const c = useConcierge(); const { be } = useApp(); const { run, busy, error } = useAction()
   const chats = useTable<any>('concierge_chats', { order: 'created_at' })
   const [msg, setMsg] = useState(''); const [occ, setOcc] = useState('birthday'); const [thinking, setThinking] = useState(false); const [risk, setRisk] = useState<'self' | 'harm' | null>(null)
+  const [pending, setPending] = useState<string | null>(null); const [spoken, setSpoken] = useState('')
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chats.rows?.length, thinking])
   if (c.loading) return <Screen><PrivateTop title="Ask Wren" back /><Body><Skeleton h={200} /></Body></Screen>
@@ -582,21 +658,26 @@ export function ConciergeAsk() {
   const ceiling = c.ceilings[occasion.ceilingKey]
   const send = async () => {
     const text = msg.trim(); if (!text) return
-    const sent = await run('concierge_chat_add', { p_role: 'me', p_body: text, p_ideas: [] }); if (!sent) return
-    setMsg(''); chats.retry(); setThinking(true)
-    const r = await answer({ pack: PACK, recipient: c.recipient, items: c.items, signals: c.signals, ceilings: c.ceilings, occasion: occ, today: new Date(), safety: riskIn }, text)
-    setRisk(r.risk ?? null)
-    const ideas = r.ideas.map(i => i.item ? { id: i.item.id, title: i.item.title, price: i.item.price_cents, why: i.why, sponsored: i.item.sponsored } : { act: i.act!.title, why: i.why })
-    await run('concierge_chat_add', { p_role: 'wren', p_body: r.text, p_ideas: ideas })
-    setThinking(false); chats.retry()
-    const ids = r.ideas.map(i => i.item?.id).filter(Boolean); if (ids.length) be.rpc('concierge_seen', { p_items: ids }).catch(() => {})
+    setMsg(''); setPending(text)
+    const sent = await run('concierge_chat_add', { p_role: 'me', p_body: text, p_ideas: [] })
+    if (!sent) { setPending(null); setMsg(m => m || text); return } // what they typed comes back
+    setThinking(true)
+    try {
+      const history = (chats.rows ?? []).map(m => ({ role: m.role, body: m.body }))
+      const r = await answer({ pack: PACK, recipient: c.recipient, items: c.items, signals: c.signals, ceilings: c.ceilings, occasion: occ, today: new Date(), safety: riskIn, answers: c.p?.answers }, text, undefined, history)
+      if (r.risk) setRisk(r.risk) // once shown, the help card stays for this visit
+      const ideas: any[] = r.ideas.map(i => i.item ? { id: i.item.id, title: i.item.title, price: i.item.price_cents, why: i.why, sponsored: i.item.sponsored } : { act: i.act!.title, why: i.why })
+      if (r.link) ideas.push({ link: r.link })
+      await run('concierge_chat_add', { p_role: 'wren', p_body: r.text, p_ideas: ideas })
+      setSpoken(`Wren said: ${r.text} ${r.ideas.map(i => i.item ? `${i.item.title}, ${dollars(i.item.price_cents)}${i.item.sponsored ? ', paid placement' : ''}` : i.act!.title).join('. ')}`)
+      const ids = r.ideas.map(i => i.item?.id).filter(Boolean); if (ids.length) be.rpc('concierge_seen', { p_items: ids }).catch(() => {})
+    } finally { setThinking(false); setPending(null); chats.retry() }
   }
-  const last = chats.rows?.at(-1)
   return (
     <Screen>
       <PrivateTop title="Ask Wren" back="/concierge" />
       <Body tight>
-        <div className="chips" role="radiogroup" aria-label="What it’s for">{PACK.occasions.filter(o => !o.redirect).slice(0, 5).map(o => <Tag key={o.value} on={occ === o.value} onClick={() => setOcc(o.value)}>{o.label}</Tag>)}</div>
+        <TagGroup label="What it’s for" options={PACK.occasions.filter(o => !o.redirect).slice(0, 5)} value={occ} onChange={setOcc} />
         <Row icon="coin" title={`Up to $${ceiling} · ${occasion.label.toLowerCase()}`} to="/concierge/settings" right={<span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '0.875rem' }}>Change</span>} />
         <p className="t-small">Wren sees your answers, your notebook, your days and what {c.recipient} shared. Never your accountant, journal or notes.</p>
         {chats.error && <ErrorBox onRetry={chats.retry}>Your chat didn’t load.</ErrorBox>}
@@ -604,11 +685,12 @@ export function ConciergeAsk() {
         {(chats.rows ?? []).map(m => <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: m.role === 'me' ? 'flex-end' : 'flex-start' }}>
           <div className="t-body" style={{ padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: m.role === 'me' ? 'var(--accent)' : 'var(--raised)', color: m.role === 'me' ? 'var(--on-accent)' : 'var(--text)' }}>
             <span className="sr-only">{m.role === 'me' ? 'You said: ' : 'Wren said: '}</span>{m.body}</div>
-          {(m.ideas ?? []).map((i: any, k: number) => i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)} · {i.why}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
+          {(m.ideas ?? []).map((i: any, k: number) => i.link ? <Link key={k} to={i.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{i.link.label}</Link> : i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)} · {i.why}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
             : <div key={k} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.act}</span><span className="t-small">{i.why}</span></span></div>)}
-          {m.role === 'wren' && /repair/.test(m.body) && m.id === last?.id && <Link to="/playbook/apologise" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>Apologize in three sentences</Link>}
         </div>)}
-        {thinking && <p className="t-small" aria-live="polite">Wren is thinking…</p>}
+        {pending && !(chats.rows ?? []).some(m => m.role === 'me' && m.body === pending) && <div className="t-body" style={{ alignSelf: 'flex-end', padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: 'var(--accent)', color: 'var(--on-accent)' }}><span className="sr-only">You said: </span>{pending}</div>}
+        {thinking && <p className="t-small">Wren is thinking…</p>}
+        <p className="sr-only" aria-live="polite">{thinking ? 'Wren is thinking' : spoken}</p>
         <CrisisCard risk={risk ?? riskIn(msg)} />
         {error && <ErrorBox>{error} What you typed is still here.</ErrorBox>}
         <div ref={end} />
@@ -616,7 +698,7 @@ export function ConciergeAsk() {
       <Bar><form style={{ display: 'flex', gap: 8 }} onSubmit={e => { e.preventDefault(); send() }}>
         <label htmlFor="ask" className="sr-only">Ask Wren</label>
         <input id="ask" className="input" style={{ flex: 1 }} autoComplete="off" value={msg} onChange={e => setMsg(e.target.value)} placeholder="Ask about a gift, a plan or a budget" />
-        <button type="submit" className="icon-btn" aria-label="Send" disabled={busy || !msg.trim()} style={{ background: 'var(--accent)', color: 'var(--on-accent)', width: 48, height: 48 }}><Icon name="send" size={20} /></button>
+        <button type="submit" className="icon-btn" aria-label="Send" disabled={thinking || !msg.trim()} style={{ background: 'var(--accent)', color: 'var(--on-accent)', width: 48, height: 48 }}><Icon name="send" size={20} /></button>
       </form></Bar>
     </Screen>
   )
@@ -625,8 +707,9 @@ export function ConciergeAsk() {
 /* ═════════════════════════ 20 · Settings ═════════════════════════ */
 export function ConciergeSettings() {
   const c = useConcierge(); const nav = useNavigate(); const { run, busy, error } = useAction()
-  const [conf, setConf] = useState<string | null>(null); const [ce, setCe] = useState<Ceilings | null>(null)
-  const ceil = ce ?? c.ceilings
+  const [conf, setConf] = useState<string | null>(null); const [ce, setCe] = useState<Record<string, string> | null>(null); const [showGiven, setShowGiven] = useState(false)
+  const ceil: Record<string, string> = ce ?? Object.fromEntries(Object.entries(c.ceilings).map(([k, v]) => [k, String(v)]))
+  const bad = Object.values(ceil).some(v => !/^\d{1,5}$/.test(v.trim()) || Number(v) > 10000)
   const repeat = repeatOf(c.signals, PACK)
   return (
     <Screen>
@@ -637,14 +720,22 @@ export function ConciergeSettings() {
           <Row title="Your answers about giving" meta={c.p?.intake_done ? 'Retake any time' : 'Not finished yet'} onClick={async () => { if (await run('concierge_retake')) nav('/concierge/start') }} />
           <Row title="Your notebook" meta={`${(c.notes.rows ?? []).length} notes · delete any`} to="/concierge/notebook" />
           <Row title={`What ${c.recipient} shared`} meta={c.partner.data?.shared ? `${c.recipient} shares their answers. They control this.` : `Nothing yet. ${c.recipient} controls this.`} />
-          <Row title="What you’ve given" meta={`${(c.given.rows ?? []).length} remembered${repeat ? ` · lately mostly ${repeat}` : ''}`} />
+          <SharedCard c={c} />
+          <Row title="What you’ve given" meta={`${(c.given.rows ?? []).length} remembered${repeat ? ` · ${repeat} keeps coming up` : ''}`} onClick={() => setShowGiven(!showGiven)} right={<span className="t-small">{showGiven ? 'Hide' : 'Show'}</span>} />
+          {showGiven && (c.given.rows ?? []).map(g => <Row key={g.id} title={g.label} meta={`${PACK.categoryWords[g.category]?.[0] ?? g.category}${g.given_on ? ` · ${ymd(g.given_on)}` : ''}`}
+            right={<button className="btn btn-link" style={{ minHeight: 44 }} aria-label={`Forget ${g.label}`} onClick={async () => { if (await run('concierge_forget_given', { p_id: g.id })) c.given.retry() }}>Forget</button>} />)}
         </div>
         <div className="card soft"><span className="t-small" style={{ color: 'var(--text)' }}>Wren never sees your accountant, journal, drafts or private notes.</span></div>
         <h2 className="t-label" style={{ marginTop: 6 }}>Spending ceilings</h2>
         {([['everyday', 'Everyday, just because'], ['birthday', 'Birthdays and holidays'], ['big', 'Anniversaries and big days']] as const).map(([k, l]) =>
           <Field key={k} label={l} id={`ce-${k}`}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span aria-hidden="true">$</span>
-            <input id={`ce-${k}`} className="input" inputMode="numeric" value={String(ceil[k] ?? '')} onChange={e => setCe({ ...ceil, [k]: Math.max(0, Math.min(10000, Number(e.target.value.replace(/\D/g, '')) || 0)) })} /></div></Field>)}
-        {ce && <Btn busy={busy} onClick={async () => { if (await run('concierge_save_intake', { p_answers: null, p_ceilings: ce })) { c.prof.retry(); setCe(null); toast('Ceilings saved. Wren keeps to them.') } }}>Save ceilings</Btn>}
+            <input id={`ce-${k}`} className="input" inputMode="numeric" aria-invalid={!/^\d{1,5}$/.test((ceil[k] ?? '').trim()) || Number(ceil[k]) > 10000} value={ceil[k] ?? ''} onChange={e => setCe({ ...ceil, [k]: e.target.value })} /></div></Field>)}
+        {bad && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use whole dollars from 0 to 10,000, like 40.</p>}
+        {ce && <Btn busy={busy} disabled={bad} onClick={async () => {
+          const next = Object.fromEntries(Object.entries(ceil).map(([k, v]) => [k, Number(v)]))
+          const r = await run('concierge_save_intake', { p_answers: null, p_ceilings: next })
+          if (r && JSON.stringify(r.ceilings) === JSON.stringify({ ...r.ceilings, ...next })) { c.prof.retry(); setCe(null); toast('Ceilings saved. Wren keeps to them.') }
+        }}>Save ceilings</Btn>}
         <Row title="Days and reminders" meta={`Reminders ${c.p?.remind_days ?? 14} days ahead`} to="/concierge/days" />
         <Switch checked={!!c.p?.ai_consent} onChange={async v => { if (await run('concierge_consent', { p_on: v })) c.prof.retry() }} label="Chat with Wren" meta={c.p?.ai_consent ? 'On. Ideas on the home screen work either way.' : 'Off. Ideas on the home screen still work.'} />
         <h2 className="t-label" style={{ marginTop: 6 }}>Your data</h2>

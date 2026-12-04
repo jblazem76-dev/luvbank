@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/app'
 import { plain, prettyPhone, toE164 } from '../lib/backend'
-import { Screen, Top, Body, Bar, Btn, Field, ErrorBox, Wordmark } from '../ui/kit'
+import { Screen, Top, Body, Bar, Btn, Field, ErrorBox, Wordmark, toast } from '../ui/kit'
 
 function Pattern() {
   // Kit-of-parts pattern from the brand, drawn in tokens so it works in both themes
@@ -196,6 +196,7 @@ export function SignUp() {
       </Body>
       <Bar>
         <Btn kind="link" to="/join">Someone invited me · Enter a code</Btn>
+        <button className="btn btn-link" onClick={() => { try { sessionStorage.setItem('lb-business', '1') } catch { /* fine */ } toast('Sign up below. You’ll go straight to listing your shop.') }}>I run a local business</button>
         <Btn kind="link" to="/signup/email">Use email instead</Btn>
         <Btn kind="link" to="/login">I already have an account · Log in</Btn>
       </Bar>

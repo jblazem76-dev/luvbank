@@ -12,8 +12,9 @@ import m5 from '../../db/migrations/0005_chapters.sql?raw'
 import m6 from '../../db/migrations/0006_paths.sql?raw'
 import m7 from '../../db/migrations/0007_privacy_controls.sql?raw'
 import m8 from '../../db/migrations/0008_concierge.sql?raw'
+import m9 from '../../db/migrations/0009_concierge_round11.sql?raw'
 
-const VERSION = 'v8'
+const VERSION = 'v9'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -43,7 +44,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }
@@ -77,7 +78,20 @@ async function call(db: PGlite, uid: string | null, fn: string, args: Record<str
   return rows[0]?.r ?? null
 }
 
+/** The preview keeps its database in this browser. Two tabs would each hold a copy and overwrite each other's saves, so only one tab may open it. */
+async function holdPreview(): Promise<boolean> {
+  const locks = (navigator as any).locks
+  if (!locks?.request) return true
+  // Wait a few seconds first: after a reload, the page being replaced can take a moment to let go.
+  return new Promise(res => {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 4000)
+    locks.request('luvbank-preview', { signal: ac.signal }, () => { clearTimeout(t); res(true); return new Promise(() => {}) }) // held until this tab closes
+      .catch(() => res(false))
+  })
+}
+
 export async function createDemo(): Promise<Backend> {
+  if (!(await holdPreview())) throw new Error('The preview is already open in another tab. Close that tab, then reload this one. Two tabs would overwrite each other’s changes.')
   let db = await boot()
   const listeners = new Set<() => void>()
   const fire = () => setTimeout(() => listeners.forEach(l => l()), 0)

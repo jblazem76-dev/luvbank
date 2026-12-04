@@ -1,5 +1,5 @@
 export * from './types'
-export { match, pickActs, topIdeas, isHardDay, repeatOf, mmdd } from './match'
+export { match, pickActs, topIdeas, isHardDay, repeatOf, mmdd, splitDislike, productWords } from './match'
 export { answer } from './helper'
 
 /** One weekly task, picked by week so it changes on Monday and stays put all week. */

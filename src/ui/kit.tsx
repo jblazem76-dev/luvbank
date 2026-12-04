@@ -1,4 +1,4 @@
-import { type ReactNode, type CSSProperties, useEffect, useState } from 'react'
+import { type ReactNode, type CSSProperties, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 /* ───────── icons: one line set, 1.75 stroke ───────── */
@@ -63,7 +63,7 @@ export function Top({ title, back, close, right, onBack }: { title?: ReactNode; 
           <Icon name={close ? 'close' : 'back'} size={24} />
         </button>
       )}
-      {title ? <h1 className="t-h3" style={{ fontSize: '1.25rem', fontWeight: 700, flex: 1, margin: 0, minWidth: 0 }}>{title}</h1> : <span style={{ flex: 1 }} />}
+      {title ? <h1 className="t-h3" style={{ fontSize: '1.25rem', fontWeight: 700, flex: '1 1 0', margin: 0, minWidth: 'min(7.5em, 100%)' }}>{title}</h1> : <span style={{ flex: 1 }} />}
       {right}
     </div>
   )
@@ -118,9 +118,9 @@ export function Choice({ checked, onClick, title, meta, multi, tabIndex }: { che
   )
 }
 
-export function Choices<T extends string>({ options, value, onChange, legend }: { options: { value: T; title: ReactNode; meta?: ReactNode }[]; value: T | null; onChange: (v: T) => void; legend?: string }) {
+export function Choices<T extends string>({ options, value, onChange, legend, label }: { options: { value: T; title: ReactNode; meta?: ReactNode }[]; value: T | null; onChange: (v: T) => void; legend?: string; label?: string }) {
   return (
-    <div role="radiogroup" aria-label={legend} className="list" onKeyDown={e => {
+    <div role="radiogroup" aria-label={label ?? legend} className="list" onKeyDown={e => {
       const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
       if (!d) return; e.preventDefault()
       const i = options.findIndex(o => o.value === value), n = options[(Math.max(i, 0) + d + options.length) % options.length]
@@ -181,16 +181,30 @@ export function Empty({ title, children, action }: { title: ReactNode; children?
 }
 
 export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label: string }) {
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+    // Focus moves into the sheet, stays there, and goes back to what opened it.
+    const opener = document.activeElement as HTMLElement | null
+    const focusables = () => [...(box.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])') ?? [])]
+    requestAnimationFrame(() => (focusables()[0] ?? box.current)?.focus())
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
+      if (e.key !== 'Tab') return
+      const f = focusables(); if (!f.length) return
+      const first = f[0], last = f[f.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      else if (!box.current?.contains(document.activeElement)) { e.preventDefault(); first.focus() }
+    }
+    window.addEventListener('keydown', k)
+    return () => { window.removeEventListener('keydown', k); if (opener && document.contains(opener)) opener.focus() }
   }, [open, onClose])
   if (!open) return null
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label}><div className="grab" />{children}</div>
+      <div ref={box} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={label}><div className="grab" />{children}</div>
     </>
   )
 }

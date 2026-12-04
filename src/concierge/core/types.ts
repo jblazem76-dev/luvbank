@@ -19,10 +19,12 @@ export type Act = { id: string; title: string; why: string; fits: string[] }
 export type Note = { body: string; tag: string; created_at?: string }
 export type Given = { category: string; label: string; given_on?: string }
 export type Feedback = { item_id: string; reason: 'style' | 'price' | 'given' | 'have' | 'other' }
-export type Shared = { shared: boolean; answers?: Answers; hard_days?: string[] } | null
+export type Shared = { shared: boolean; answers?: Answers; hard_today?: boolean } | null
 
 export type Signals = {
   notes: Note[]; given: Given[]; feedback: Feedback[]; partner: Shared
+  /** What the giver said they usually give (a category), from their own answers. */
+  usual?: string
   /** The recipient's top way of receiving, if the app has one (LuvBank: love language). */
   language?: string
 }
@@ -59,6 +61,10 @@ export interface Pack {
   hardDay: { title: string; meta: string }[]
   /** Words that should never be matched as signals ("this", "that", ...). */
   stopwords: string[]
+  /** Tags too general to rule an item out because of a dislike ("together", "home"). */
+  genericTags: string[]
+  /** Map an answer to "what do you usually give" onto a catalog category. */
+  usualCategory: Record<string, string>
   /** Category names as a person would say them, for repeat flags and "anything but X". */
   categoryWords: Record<string, string[]>
   helper: HelperCopy
@@ -75,13 +81,21 @@ export type HelperCopy = {
   none: (ceiling: number) => string
   hello: (recipient: string) => string
   hardDay: (recipient: string) => string
+  acts: (recipient: string) => string
+  tightRange: (occasion: string, ceiling: number) => string
+  habit: (repeat: string | undefined, recipient: string) => string
+  feelings: string
+  noMatch: (word: string, ceiling: number) => string
+  matched: (word: string, ceiling: number) => string
 }
 
 export type HelperCtx = {
   pack: Pack; recipient: string; items: Item[]; signals: Signals; ceilings: Ceilings; occasion: string
   today: Date; safety: SafetyCheck
+  /** The giver's own answers, if any. */
+  answers?: Answers
 }
-export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none'; risk?: Risk; ceiling?: number }
+export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 
 /** An AI provider plugs in here later. Until then the rule-based helper answers. Either way, the policy checks in helper.ts run first. */
 export interface HelperProvider { reply(ctx: HelperCtx, message: string, history: { role: 'me' | 'wren'; body: string }[]): Promise<HelperReply> }

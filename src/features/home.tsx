@@ -23,7 +23,7 @@ function CountUp({ to }: { to: number }) {
 }
 
 export function HomeScreen() {
-  const { me } = useApp()
+  const { me, be } = useApp()
   const nav = useNavigate()
   const h = useData<Home>('get_home')
   const [shown, setShown] = useState(false)
@@ -31,7 +31,12 @@ export function HomeScreen() {
   const partner = me?.partner?.name ?? 'your partner'
   const display = me?.profile?.score_display ?? 'tap'
 
-  useEffect(() => { if (me && !me.profile?.onboarded) nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/start') }, [me]) // eslint-disable-line
+  // A local business owner doesn't need the couples setup: they go straight to their shop.
+  useEffect(() => { if (me && !me.profile?.onboarded) {
+    let biz = false; try { biz = sessionStorage.getItem('lb-business') === '1' } catch { /* fine */ }
+    if (biz) { nav('/partners'); return }
+    be.rpc('concierge_seller_dashboard').then(d => nav(d ? '/partners' : localStorage.getItem('lb-join-code') ? '/join/welcome' : '/start'), () => nav('/start'))
+  } }, [me]) // eslint-disable-line
   useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo', { replace: true }); if (sp === 'dating' || sp === 'single' || sp === 'again') nav('/dating', { replace: true }) }, [me]) // eslint-disable-line
 
   const personalHome = !!me && me.couple?.status !== 'active' && !!me.profile?.onboarded && ['solo', 'dating', 'single', 'again'].includes(me.profile?.start_path ?? '')
