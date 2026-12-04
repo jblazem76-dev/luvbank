@@ -162,3 +162,15 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Honest about its limits:** a word check is a safety net, not a guarantee. For the store version, every private screen should carry a quiet "Help lines" link that doesn't depend on wording.
 - **Lock:** a reset that left the lock off now shows a warning on the dating home until a new code is set. Easy codes include arithmetic runs (135791, 246802), repeated groups (777999) and more keypad shapes. The app locks after five minutes untouched in the foreground, and blurs while in the background. Notices sit in a centered card that covers no button.
 - "More help lines" from a self-harm card opens Safety with 988 first. "On my own" is now "In a relationship, using it alone". The style setting no longer claims to change notes; whether to build per-style writing is Joey's call.
+
+## The accountant, the Concierge and plans (decided 4 December 2026)
+
+Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
+
+- **The accountant becomes an AI that gives guidance, not advice.** It goes over the person's own record, asks counsellor-style questions, lays out options without ranking them, drafts words to use, and holds the person accountable for what they said they'd do and what they've let slide. It never gives a verdict, never diagnoses, and never reports on the user. Signs of danger switch it to the safety path, with no breakup script.
+- **The privacy promise is a selling point, so it must be literally true:** a provider whose business terms exclude training, a zero-retention agreement, context built server-side under the asker's own token, sessions encrypted and deletable, no ads on or from accountant sessions, and pooled learning only from people who opt in to research.
+- **Order:** guided flows first as the skeleton, AI on top. The flows define what the AI may do.
+- **Writing styles:** all three (Short and practical, Reflective, Encouraging) apply to every accountant line. Safety copy is the same in all three.
+- **The Concierge starts with the giver.** A private giver profile (how they feel about giving, timing, spending, why they give, repeats, how they handle letdown), a receiving profile shared by choice with optional hard days, weekly noticing tasks instead of "ask what they want", and talking-about-giving cards run as a private-answer game.
+- **The shopping helper** is an AI that lives only on the Concierge, under the same privacy promise. It keeps to the user's spending limit, gives typical ranges when asked what's a good amount, never asks about income, never suggests credit, never treats a gift as a repair, labels sponsored items, and never buys anything itself.
+- **Plans:** free with monthly limits, a paid plan covering both partners, and sponsor codes for churches and organisations. Safety, privacy controls, the core loop and the disguised icon are never paid. Limits and prices wait for real cost-per-session numbers.
