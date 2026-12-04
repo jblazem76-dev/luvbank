@@ -12,7 +12,7 @@ export const ACCOUNTANTS = {
 export type AccountantKey = keyof typeof ACCOUNTANTS
 
 export const SIGNATURE: Record<AccountantKey, string> = {
-  fox: '“I’ll point out the clever little things you two do. And the ones you skip.”',
+  fox: '“I’ll point out the clever little things you do. And the ones you skip.”',
   bear: '“I’ll keep watch over the good stuff, so it doesn’t get lost.”',
   otter: '“Let’s make noticing each other the fun part of the day.”',
   owl: '“I’ll keep an eye on the small things. They tend to be the big things.”',

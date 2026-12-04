@@ -153,7 +153,7 @@ export function Notifications() {
       <span className="well" style={['withdrawal', 'reply', 'didnt_land'].includes(n.kind) ? { background: 'var(--clay-bg)', color: 'var(--clay)' } : {}}>
         <Icon name={({ deposit: 'heart', confirmed: 'check', withdrawal: 'word', reply: 'word', repair: 'hands', game: 'together', vault: 'book', vault_entry: 'book', buddy: 'people', pause: 'pause', nudge: 'heart', life: 'star', paired: 'people', goal: 'target' } as any)[n.kind] ?? 'bell'} /></span>
       <span className="grow"><span className="t-h3">{n.title}</span>{n.body && <span className="t-small">{n.body}</span>}</span>
-      <span className="t-small" style={{ fontSize: 12, alignSelf: 'flex-start' }}>{when(n.created_at).replace(/^Today, /, '')}</span>
+      <span className="t-small" style={{ fontSize: 13, alignSelf: 'flex-start' }}>{when(n.created_at).replace(/^Today, /, '')}</span>
     </button>)
   return (
     <Screen>
@@ -184,9 +184,13 @@ export function NotifSettings() {
       <Top back title="Notifications" />
       <Body tight>
         <Choices legend="On your lock screen" value={me?.profile?.notif_preview ?? 'names'} onChange={v => set({ notif_preview: v })} options={[
-          { value: 'names', title: 'Names, no words', meta: `“${partner} logged something for you.” Recommended.` },
-          { value: 'discreet', title: 'Discreet', meta: 'Only “Something new.” No names, no words. Good for shared phones. Your phone still shows the LuvBank name next to it.' },
-          { value: 'full', title: 'Show full previews', meta: `${partner}’s words appear on your lock screen.` },
+          paired
+            ? { value: 'names', title: 'Names, no words', meta: `“${partner} logged something for you.” Recommended.` }
+            : { value: 'names', title: 'Titles, no words', meta: '“Time for your Sunday reset.” Nothing you wrote.' },
+          { value: 'discreet', title: 'Discreet', meta: `Only “Something new.” ${paired ? 'No names, no words. ' : ''}Good for shared phones. Your phone still shows the LuvBank name next to it.${paired ? '' : ' Recommended.'}` },
+          paired
+            ? { value: 'full', title: 'Show full previews', meta: `${partner}’s words appear on your lock screen.` }
+            : { value: 'full', title: 'Show full previews', meta: 'Your accountant’s notes appear on your lock screen.' },
         ]} />
         <p className="t-label" style={{ marginTop: 10 }}>What to send</p>
         {paired ? <>
@@ -424,8 +428,9 @@ export function PrivacyPolicy() {
       <Top back title="Privacy, in full" />
       <Body>
         <p className="t-small">Draft for review by counsel before launch.</p>
-        {[['What we store', 'Your account, what you and your partner log and confirm, your settings. Entries are encrypted.'],
-          ['Who can read it', 'Only you and the partner you pair with. Drafts, accountant notes, hopes and unfinished game answers are readable only by you. This is enforced by the database itself, not just the app.'],
+        {[['What we store', 'Your account and settings. If you’re paired: what you and your partner log and confirm. If you’re single or dating: your list, date notes, journal and Sunday resets. Entries are encrypted.'],
+          ['Who can read it', 'Your list, date notes, journal, drafts, accountant notes, hopes and unfinished game answers are readable only by you, before and after you pair. Once you pair, confirmed entries are shared with the partner you pair with. This is enforced by the database itself, not just the app.'],
+          ['Safety check-ins', 'We store the friend’s name, the place and the time only while a check-in is on. Ending it deletes them. We never contact your friend.'],
           ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labelled and never use what you write. Partner packs never see your answers.'],
           ['Your controls', 'Export everything from Settings. Unpair any time; both histories stay intact. Ask us to delete your account and everything in it.'],
           ['Buddies', 'A buddy sees your stage only, and only if you both said yes.']]

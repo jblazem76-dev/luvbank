@@ -21,7 +21,7 @@ export const VAULT: Record<string, Addon> = {
   gratitude: { key: 'gratitude', name: 'Gratitude Journal', icon: 'leaf', scope: 'personal', cat: 'Words', short: 'A private note on what you noticed', quick: 'Write a gratitude note',
     desc: 'Private to you unless you choose to send it. Notes here never count toward your score.' },
   money: { key: 'money', name: 'Money Talks', icon: 'coin', scope: 'joint', cat: 'Together', short: 'A shared goal and a gentle money game',
-    desc: 'One goal for both of you, and one money question a week. LUVBANK never connects to your bank.',
+    desc: 'One goal for both of you, and one money question a week. LuvBank never connects to your bank.',
     sees: [['The shared goal', 'Yes'], ['Who added what', 'Never tracked'], ['Your answers', 'After you both answer']] },
   date: { key: 'date', name: 'Date Night', icon: 'cal', scope: 'joint', cat: 'Together', short: 'Ideas, planning and a little surprise', quick: 'Plan a date night',
     desc: 'Pick an idea, choose a time, and add it to both calendars. Only the time and the title are shared.',

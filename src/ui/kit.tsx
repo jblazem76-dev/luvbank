@@ -26,7 +26,7 @@ export const P = {
   cal: 'M4 6 H20 V20 H4 Z M4 10 H20 M8 3.5 V7 M16 3.5 V7', church: 'M12 3 V7 M10 5 H14 M6 21 V12 L12 8 L18 12 V21 Z M10 21 V16 H14 V21',
   plane: 'M3 13 L21 5 L15 21 L11 14 Z M11 14 L21 5', baby: 'M12 4 A3 3 0 1 1 11.99 4 M7 21 V15 A5 5 0 0 1 17 15 V21',
   pause: 'M9 6 V18 M15 6 V18', chart: 'M4 20 V4 M4 20 H20 M7 15 L11 11 L14 13 L19 7', target: 'M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 M12 8 A4 4 0 1 1 11.99 8 M12 11.5 A.5 .5 0 1 1 11.99 11.5',
-  gear: 'M12 9 A3 3 0 1 1 11.99 9 M12 2.5 V5 M12 19 V21.5 M2.5 12 H5 M19 12 H21.5 M5.3 5.3 L7 7 M17 17 L18.7 18.7 M5.3 18.7 L7 17 M17 7 L18.7 5.3',
+  gear: 'M4 7 H13 M17 7 H20 M15 5 V9 M4 17 H7 M11 17 H20 M9 15 V19',
   check: 'M5 12.5 L10 17 L19 7', send: 'M4 12 L20 4 L14 20 L11 13 Z', edit: 'M4 20 H8 L19 9 L15 5 L4 16 Z',
   exit: 'M10 4 H5 V20 H10 M14 8 L19 12 L14 16 M19 12 H9', phone: 'M6 3.5 H10 L11.5 8 L9 9.5 C10 12 12 14 14.5 15 L16 12.5 L20.5 14 V18 C20.5 19 19.5 20 18.5 20 C10.5 19.5 4.5 13.5 4 5.5 C4 4.5 5 3.5 6 3.5 Z',
   spark: 'M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21 M6 6 L9 9 M15 15 L18 18 M6 18 L9 15 M15 9 L18 6',
@@ -127,7 +127,7 @@ export function Switch({ checked, onChange, label, meta, disabled }: { checked: 
   return (
     <label className="row" style={{ cursor: disabled ? 'default' : 'pointer' }}>
       <span className="grow"><span className="t-h3">{label}</span>{meta && <span className="t-small">{meta}</span>}</span>
-      <input type="checkbox" className="sw" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" className="sw" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
     </label>
   )
 }
@@ -204,8 +204,8 @@ export function Character({ who, size = 56, className = 'a-float d3', style }: {
 export function Wordmark({ h = 18 }: { h?: number }) {
   return (
     <>
-      <img src="/brand/wordmark-cream.svg" alt="LUVBANK" className="wm-dark" style={{ height: h, width: 'auto' }} />
-      <img src="/brand/wordmark-ink.svg" alt="LUVBANK" className="wm-light" style={{ height: h, width: 'auto' }} />
+      <img src="/brand/wordmark-cream.svg" alt="LuvBank" className="wm-dark" style={{ height: h, width: 'auto' }} />
+      <img src="/brand/wordmark-ink.svg" alt="LuvBank" className="wm-light" style={{ height: h, width: 'auto' }} />
     </>
   )
 }

@@ -242,7 +242,7 @@ function Advent() {
   if (!day || day > 24) return <Body><Empty title="Advent opens on December 1">One small prompt a day, from the 1st to the 24th.</Empty></Body>
   return (
     <Body>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 5 }}>{Array.from({ length: 24 }, (_, i) => <span key={i} className="t-num" style={{ aspectRatio: '1', borderRadius: 8, display: 'grid', placeItems: 'center', fontSize: 12, background: i + 1 === day ? 'var(--accent)' : i + 1 < day ? 'var(--raised)' : 'transparent', color: i + 1 === day ? 'var(--on-accent)' : 'var(--sec)', border: '1px solid var(--line)' }}>{i + 1}</span>)}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 5 }}>{Array.from({ length: 24 }, (_, i) => <span key={i} className="t-num" style={{ aspectRatio: '1', borderRadius: 8, display: 'grid', placeItems: 'center', fontSize: 13, background: i + 1 === day ? 'var(--accent)' : i + 1 < day ? 'var(--raised)' : 'transparent', color: i + 1 === day ? 'var(--on-accent)' : 'var(--sec)', border: '1px solid var(--line)' }}>{i + 1}</span>)}</div>
       <SealedAnswer game="advent" period={today()} prompt={ADVENT[day - 1]} label={`December ${day}`} />
     </Body>)
 }
@@ -255,7 +255,7 @@ function Money({ a }: BodyP) {
   const q = MONEY_QS[Math.floor(dayIndex() / 7) % MONEY_QS.length]
   return (
     <Body>
-      <p className="t-small">LUVBANK never connects to your bank, and never tracks who paid for what.</p>
+      <p className="t-small">LuvBank never connects to your bank, and never tracks who paid for what.</p>
       {goal ? <div className="card"><p className="t-label">Your shared goal</p><p className="t-h2">{goal.body.text}</p><p className="t-small">Set by {goal.author_id === me?.profile?.id ? 'you' : partner} · {when(goal.created_at)}</p></div> : <>
         <Field label="One goal for both of you" id="mg"><input id="mg" className="input" value={g} onChange={e => setG(e.target.value)} placeholder="A weekend away in the spring" /></Field>
         <Btn kind="secondary" busy={busy} disabled={!g.trim()} onClick={async () => { if (await run('vault_add', { p_account: a.id, p_kind: 'goal', p_body: { text: g.trim() } })) retry() }}>Set the goal</Btn></>}

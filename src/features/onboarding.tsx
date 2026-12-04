@@ -192,7 +192,7 @@ export function Hopes() {
   const [picked, setPicked] = useState<string[]>(me?.private?.hopes ?? [])
   const sp = me?.profile?.start_path
   const options = f.joined ? HOPES : sp === 'again' ? HOPES_AGAIN : isPersonal(sp) ? HOPES_PERSONAL : HOPES
-  const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? [p[1], h] : [...p, h])
+  const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? p : [...p, h])
   return (
     <Screen>
       <Top back={f.url('give')} />
@@ -203,6 +203,7 @@ export function Hopes() {
         <div className="list" role="group" aria-label="Choose up to two">
           {options.map(h => <Choice key={h} multi checked={picked.includes(h)} onClick={() => toggle(h)} title={h} />)}
         </div>
+        {picked.length >= 2 && <p className="t-small" role="status">That’s two. Untick one to pick another.</p>}
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} onClick={async () => { if (await run('save_onboarding', { p: { hopes: picked } }) !== null) nav(f.url('privacy')) }}>Continue</Btn></Bar>
@@ -243,7 +244,7 @@ export function Privacy() {
         ))}
         <Switch checked disabled onChange={() => {}} label="Store my entries · needed" meta={personal ? 'So the app works. Encrypted, and only for you.' : 'So the app works. Encrypted, and only for the two of you.'} />
         {!personal && <Switch checked={read} onChange={setRead} label={`Show ${partner} when I’ve read something`} meta={`${cap(partner)} sees “read” or “needs a little time”, nothing more. On by default.`} />}
-        <Switch checked={improve} onChange={setImprove} label="Help improve LUVBANK" meta="Anonymous usage counts, never what you write." />
+        <Switch checked={improve} onChange={setImprove} label="Help improve LuvBank" meta="Anonymous usage counts, never what you write." />
         <Switch checked={research} onChange={setResearch} label="Research invitations" meta="Now and then, ask if we can learn from you." />
         <a href="/privacy" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>Read the full privacy policy</a>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -292,7 +293,7 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
                 background: 'var(--surface)', border: pick === k ? '2px solid var(--accent)' : '1px solid var(--line)', color: 'var(--text)' }}>
               <Character who={k} size={84} className={pick === k ? 'a-beat' : ''} />
               <span className="t-h3">{ACCOUNTANTS[k].name}</span>
-              <span style={{ fontSize: 12, lineHeight: 1.35, color: 'var(--sec)' }}>{ACCOUNTANTS[k].style}</span>
+              <span style={{ fontSize: 13, lineHeight: 1.35, color: 'var(--sec)' }}>{ACCOUNTANTS[k].style}</span>
             </button>
           ))}
         </div>
@@ -319,7 +320,7 @@ const NEVER: [string, string][] = [['Drafts and unsent replies', 'Never'], ['You
 export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
   return (
     <div className="card a-in d3" style={{ gap: 0 }}>
-      <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${cap(who)} will see` : `Once you’re paired, ${who} will see`}</p>
+      <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${cap(who)} will see` : `Once you’re paired, ${who.replace(/^Your /, 'your ')} will see`}</p>
       {SEES.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)', textAlign: 'right' }}>{joined && v.startsWith('Yes, unless') ? 'Yes. Turn it off under Us' : v}</b></div>)}
       <p className="t-label" style={{ margin: '14px 0 6px' }}>{joined ? `${cap(who)} will never see` : 'Never shared'}</p>
       {NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}
@@ -564,5 +565,5 @@ export function InviteConfirm() {
 
 export function StyleOnb() {
   const f = useFlow(); const nav = useNavigate()
-  return <StyleStep back={f.joined ? '/paired-b' : f.url('path')} onDone={() => nav(f.url(f.next('style')))} />
+  return <StyleStep back={f.joined ? '/paired-b' : f.url('path')} step={[f.stepOf('style'), f.total]} onDone={() => nav(f.url(f.next('style')))} />
 }

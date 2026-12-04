@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, EFFORT_LABEL, LANGS, quoteIt, when, type Lang } from '../content/copy'
+import { relock } from './lock'
 import { Screen, Top, Body, Bar, Btn, Choices, Field, ErrorBox, Icon, Skeleton, Empty, Row, Switch, Character, toast } from '../ui/kit'
 
 /* ───────── safety ───────── */
@@ -18,11 +19,15 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
     </div>
   )
 }
+/** Locks the app (when a code is set) and shows a plain notes screen. Without a code, Back keeps showing
+ *  the notes screen until the app is closed and opened again. */
+export function quickExit() { try { sessionStorage.setItem('lb-exited', '1') } catch { /* fine */ } relock() }
 export function QuickExitButton() {
-  return <Link to="/leave" className="btn btn-secondary" style={{ width: 'auto', minHeight: 40, padding: '0 14px', fontSize: 13 }} replace><Icon name="exit" size={16} />Quick exit</Link>
+  return <Link to="/leave" onClick={quickExit} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: 14 }} replace><Icon name="exit" size={16} />Quick exit</Link>
 }
 
 export function SafetyHub() {
+  const { me } = useApp(); const paired = me?.couple?.status === 'active'
   return (
     <Screen>
       <Top back title="Safety and support" right={<QuickExitButton />} />
@@ -30,10 +35,14 @@ export function SafetyHub() {
         <h1 className="t-h1 a-in">You deserve to feel safe</h1>
         <div className="card clayed"><p className="t-h3">If you’re in danger right now, call 911.</p><a className="btn btn-clay" href="tel:911">Call 911</a></div>
         <LineCard k="dv" /><LineCard k={988} />
-        <Row icon="people" title="Find a couples counselor" meta="When things feel stuck, but safe" onClick={() => window.open('https://www.psychologytoday.com/us/therapists/couples-counseling', '_blank', 'noopener')} />
-        <div className="card soft"><p className="t-h3">Is this app right for you right now?</p>
-          <p className="t-body" style={{ fontSize: 14 }}>LUVBANK is for two people who both feel safe. If your partner checks your phone, controls your money or time, or you’re afraid of how they’ll react, a tracking app can make things worse. The hotline can help you think it through.</p></div>
-        <p className="t-small">The Quick exit button sits at the top of this screen and every withdrawal screen. One tap shows a plain screen and clears what you were looking at.</p>
+        {paired
+          ? <Row icon="people" title="Find a couples counselor" meta="When things feel stuck, but safe" onClick={() => window.open('https://www.psychologytoday.com/us/therapists/couples-counseling', '_blank', 'noopener')} />
+          : <Row icon="people" title="Find a therapist" meta="For you, on your own terms" onClick={() => window.open('https://www.psychologytoday.com/us/therapists', '_blank', 'noopener')} />}
+        <div className="card soft"><p className="t-h3">{paired ? 'Is this app right for you right now?' : 'If someone checks your phone'}</p>
+          <p className="t-body" style={{ fontSize: 14 }}>{paired
+            ? 'LuvBank is for two people who both feel safe. If your partner checks your phone, controls your money or time, or you’re afraid of how they’ll react, a tracking app can make things worse. The hotline can help you think it through.'
+            : 'If someone you live with or date checks your phone, turn on app lock in Settings and set notifications to Discreet. If you’re afraid of how someone will react, the hotline can help you think it through.'}</p></div>
+        <p className="t-small">Quick exit sits at the top of this screen and every private screen. One tap shows a plain notes screen. With app lock on, going back asks for your code. Without it, close the app and open it again to come back.</p>
       </Body>
     </Screen>
   )
@@ -209,7 +218,7 @@ export function LifeHard() {
       <Top back title={title} />
       <Body>
         <h1 className="t-h1">We’re sorry</h1>
-        <p className="t-body">For the next 7 days, LUVBANK goes gentler for you:</p>
+        <p className="t-body">For the next 7 days, LuvBank goes gentler for you:</p>
         {['Anything named about you weighs half as much.', `Support ${partner} gives you counts for more.`, 'Your accountant drops all score talk.', 'Nibble pauses, and gift ideas are hidden.'].map(l =>
           <p key={l} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><Icon name="heart" size={18} color="var(--accent)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
         <Switch checked={tell} onChange={setTell} label={`Tell ${partner} what happened`} meta={tell ? `${partner} sees your words.` : `Off: ${partner} sees only that a gentler week is on`} />

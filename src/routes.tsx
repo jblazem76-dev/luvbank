@@ -9,7 +9,7 @@ import { QuietExit, SafetyHub, PrivateResources, PauseRequest, PauseView, GoingS
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
-import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick } from './features/chapters'
+import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick, ForCouples } from './features/chapters'
 import { LockSettings } from './features/lock'
 import { Gifts } from './features/gifts'
 import { AccountantPick } from './features/onboarding'
@@ -37,13 +37,13 @@ export const routes: [string, ReactNode][] = [
   ['/life', <LifeList />], ['/life/new', <LifeEvent />], ['/life/hard', <LifeHard />], ['/life/celebrate', <LifeCelebrate />],
   ['/cards', <NudgeCards />], ['/cards/:kind', <NudgeCompose />], ['/nudge/:id', <NudgeReceived />],
   ['/still-waiting', <StillWaiting />], ['/check-in', <CheckIn />], ['/unresolved', <Unresolved />], ['/digest', <Digest />],
-  ['/games', <Games />], ['/games/state_of_us/history', <StateHistory />], ['/games/weather/month', <WeatherMonth />],
-  ['/games/card/:game', <BuildCard />], ['/games/kit/send', <KitSend />], ['/games/:key', <GameRoute />],
-  ['/vault', <Vault />], ['/vault/:key', <VaultAddon />], ['/vault/:key/settings', <VaultSettings />],
+  ['/games', <ForCouples><Games /></ForCouples>], ['/games/state_of_us/history', <ForCouples><StateHistory /></ForCouples>], ['/games/weather/month', <ForCouples><WeatherMonth /></ForCouples>],
+  ['/games/card/:game', <ForCouples><BuildCard /></ForCouples>], ['/games/kit/send', <ForCouples><KitSend /></ForCouples>], ['/games/:key', <ForCouples><GameRoute /></ForCouples>],
+  ['/vault', <ForCouples><Vault /></ForCouples>], ['/vault/:key', <ForCouples><VaultAddon /></ForCouples>], ['/vault/:key/settings', <ForCouples><VaultSettings /></ForCouples>],
   ['/solo', <Solo />],
   ['/chapters', <ChapterMap />], ['/chapters/engaged', <EngagedUnlock />], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />],
   ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <DateLog />], ['/dating/peace', <PeaceMonitor />], ['/dating/safety', <SafetyCheck />],
   ['/dating/where', <WhereGoing />], ['/dating/official', <MakeItOfficial />], ['/dating/:id', <DateDebrief />],
   ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <NextChapter />], ['/proposal', <ProposalPlanner />],
-  ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <Gifts />],
+  ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <ForCouples><Gifts /></ForCouples>],
 ]

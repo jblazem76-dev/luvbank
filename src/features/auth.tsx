@@ -169,7 +169,7 @@ function PhoneEntry({ returning }: { returning?: boolean }) {
   }
   return (
     <form className="list" onSubmit={e => { e.preventDefault(); send() }}>
-      <Field label="Your mobile number" id="ph" hint={returning ? undefined : 'Your partner never sees your number.'}>
+      <Field label="Your mobile number" id="ph" hint={returning ? undefined : 'Only you see your number.'}>
         <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={raw} onChange={e => setRaw(e.target.value)} placeholder="(555) 123-4567" required style={{ fontSize: 20, letterSpacing: '.02em' }} />
       </Field>
       {err && <ErrorBox title="The code wasn’t sent">{err}</ErrorBox>}

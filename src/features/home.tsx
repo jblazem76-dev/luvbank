@@ -93,7 +93,7 @@ export function HomeScreen() {
             </Link>)}
           {d.waiting.map((w: any, i: number) => (
             <section key={w.id} className="a-in" style={{ animationDelay: `${420 + i * 60}ms`, margin: '12px 20px 0', padding: '14px 16px', borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip>Waiting on {partner}</Chip><span className="t-small" style={{ fontSize: 12 }}>Not counted yet</span></span>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip>Waiting on {partner}</Chip><span className="t-small" style={{ fontSize: 13 }}>Not counted yet</span></span>
               <span style={{ fontWeight: 500, fontSize: 15, lineHeight: 1.4 }}>{quoteIt(w.words || ACT_DONE[w.act as Lang](partner))}</span>
             </section>))}
           {stale > 0 && <Link to="/still-waiting" className="a-in d6" style={{ margin: '8px 20px 0', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--accent)', fontSize: 14, fontWeight: 600 }}>
@@ -154,7 +154,7 @@ function Decision({ item, partner, more }: { item: any; partner: string; more: n
   const { run, busy, error } = useAction()
   const box = (children: React.ReactNode, tone?: 'clay') => (
     <section className="a-rise d4" style={{ margin: '16px 20px 0', padding: 18, borderRadius: 18, background: tone ? 'var(--clay-bg)' : 'var(--surface)', border: `1px solid ${tone ? 'var(--clay-line)' : 'var(--line)'}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip tone="brand">Waiting on you</Chip>{more > 0 && <span className="t-small" style={{ fontSize: 12 }}>{more} more after this</span>}</span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip tone="brand">Waiting on you</Chip>{more > 0 && <span className="t-small" style={{ fontSize: 13 }}>{more} more after this</span>}</span>
       {children}
     </section>
   )
@@ -205,7 +205,7 @@ function BuddyRow({ b, me, partner }: { b: any; me?: string; partner: string }) 
     : iSaid ? [`${b.name} · waiting on ${partner}`, '/buddy/pending'] : [`${partner} asked about a buddy · ${b.name}`, '/buddy/ask']
   return (
     <Link to={to} className="a-in d9" style={{ margin: '10px 20px 0', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text)' }}>
-      <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--brand-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 12, color: 'var(--accent)' }}>{b.name[0]}</span>
+      <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--brand-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 13, color: 'var(--accent)' }}>{b.name[0]}</span>
       <span style={{ flex: 1, fontSize: 14 }}>{text}</span><Icon name="chev" size={18} color="var(--sec)" />
     </Link>
   )

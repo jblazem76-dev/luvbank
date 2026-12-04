@@ -4,7 +4,7 @@ import { useApp, useAction, useTable } from '../lib/app'
 import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton } from './care'
 import { when } from '../content/copy'
-import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, toast, type IconName } from '../ui/kit'
+import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
 
@@ -23,16 +23,25 @@ function PrivateTop({ title, back, settings = false }: { title?: string; back?: 
 }
 
 /** One reading of "dating peace", shared by the home card and the peace screen. Newest first. */
-export const dlabel = (d: any) => { if (!d.on_date) return when(d.created_at); const x = dayOf(d); const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(x.toDateString()).getTime()) / 864e5)
+export const dlabel = (d: any) => { if (planned(d)) return `Planned · ${d.plan_when}`; if (!d.on_date && !d.debriefed_at) return when(d.created_at); const x = dayOf(d); const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(x.toDateString()).getTime()) / 864e5)
   return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? x.toLocaleDateString([], { weekday: 'long' }) : x.toLocaleDateString([], { day: 'numeric', month: 'short' }) }
-export const dayOf = (d: any) => d.on_date ? new Date(d.on_date + 'T12:00:00') : new Date(d.created_at)
+/** The day a date happened. on_date may arrive as 'YYYY-MM-DD', a full timestamp or a Date, depending on the driver.
+ *  A date planned for later and debriefed afterwards counts from the debrief. */
+export const dayOf = (d: any) => {
+  const o = d.on_date
+  if (o) { const s = o instanceof Date ? o.toISOString().slice(0, 10) : String(o).slice(0, 10); const x = new Date(s + 'T12:00:00'); if (!Number.isNaN(x.getTime())) return x }
+  if (d.debriefed_at && d.plan_when && d.plan_when !== 'tonight') return new Date(d.debriefed_at)
+  return new Date(d.created_at)
+}
+const planned = (d: any) => !d.feel && (d.plan_when === 'this week' || d.plan_when === 'later')
 export function peace(rows: any[] | null | undefined) {
   const done = (rows ?? []).filter(d => d.feel).sort((a, b) => dayOf(b).getTime() - dayOf(a).getTime())
   const recent = done.slice(0, 5); const n = recent.length
   const calm = recent.filter(d => d.feel === 'Calm').length
   const crossed = done.slice(0, 8).flatMap(d => Object.entries(d.list_check ?? {}).filter(([, v]) => v === 'crossed').map(([k]) => ({ who: d.who, item: k, id: d.id })))
-  const headline = n === 0 ? null : n === 1 ? `First debrief: ${recent[0].feel.toLowerCase()}` : calm >= Math.ceil(n / 2) ? 'Mostly calm lately' : 'A bit unsettled lately'
-  const line = n === 0 ? '' : n === 1 ? 'One date so far. Patterns show after two.' : `${calm} of your last ${n} dates left you feeling calm.`
+  const headline = n === 0 ? null : crossed.length ? `Something on your list was crossed` : n === 1 ? `First debrief: ${recent[0].feel.toLowerCase()}` : calm >= Math.ceil(n / 2) ? 'Mostly calm lately' : 'A bit unsettled lately'
+  const calmLine = n === 1 ? 'One date so far. Patterns show after two.' : `${calm} of your last ${n} dates left you feeling calm.`
+  const line = n === 0 ? '' : crossed.length ? `With ${crossed[0].who}: “${crossed[0].item}”. ${calmLine}` : calmLine
   return { done, recent, n, calm, crossed, headline, line, pattern: done.length >= 2 }
 }
 
@@ -65,6 +74,13 @@ function Owl({ label = 'privately', children }: { label?: string; children: Reac
     <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{label}</span><span style={{ fontSize: 14 }}>{children}</span></span></div>
 }
 
+/** Couple tools (games, the Vault, gift ideas) on a personal path: say so plainly instead of talking to a partner who isn't there. */
+export function ForCouples({ children }: { children: React.ReactNode }) {
+  const { me } = useApp()
+  if (me?.couple?.status === 'active' || !isPersonal(me?.profile?.start_path)) return <>{children}</>
+  return <Screen><PrivateTop back="/dating" /><Body><Empty title="This opens when you pair" action={<Btn to="/dating">Back to my space</Btn>}>Games, gift ideas and the Vault are made for two people. They open once you pair with someone. Everything in your space stays yours.</Empty></Body></Screen>
+}
+
 /* ───────── chapter map ───────── */
 export function ChapterMap() {
   const ch = useChapter(); const { me } = useApp()
@@ -72,7 +88,7 @@ export function ChapterMap() {
   const ask = me?.couple?.chapter_ask
   return (
     <Screen>
-      <Top title="Your chapters" back="/" />
+      {isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? <PrivateTop title="Your chapters" back="/dating" /> : <Top title="Your chapters" back="/" />}
       <Body>
         <p className="t-body sec">LuvBank grows with you. Each chapter opens new tools, the way a bank opens new accounts as your life changes. Nothing is ever taken away.</p>
         {ask && me?.couple?.chapter_ask_by !== me?.profile?.id && <Link to="/chapters/engaged" className="card a-pop" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
@@ -129,12 +145,13 @@ export function PathPick() {
 }
 
 /* ───────── talk style ───────── */
-export function StyleStep({ onDone, back }: { onDone: () => void; back?: string }) {
+export function StyleStep({ onDone, back, cta = 'Continue', step }: { onDone: () => void; back?: string; cta?: string; step?: [number, number] }) {
   const { me, reload } = useApp(); const { run, busy, error } = useAction()
   const [v, setV] = useState<Style>((me?.profile?.talk_style as Style) ?? 'practical')
   return (
     <Screen>
       <Top back={back} />
+      {step && <Steps step={step[0]} of={step[1]} />}
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How should LuvBank talk to you?</h1>
         <p className="t-body sec">Pick the one that sounds like you. It changes how prompts, notes and the Playbook read. Change it any time.</p>
@@ -142,11 +159,11 @@ export function StyleStep({ onDone, back }: { onDone: () => void; back?: string 
         <div className="card soft"><span className="t-h3">Prefer talking to typing?</span><span className="t-small">Where your phone supports it, you can tap “Say it instead” anywhere you write.</span></div>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} onClick={async () => { if (await run('set_style', { p_style: v }) !== null) { await reload(); onDone() } }}>Continue</Btn></Bar>
+      <Bar><Btn busy={busy} onClick={async () => { if (await run('set_style', { p_style: v }) !== null) { await reload(); onDone() } }}>{cta}</Btn></Bar>
     </Screen>
   )
 }
-export function StyleSettings() { const nav = useNavigate(); return <StyleStep back="/settings" onDone={() => { toast('Saved.'); nav('/settings') }} /> }
+export function StyleSettings() { const nav = useNavigate(); return <StyleStep back="/settings" cta="Save" onDone={() => { toast('Saved.'); nav('/settings') }} /> }
 
 /* ───────── dating home ───────── */
 const calmScore = (f?: string) => f === 'Calm' ? 5 : f === 'Unsure' ? 3 : f === 'Unsettled' ? 1 : 0
@@ -185,11 +202,12 @@ export function DatingHome() {
         {ch === 'dating' && <>
           <p className="t-label">Recent</p>
           {dates.rows === null && !dates.error ? <Skeleton h={60} /> : !recent.length ? <p className="t-small">Dates you log show here, with how each one felt.</p> :
-            recent.slice(0, 4).map(d => <Row key={d.id} icon="cal" title={`${d.who}`} meta={d.feel ? `${dlabel(d)} · felt ${d.feel.toLowerCase()}${d.again ? ` · see again: ${d.again.toLowerCase()}` : ''}` : `${dlabel(d)} · how did it go?`} to={`/dating/${d.id}`} right={<Chip tone={d.feel ? '' : 'brand'}>{d.feel ? 'Notes' : 'Debrief'}</Chip>} />)}
+            recent.slice(0, 4).map(d => <Row key={d.id} icon="cal" title={`${d.who}`} meta={d.feel ? `${dlabel(d)} · felt ${d.feel.toLowerCase()}${d.again ? ` · see again: ${d.again.toLowerCase()}` : ''}` : planned(d) ? `${dlabel(d)} · debrief after it happens` : `${dlabel(d)} · how did it go?`} to={`/dating/${d.id}`} right={<Chip tone={d.feel || planned(d) ? '' : 'brand'}>{d.feel ? 'Notes' : planned(d) ? 'Planned' : 'Debrief'}</Chip>} />)}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <Link to="/dating/safety" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><Icon name="shield" color="var(--accent)" /><span className="t-h3">Safety check-in</span><span className="t-small">Before a first date</span></Link>
             <Link to="/dating/where" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><Icon name="word" color="var(--accent)" /><span className="t-h3">Where is this going?</span><span className="t-small">A clarity check</span></Link>
           </div></>}
+        {ch === 'dating' && <Row icon="word" title="Journal" meta="Private. Never shared." to="/journal" />}
         <Row icon="sun" title="Sunday reset" meta="Two minutes, once a week" to="/reset" />
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="map" title="Your chapters" meta="Where you are, and what opens next" to="/chapters" />
@@ -234,7 +252,9 @@ export function LookingFor() {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 export function DateLog() {
   const nav = useNavigate(); const lf = useTable<any>('looking_for').rows?.[0]
-  const [who, setWho] = useState(''); const [w, setW] = useState('Tonight'); const [on, setOn] = useState(today()); const [safe, setSafe] = useState(true)
+  const [who, setWho] = useState(''); const [w, setW] = useState('Tonight'); const [on, setOn] = useState(today()); const [safe, setSafeRaw] = useState(true); const [touched, setTouched] = useState(false)
+  const setSafe = (v: boolean) => { setTouched(true); setSafeRaw(v) }
+  useEffect(() => { if (!touched) setSafeRaw(w === 'Tonight') }, [w]) // eslint-disable-line
   const past = w === 'Already happened'
   const { run, busy, error } = useAction()
   return (
@@ -246,8 +266,8 @@ export function DateLog() {
         {past && <Field label="Which day" id="on"><input id="on" type="date" className="input" value={on} max={today()} onChange={e => setOn(e.target.value)} /></Field>}
         {!past && lf && <div className="card soft a-in d3"><p className="t-label">A look at your list first</p>
           <p className="t-body" style={{ fontSize: 15 }}>{lf.non_negotiables[0] ? `${lf.non_negotiables[0]}.` : lf.my_values} Pace: {lf.pace}.</p>
-          <p className="t-small">Go in curious. You don’t have to decide anything tonight.</p></div>}
-        {!past && <Switch checked={safe} onChange={setSafe} label="Set a safety check-in" meta="Pick a friend and a time, and text them your plan." />}
+          <p className="t-small">{w === 'Tonight' ? 'Go in curious. You don’t have to decide anything tonight.' : 'Go in curious. You don’t have to decide anything on the night.'}</p></div>}
+        {!past && <Switch checked={safe} onChange={setSafe} label="Set a safety check-in" meta={w === 'Tonight' ? 'Pick a friend and a time, and text them your plan.' : 'You can also set it on the day, from Dating.'} />}
         {error && <ErrorBox title="It didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} disabled={!who.trim() || (past && !on)} onClick={async () => {
@@ -309,11 +329,11 @@ export function PeaceMonitor() {
             {done.map(d => <span key={d.id} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <span className="a-grow" style={{ width: '100%', height: 14 + calmScore(d.feel) * 16, borderRadius: 8, background: calmScore(d.feel) >= 5 ? 'var(--accent)' : 'var(--raised)', border: '1px solid var(--line)' }} />
               <span style={{ fontSize: 13, fontWeight: 700 }}>{ini(d.who)}</span>
-              <span className="t-small" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{dayOf(d).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span></span>)}
+              <span className="t-small" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{dayOf(d).toLocaleDateString([], { month: 'numeric', day: 'numeric' })}</span></span>)}
           </div><p className="t-small">{pc.line || 'Calm after a date, from your own notes'}</p></div>)}
         {pc.crossed.length > 0 && <div className="card a-in" style={{ borderColor: 'var(--accent)' }}><span className="t-label" style={{ color: 'var(--accent)' }}>From your list</span>
           {pc.crossed.slice(0, 3).map(c => <Link key={c.id + c.item} to={`/dating/${c.id}`} style={{ color: 'var(--text)', fontSize: 14, minHeight: 44, display: 'flex', alignItems: 'center' }}>With {c.who}, “{c.item}” was crossed.</Link>)}
-          <span className="t-small">You wrote that one down for a reason. It counts more than how the date felt.</span></div>}
+          <span className="t-small">{pc.crossed.length === 1 ? 'You wrote that one down for a reason. It counts more than how the date felt.' : 'You wrote these down for a reason. They count more than how a date felt.'}</span></div>}
         {done.length > 0 && <><p className="t-label">What we noticed</p>
           {!pc.pattern ? <div className="card"><p className="t-body" style={{ fontSize: 14 }}>One date isn’t a pattern. After your next debrief, this starts to show what’s repeating.</p></div> : <>
             {rushed.length > 0 && unsettled.some(u => rushed.includes(u)) && <div className="card"><p className="t-body" style={{ fontSize: 14 }}>The dates that felt rushed are the ones that left you unsettled.</p></div>}
@@ -350,7 +370,7 @@ export function SafetyCheck() {
         <h1 className="t-h1 a-in d2">Glad you’re OK</h1>
         <p className="t-body sec">The place and {ended}’s name are deleted. {ended} is still waiting to hear from you, so let them know.</p>
       </Body>
-      <Bar><a className="btn btn-primary" href={sms('Home safe. Thanks for being my check-in.')}><Icon name="send" size={18} />Text {ended} I’m OK</a><Btn kind="link" to="/dating">Done</Btn></Bar>
+      <Bar><a className="btn btn-primary" href={sms('I’m OK. Thanks for being my check-in.')}><Icon name="send" size={18} />Text {ended} I’m OK</a><Btn kind="link" to="/dating">Done</Btn></Bar>
     </Screen>)
   if (active) {
     const d = new Date(active.due_at); const late = d < new Date()
@@ -439,8 +459,11 @@ export function WhereGoing() {
 
 /* ───────── make it official ───────── */
 export function MakeItOfficial() {
-  const { me } = useApp(); const dates = useTable<any>('dates', { order: 'created_at', desc: true, limit: 1 })
-  const who = dates.rows?.[0]?.who ?? 'them'
+  const { me } = useApp(); const dates = useTable<any>('dates', { order: 'created_at', desc: true, limit: 30 })
+  // Only suggest someone you said you'd see again, and whose date didn't cross your list.
+  const ok = (d: any) => !!d.feel && d.again !== 'No' && !Object.values(d.list_check ?? {}).includes('crossed')
+  const best = [...(dates.rows ?? [])].filter(ok).sort((a, b) => (b.again === 'Yes' ? 1 : 0) - (a.again === 'Yes' ? 1 : 0) || dayOf(b).getTime() - dayOf(a).getTime())[0]
+  const who = best?.who ?? 'them'
   return (
     <Screen>
       <Top back="/dating" />
@@ -448,12 +471,12 @@ export function MakeItOfficial() {
         <div className="a-pop" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, padding: '10px 0' }}>
           <Avatar name={me?.profile?.name} size={84} /><span className="a-beat" style={{ color: 'var(--accent)' }}><Icon name="hands" size={30} /></span><Avatar name={who} size={84} tone="soft" /></div>
         <h1 className="t-h1 a-in d2">Ready to make it official?</h1>
-        <p className="t-body sec">Invite {who} and LuvBank becomes yours together: one shared record, games for two, and the Vault for couples.</p>
+        <p className="t-body sec">Invite {best ? who : 'the person you’re seeing'} and LuvBank becomes yours together: one shared record, games for two, and the Vault for couples.</p>
         <div className="card a-in d3" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What happens</p>
           {[['They join with a code you send', 'Their choice'], ['You confirm it’s really them', 'Your yes'], ['Your dating notes and journal', 'Stay yours'], ['Your list', 'Stays yours'], ['The shared record', 'Starts fresh']].map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
         <Owl>Nothing from before carries over. You start this chapter side by side.</Owl>
       </Body>
-      <Bar><Btn to="/invite">Send {who} an invite</Btn><Btn kind="link" to="/dating">Not yet</Btn></Bar>
+      <Bar><Btn to="/invite">{best ? `Send ${who} an invite` : 'Send an invite'}</Btn><Btn kind="link" to="/dating">Not yet</Btn></Bar>
     </Screen>
   )
 }
@@ -466,11 +489,12 @@ export function WeeklyReset() {
   useEffect(() => { if (r) { setWk(r.week ?? undefined); setEn(r.energy ?? undefined); setProud(r.proud); setInt(r.intention); setShare(r.share_heavy) } }, [r?.created_at]) // eslint-disable-line
   const { run, busy, error } = useAction()
   const partner = me?.couple?.status === 'active' ? me?.partner?.name : null
+  const home = isPersonal(me?.profile?.start_path) && !partner ? '/dating' : '/'
   return (
     <Screen>
-      <Top title="Sunday reset" back />
+      <Top title="Sunday reset" back={home} />
       <Body>
-        <p className="t-body sec">Two minutes. Skip a week and nothing happens.</p>
+        <p className="t-body sec">{r ? 'Done this week. Change anything you like.' : 'Two minutes. Skip a week and nothing happens.'}</p>
         <Seg label="Your week" options={['Heavy', 'Okay', 'Good', 'Great']} value={wk} onChange={setWk} />
         <Seg label="Energy and sleep" options={['Low', 'Fine', 'Strong']} value={en} onChange={setEn} />
         <Field label="One thing you’re proud of" id="p"><textarea id="p" className="textarea" style={{ minHeight: 70 }} value={proud} onChange={e => setProud(e.target.value)} /></Field>
@@ -478,7 +502,7 @@ export function WeeklyReset() {
         {partner && wk === 'Heavy' && <Switch checked={share} onChange={setShare} label={`Let ${partner} know my week was heavy`} meta={`${partner} sees only “heavy week”, never your words.`} />}
         {error && <ErrorBox title="It didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!wk} onClick={async () => { if (await run('save_reset', { p: { week: wk, energy: en, proud, intention: int, share_heavy: share } })) { toast(wk === 'Heavy' ? 'Saved. Go gently this week.' : 'Saved. See you next Sunday.'); nav(-1) } }}>Done for the week</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!wk} onClick={async () => { if (await run('save_reset', { p: { week: wk, energy: en, proud, intention: int, share_heavy: share } })) { toast(wk === 'Heavy' ? 'Saved. Go gently this week.' : 'Saved. See you next Sunday.'); nav(home) } }}>{r ? 'Save changes' : 'Done for the week'}</Btn></Bar>
     </Screen>
   )
 }
@@ -574,7 +598,7 @@ export function Playbook() {
   const { run, busy } = useAction()
   return (
     <Screen>
-      <Top title="Playbook" back={personal ? '/dating' : '/'} />
+      {personal ? <PrivateTop title="Playbook" back="/dating" /> : <Top title="Playbook" back="/" />}
       <Body>
         <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
           <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>This week’s mission</span><span className="t-h2">{m}</span>
@@ -591,10 +615,11 @@ export function Playbook() {
 export function PlaybookRead() {
   const { id } = useParams(); const r = PLAYBOOK.find(x => x.id === id)
   const from = (useLocation().state as any)?.from ?? '/playbook'
+  const { me } = useApp(); const priv = isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active'
   if (!r) return <Screen><Top back="/playbook" /><Body><ErrorBox title="That read isn’t here">Go back to the Playbook.</ErrorBox></Body></Screen>
   return (
     <Screen>
-      <Top back={from} />
+      {priv ? <PrivateTop back={from} /> : <Top back={from} />}
       <Body>
         <p className="t-label">Playbook</p><h1 className="t-h1">{r.title}</h1>
         {r.body.map((b, i) => <div key={i} className="a-in" style={{ display: 'flex', gap: 12, animationDelay: `${i * 80}ms` }}><span className="rk-num" style={{ width: 28, height: 28 }}>{i + 1}</span><p className="t-body" style={{ fontSize: 16 }}>{b}</p></div>)}

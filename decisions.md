@@ -84,3 +84,12 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Debrief checks the person's own non-negotiables** (`dates.list_check`). Patterns are named only after two debriefs. One function (`peace()`) feeds the home card and the peace screen.
 - **Dates can be logged after the fact** (`dates.on_date`).
 - **Playbook reads are tagged by chapter**; singles never see couple reads.
+
+## Round 3 fixes (synthetic test round 3)
+
+- **App lock is memory-only.** Unlocking no longer survives a reload or a new tab. Quick exit locks the app, so Back from the notes screen asks for the code. Without a code set, Back keeps showing the notes screen until the app is closed and reopened.
+- **Dates:** backdated dates read correctly whatever form the database returns the day in. "This week" and "Later" dates show as Planned and don't ask for a debrief yet. A date planned ahead and debriefed later is charted on the debrief day.
+- **Make it official** only suggests someone you debriefed, didn't say no to, and whose date didn't cross your list. Otherwise it names nobody.
+- **Single and dating users** no longer see partner wording in notification settings, the Safety screen, sign-up or the accountant sample. Games, gift ideas and the Vault say they open once you pair.
+- **Sizes:** labels, chips and nav text are 13px; Quick exit is 44px tall; chart dates are 13px.
+- Known and left: the preview database logs two "ErrnoError" lines on start. They come from the in-browser database and don't affect the live app.

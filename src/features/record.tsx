@@ -151,7 +151,7 @@ export function Trend() {
             <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={{ strokeDasharray: 1200, strokeDashoffset: 0, animation: 'lbIn .8s both' }} />
             {pts.map((p, k) => <circle key={k} cx={(k / Math.max(1, pts.length - 1)) * W} cy={H - ((p.score - min) / (max - min)) * H} r={k === pts.length - 1 ? 5 : 2.5} fill="var(--accent)" />)}
           </svg>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{pts.filter((_, k) => k % 3 === 0).map(p => <span key={p.week} className="t-small" style={{ fontSize: 12 }}>{new Date(p.week).toLocaleDateString([], { day: 'numeric', month: 'short' })}</span>)}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{pts.filter((_, k) => k % 3 === 0).map(p => <span key={p.week} className="t-small" style={{ fontSize: 13 }}>{new Date(p.week).toLocaleDateString([], { day: 'numeric', month: 'short' })}</span>)}</div>
           {dip && <div className="card soft"><p className="t-label">The dip in the week of {new Date(dip.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</p><p className="t-body" style={{ fontSize: 14 }}>The dip isn’t the story. How fast you two came back is.</p></div>}
           <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What’s been confirmed</p>
             {Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div key={k} className="kv"><span>{LANGS[k as Lang].title}</span><b>{v}</b></div>)}
