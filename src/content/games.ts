@@ -125,7 +125,7 @@ export const SAY_BACK_CARE = ['Stay here with me a few more minutes', 'Say somet
 
 export const Q36: string[][] = [
   ['If you could have dinner with anyone, who would it be?', 'What would make today feel like a great day?', 'What’s a song you never skip?', 'When did you last laugh until it hurt?',
-   'What’s your favourite way to spend a rainy afternoon?', 'If you could master one skill overnight, what would it be?', 'What’s a small luxury you love?', 'What did you want to be when you were ten?',
+   'What’s your favorite way to spend a rainy afternoon?', 'If you could master one skill overnight, what would it be?', 'What’s a small luxury you love?', 'What did you want to be when you were ten?',
    'What’s the best meal you’ve ever had?', 'Which season feels most like you?', 'What’s something you’re weirdly good at?', 'What’s a memory from this year you want to keep?'],
   ['What’s a small habit of mine you secretly like?', 'When do you feel most like yourself with me?', 'What’s something you’re proud of that you rarely mention?', 'What’s a kindness from a stranger you still remember?',
    'What does a perfect ordinary Tuesday look like for us?', 'What’s something you’ve changed your mind about?', 'Who taught you the most about love?', 'What’s a dream you haven’t told many people?',
@@ -151,5 +151,5 @@ export const LLC_TRIES: Record<string, string[]> = {
   words: ['Say one specific thing you appreciate', 'Leave a note where they’ll find it', 'Text them something you admire', 'Tell them you’re proud of them, and why', 'Thank them for something they did this week', 'Say “I love you” at an unexpected moment', 'Write down three things you love about them'],
   acts: ['Take one chore off their list', 'Make their coffee or tea', 'Fill the car or charge their phone', 'Handle dinner tonight', 'Fix the small thing they mentioned', 'Pack their bag or lunch', 'Run an errand for them'],
   touch: ['A long hug when they get home', 'Hold hands on a walk', 'Sit close on the sofa', 'A hand on their back in passing', 'A shoulder rub after a long day', 'Fall asleep close', 'A kiss goodbye that lasts a second longer'],
-  gifts: ['Bring home their favourite snack', 'Pick a flower on your walk', 'Print a photo of you two', 'A small “thought of you” from the shop', 'Make them a playlist', 'Wrap something tiny for no reason', 'Write a card'],
+  gifts: ['Bring home their favorite snack', 'Pick a flower on your walk', 'Print a photo of you two', 'A small “thought of you” from the shop', 'Make them a playlist', 'Wrap something tiny for no reason', 'Write a card'],
 }

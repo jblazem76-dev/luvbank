@@ -35,14 +35,14 @@ export function SignUpEmail() {
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">For couples, and for single life before that. Anything you share only counts once the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Anything you share only counts once the other person says it did.</p>
         <form className="list" onSubmit={e => { e.preventDefault(); submit() }}>
           <Field label="Email" id="em"><input id="em" className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></Field>
           <Field label="Password" id="pw" hint="At least 8 characters."><input id="pw" className="input" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} required minLength={8} /></Field>
           {err && <ErrorBox title="Your account wasn’t created">{err}</ErrorBox>}
           <Btn type="submit" busy={busy}>{busy ? 'Creating…' : 'Create account'}</Btn>
         </form>
-        <p className="t-small center">Your entries are encrypted. Only a partner you invite can ever see them.</p>
+        <p className="t-small center">Your entries are encrypted. Your private notes are never shared, and shared entries only go to someone you pair with.</p>
       </Body>
       <Bar>
         <Btn kind="link" to="/signup">Use my phone number instead</Btn>
@@ -187,7 +187,7 @@ export function SignUp() {
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">For couples, and for single life before that. Anything you share only counts once the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, for dating, and for life on your own. Anything you share only counts once the other person says it did.</p>
         <PhoneEntry />
       </Body>
       <Bar>

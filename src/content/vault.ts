@@ -49,7 +49,7 @@ export const VAULT: Record<string, Addon> = {
     desc: 'A question a week about families, holidays and expectations. Answers open when you’ve both answered.', sees: [['Your answers', 'After you both answer']] },
   anniversary: { key: 'anniversary', name: 'Anniversary rituals', icon: 'star', scope: 'joint', cat: 'Married', chapter: 'married', short: 'A yearly look back, together',
     desc: 'Your year in the record, the moments you both confirmed, and one question for the year ahead.' },
-  grief: { key: 'grief', name: 'Grief and loss', icon: 'heart', scope: 'personal', cat: 'Hard seasons', short: 'Made with grief counsellors', careOnly: true,
+  grief: { key: 'grief', name: 'Grief and loss', icon: 'heart', scope: 'personal', cat: 'Hard seasons', short: 'Made with grief counselors', careOnly: true,
     desc: 'Being built with trained care partners. Until then, real help is one tap away.' },
   recovery: { key: 'recovery', name: 'Recovery support', icon: 'shield', scope: 'personal', cat: 'Hard seasons', short: 'Made with recovery specialists', careOnly: true,
     desc: 'Being built with trained care partners. Until then, real help is one tap away.' },
@@ -95,7 +95,7 @@ export const DEVOTIONAL = [
 ]
 
 export const ADVENT = [
-  'Write one sentence about your favourite winter memory together.', 'Name a smell that means “home” to you.', 'What’s a small tradition you’d like to start?',
+  'Write one sentence about your favorite winter memory together.', 'Name a smell that means “home” to you.', 'What’s a small tradition you’d like to start?',
   'Which song should be on our winter playlist?', 'Describe a perfect slow morning together.', 'What’s one thing you’re grateful I did this year?',
   'Where would you go if we could leave tomorrow?', 'What did you love about the holidays as a kid?', 'Name a meal you want us to cook together.',
   'What’s something you’d like more of next year?', 'Write a sentence about the first time you saw me.', 'What’s one way I could make December easier for you?',

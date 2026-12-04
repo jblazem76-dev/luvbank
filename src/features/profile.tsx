@@ -5,7 +5,8 @@ import { LANGS, STAGES, when, cap, type Lang } from '../content/copy'
 import { ACCOUNTANTS } from '../content/accountants'
 import { prettyPhone, signOutClean } from '../lib/backend'
 import { PATHS, isPersonal } from '../content/chapters'
-import { lockOn } from './lock'
+import { weekOf } from './chapters'
+import { lockOn, clearLock } from './lock'
 import { QuickExitButton } from './care'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Switch, Choices, Field, ErrorBox, Skeleton, Empty, Chip, Avatar, Icon, Character, toast } from '../ui/kit'
 
@@ -70,15 +71,14 @@ export function Settings() {
   const acc = (me?.profile?.accountant ?? 'owl') as keyof typeof ACCOUNTANTS
   const prefs = me?.private?.notif_prefs ?? {}
   const personal = isPersonal(me?.profile?.start_path) && !paired
-  const reset = useTable<any>('weekly_resets', { order: 'week_of', desc: true, limit: 1 }).rows?.[0]
-  const resetDone = !!reset && Date.now() - new Date(reset.week_of + 'T00:00:00').getTime() < 7 * 864e5
+  const resetDone = !!useTable<any>('weekly_resets', { eq: { week_of: weekOf() } }).rows?.length
   const buddyMeta = !buddy || ['cancelled', 'declined'].includes(buddy.status) ? 'Nobody yet. Only if you both say yes.' : buddy.status === 'active' ? `${buddy.name} sees your stage only` : `${buddy.name} · waiting on ${buddy.requested_by === me?.profile?.id ? partner : 'you'} to say yes`
   return (
     <Screen>
       <Top back={personal ? '/dating' : '/'} title="Settings" right={personal ? <QuickExitButton /> : undefined} />
       <Body tight>
         {error && <ErrorBox title="That didn’t save">{error}</ErrorBox>}
-        <p className="t-label">Privacy</p>
+        <h2 className="t-label">Privacy</h2>
         {paired && <Row title={`What ${partner} can see`} meta="Confirmed entries, score, stage, profile" to="/settings/what-partner-sees" />}
         {paired && <Row title="Buddy access" meta={buddyMeta} to={!buddy || ['cancelled', 'declined'].includes(buddy.status) ? '/buddy/new' : buddy.status === 'active' ? '/buddy' : buddy.requested_by === me?.profile?.id ? '/buddy/pending' : '/buddy/ask'}
           right={buddy?.status === 'asked' ? <Chip>Asked</Chip> : undefined} />}
@@ -86,32 +86,34 @@ export function Settings() {
         <Row title="Lock screen and notifications" meta="Discreet mode, previews, quiet hours" to="/notifications/settings" />
         <Row title="Export everything" meta="Everything you wrote, as a file" to="/settings/export" />
         <Row title="Privacy, in full" meta="What we store, who can read it" to="/privacy" />
-        <p className="t-label" style={{ marginTop: 10 }}>Your accountant</p>
+        <Switch checked={!!me?.private?.help_improve} onChange={v => set({ help_improve: v })} label="Help improve LuvBank" meta="Anonymous usage counts, never what you write" />
+        <Switch checked={!!me?.private?.research} onChange={v => set({ research: v })} label="Research invitations" meta="Now and then, ask if we can learn from you" />
+        <h2 className="t-label" style={{ marginTop: 10 }}>Your accountant</h2>
         <Row icon={<Character who={acc} size={44} className="" />} title={ACCOUNTANTS[acc].name} meta={ACCOUNTANTS[acc].style} to="/settings/accountant" right={<span style={{ color: 'var(--accent)', fontWeight: 600 }}>Change</span>} />
-        <p className="t-label" style={{ marginTop: 10 }}>Notifications</p>
+        <h2 className="t-label" style={{ marginTop: 10 }}>Notifications</h2>
         {paired && <Switch checked={prefs.needs !== false} onChange={v => set({ notif_prefs: { ...prefs, needs: v } })} label="When something needs you" meta="Notes to confirm, things named" />}
         {paired && <Switch checked={me?.profile?.read_status ?? true} onChange={v => set({ read_status: v })} label="Show when I’ve read something" meta={`${partner} sees “read” or “needs a little time”, nothing more`} />}
         {paired && <Row title="Your score on Home" meta={({ tap: 'Tap to see', always: 'Always show', stage: 'Stage only' } as any)[me?.profile?.score_display ?? 'tap']} to="/settings/score" />}
         <Switch checked={prefs.accountant !== false} onChange={v => set({ notif_prefs: { ...prefs, accountant: v } })} label="Accountant notes" meta="A few a week, never at night" />
         {paired && <Switch checked={prefs.nibble !== false} onChange={v => set({ notif_prefs: { ...prefs, nibble: v } })} label="Nibble" meta="A nudge after a few quiet days" />}
-        <p className="t-label" style={{ marginTop: 10 }}>Look</p>
+        <h2 className="t-label" style={{ marginTop: 10 }}>Look</h2>
         <div className="seg" role="group" aria-label="Theme">{(['system', 'light', 'dark'] as const).map(t => <button key={t} aria-pressed={(me?.profile?.theme ?? 'system') === t} onClick={() => set({ theme: t })}>{t === 'system' ? 'Match phone' : t === 'light' ? 'Light' : 'Dark'}</button>)}</div>
-        <p className="t-label" style={{ marginTop: 10 }}>Support</p>
+        <h2 className="t-label" style={{ marginTop: 10 }}>Support</h2>
         <Row icon="shield" title="Safety and support" meta="Help lines and Quick exit" to="/safety" />
         {paired && <Row icon="star" title="Mark a life event" meta="Make the app gentler, or celebrate" to="/life" />}
         {paired && <Row icon="pause" title="Take some space" meta="Pause the app together" to="/pause" />}
         {paired && <Row icon="spark" title="Going slower" meta="More room for repair, fewer prompts" to="/going-slower" />}
-        <p className="t-label" style={{ marginTop: 10 }}>{paired || !personal ? 'Relationship' : 'Pairing'}</p>
+        <h2 className="t-label" style={{ marginTop: 10 }}>{paired || !personal ? 'Relationship' : 'Pairing'}</h2>
         {!paired && <Row icon="map" title="Where you are" meta={PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? 'Not set'} to="/settings/path" />}
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
-          : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your dating notes stay yours.'} to="/invite" />}
-        <p className="t-label" style={{ marginTop: 10 }}>Growing</p>
+          : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your notes stay yours.'} to="/invite" />}
+        <h2 className="t-label" style={{ marginTop: 10 }}>Growing</h2>
         <Row icon="map" title="Your chapters" meta="What’s open now, and what opens next" to="/chapters" />
         <Row icon="sun" title="Sunday reset" meta={resetDone ? 'Done this week' : 'Two minutes, once a week'} to="/reset" />
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="edit" title="Journal" meta="Private, always" to="/journal" />
         <Row icon="word" title="How LuvBank talks to you" meta={({ practical: 'Short and practical', reflective: 'Reflective', encouraging: 'Encouraging' } as any)[me?.profile?.talk_style ?? 'practical']} to="/settings/style" />
-        <p className="t-label" style={{ marginTop: 10 }}>Account</p>
+        <h2 className="t-label" style={{ marginTop: 10 }}>Account</h2>
         <Row title="Log out" meta={user?.email ? `Signed in as ${user.email.startsWith('+') ? prettyPhone(user.email.replace('@phone.preview', '')) : user.email}` : undefined} onClick={async () => { await signOutClean(be); await reload(); nav('/login') }} />
         <Row title="Delete my account" meta="Your notes and your account, for good" to="/settings/delete" />
         <p className="t-small center" style={{ marginTop: 8 }}>LuvBank never sells your data.</p>
@@ -139,7 +141,7 @@ export function ExportScreen() {
     <Screen>
       <Top back="/settings" title="Export everything" right={<QuickExitButton />} />
       <Body>
-        <p className="t-body sec">One file with everything you wrote: {paired ? 'your shared record, ' : ''}your list, date notes, journal, Sunday resets and settings.</p>
+        <p className="t-body sec">One file with everything you wrote: {paired ? 'your shared record, ' : ''}your list, {me?.profile?.start_path !== 'single' || paired ? 'date notes, ' : ''}journal, Sunday resets and settings.</p>
         <div className="card soft"><p className="t-h3">This file isn’t locked</p><p className="t-small" style={{ color: 'var(--text)' }}>Anyone who opens it can read it. Save it somewhere private, and delete it from Downloads if you share this phone.</p></div>
         {err && <ErrorBox title="Nothing was downloaded">{err}</ErrorBox>}
       </Body>
@@ -149,20 +151,20 @@ export function ExportScreen() {
 }
 
 export function DeleteAccount() {
-  const { me, be, reload } = useApp(); const { run, busy, error } = useAction(); const [sure, setSure] = useState(false)
+  const { me, be, reload, user } = useApp(); const nav = useNavigate(); const { run, busy, error } = useAction(); const [sure, setSure] = useState(false)
   const paired = me?.couple?.status === 'active'
   return (
     <Screen>
       <Top back="/settings" title="Delete my account" right={<QuickExitButton />} />
       <Body>
         {paired ? <Empty title="Unpair first" action={<Btn kind="secondary" to="/unpair">Unpair</Btn>}>Your shared record is half your partner’s, so it isn’t deleted from here. Unpair first, then come back.</Empty> : <>
-          <p className="t-body sec">This deletes your account and everything only you wrote: your list, date notes, journal, Sunday resets and accountant notes. It can’t be undone.</p>
-          <p className="t-small">Want a copy first? <Link to="/settings/export">Export everything</Link>.</p>
+          <p className="t-body sec">This deletes your account and everything only you wrote: your list, {me?.profile?.start_path !== 'single' ? 'date notes, ' : ''}journal, Sunday resets and accountant notes. It can’t be undone.</p>
+          <Btn kind="secondary" to="/settings/export">Export a copy first</Btn>
           <Switch checked={sure} onChange={setSure} label="I understand this can’t be undone" />
           {error && <ErrorBox title="Not deleted">{error}</ErrorBox>}
         </>}
       </Body>
-      {!paired && <Bar><Btn kind="clay" busy={busy} disabled={!sure} onClick={async () => { if (await run('delete_my_account') !== null) { await signOutClean(be); await reload(); location.assign('/signup') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
+      {!paired && <Bar><Btn busy={busy} disabled={!sure} onClick={async () => { const uid = (user as any)?.id; if (await run('delete_my_account') !== null) { clearLock(uid); await signOutClean(be); await reload(); nav('/signup', { replace: true }); toast('Your account and your notes are deleted.') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
     </Screen>
   )
 }
@@ -179,7 +181,7 @@ export function WhatPartnerSees() {
       <Top back title={`What ${partner} can see`} />
       <Body>
         <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} sees</p>{yes.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
-        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} never sees</p>{no.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
+        <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} never sees</p>{no.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
         <p className="t-label">You choose</p>
         <Switch checked={me?.profile?.read_status ?? true} onChange={async v => { await run('update_profile', { p: { read_status: v } }); await reload() }} label="Show when I’ve read something" meta={`${P} sees “read” or “needs a little time”. On by default. Turn it off any time and ${partner} sees nothing.`} />
         <Row title={buddy && !['cancelled', 'declined'].includes(buddy.status) ? `Buddy: ${buddy.name}` : 'Buddy'} meta={!buddy || ['cancelled', 'declined'].includes(buddy.status) ? 'Nobody. Only if you both say yes.' : buddy.status === 'active' ? `${buddy.name} sees your stage only` : `Waiting. Nothing goes to ${buddy.name} until you both say yes.`} to="/settings" />
@@ -221,6 +223,7 @@ export function Notifications() {
 
 export function NotifSettings() {
   const { me, reload } = useApp()
+  const dating = me?.profile?.start_path !== 'single'
   const { run } = useAction()
   const partner = me?.partner?.name ?? 'your partner'
   const prefs = me?.private?.notif_prefs ?? {}
@@ -249,12 +252,12 @@ export function NotifSettings() {
           {flag('weather', 'Weather Report', 'A daily check-in')}
           {flag('nibble', 'Nibble', 'After a few quiet days')}
         </> : <>
-          {me?.profile?.start_path !== 'single' && flag('checkin', 'Safety check-in reminders', 'When you set one, near the time you pick')}
+          {dating && flag('checkin', 'Safety check-in reminders', 'When you set one, near the time you pick')}
           {flag('reset', 'Sunday reset', 'Once a week')}
           {flag('accountant', 'Accountant notes', 'A few a week')}
         </>}
-        <div className="row"><span className="grow"><span className="t-h3">Quiet hours</span><span className="t-small">Nothing between 10 pm and 8 am, except safety check-in reminders</span></span><Chip tone="accent">On</Chip></div>
-        <p className="t-small">Things that need you wait until morning. Nothing is lost. Safety check-ins always come through.</p>
+        <div className="row"><span className="grow"><span className="t-h3">Quiet hours</span><span className="t-small">{dating ? 'Nothing between 10 pm and 8 am, except safety check-in reminders' : 'Nothing between 10 pm and 8 am'}</span></span><Chip tone="accent">On</Chip></div>
+        <p className="t-small">Things that need you wait until morning. Nothing is lost.{dating ? ' Safety check-ins always come through.' : ''}</p>
         {!me?.private?.push_enabled && <Btn kind="secondary" to="/notifications/opt-in">Turn on notifications on this phone</Btn>}
       </Body>
     </Screen>
@@ -308,7 +311,7 @@ const BUDDY_NEVER = [['Your entries or words', 'Never'], ['Your score', 'Never']
 function BuddyTable({ name }: { name: string }) {
   return <div className="card" style={{ gap: 0 }}>
     <p className="t-label" style={{ marginBottom: 6 }}>{name} would see</p>{BUDDY_SEES.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}
-    <p className="t-label" style={{ margin: '12px 0 6px' }}>{name} would never see</p>{BUDDY_NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay">{v}</b></div>)}
+    <p className="t-label" style={{ margin: '12px 0 6px' }}>{name} would never see</p>{BUDDY_NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b>{v}</b></div>)}
   </div>
 }
 
@@ -471,15 +474,16 @@ export function Unpaired() {
 }
 
 export function PrivacyPolicy() {
+  const { me } = useApp()
   return (
     <Screen>
-      <Top back title="Privacy, in full" />
+      <Top back title="Privacy, in full" right={me && isPersonal(me.profile?.start_path) && me.couple?.status !== 'active' ? <QuickExitButton /> : undefined} />
       <Body>
         {[['What we store', 'Your account and settings. If you’re paired: what you and your partner log and confirm. If you’re single or dating: your list, date notes, journal and Sunday resets. Entries are encrypted.'],
           ['Who can read it', 'Your list, date notes, journal, drafts, accountant notes, hopes and unfinished game answers are readable only by you, before and after you pair. Once you pair, confirmed entries are shared with the partner you pair with. This is enforced by the database itself, not just the app.'],
           ['Safety check-ins', 'We store the friend’s name, the place and the time only while a check-in is on. Ending it deletes them. We never contact your friend.'],
-          ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labelled and never use what you write. Partner packs never see your answers.'],
-          ['Your controls', 'Export everything from Settings. Unpair any time; both histories stay intact. Ask us to delete your account and everything in it.'],
+          ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labelled and never use what you write. Partners who make game packs never see your answers.'],
+          ['Your controls', 'Export everything from Settings. Unpair any time; both histories stay intact. Delete your account from Settings; a paired account unpairs first.'],
           ['Buddies', 'A buddy sees your stage only, and only if you both said yes.']]
           .map(([h, t]) => <div key={h} className="card"><p className="t-h3">{h}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{t}</p></div>)}
       </Body>

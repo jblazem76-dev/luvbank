@@ -19,7 +19,7 @@ function Gate({ children }: { children: ReactNode }) {
   if (!user && !isPublic) { let back = false; try { back = !!localStorage.getItem('lb-returning') } catch { /* fine */ } return <Navigate to={back ? '/login' : '/signup'} replace /> }
   // After Quick exit with no app lock, Back keeps showing the plain notes screen until the app is reopened.
   let exited = false; try { exited = sessionStorage.getItem('lb-exited') === '1' } catch { /* fine */ }
-  if (user && exited && !lockOn() && loc.pathname !== '/leave') return <Navigate to="/leave" replace />
+  if (user && exited && !lockOn((user as any).id) && loc.pathname !== '/leave') return <Navigate to="/leave" replace />
   if (user && ['/signup', '/login', '/signup/email', '/login/email'].includes(loc.pathname)) return <Navigate to="/" replace />
   return <LockGate>{children}</LockGate>
 }

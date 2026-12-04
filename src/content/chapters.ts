@@ -46,7 +46,7 @@ export const PROPOSAL_ITEMS: [string, string][] = [
 export type Read = { id: string; title: string; meta: string; body: string[]; try: string; for: Chapter[] }
 const COUPLE: Chapter[] = ['together', 'engaged', 'married']
 export const PLAYBOOK: Read[] = [
-  { id: 'apologise', for: ['dating', ...COUPLE], title: 'Apologise in three sentences', meta: 'What happened, what you own, what changes',
+  { id: 'apologise', for: ['dating', ...COUPLE], title: 'Apologize in three sentences', meta: 'What happened, what you own, what changes',
     body: ['Say what happened, plainly. “I snapped at you when you asked about dinner.”', 'Own your part without a “but”. “That wasn’t fair to you.”', 'Say what you’ll do differently. “Next time I’ll tell you I need ten minutes.”'],
     try: 'Use it for something small this week, so it’s familiar when it matters.' },
   { id: 'upset', for: ['dating', 'together', 'engaged', 'married'], title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
@@ -65,10 +65,10 @@ export const PLAYBOOK: Read[] = [
     body: ['Notice what you’ve stopped doing since this started. Friends, hobbies, quiet time.', 'Keep one plan a week that’s only yours.', 'Say what you want out loud, even when it’s small.'],
     try: 'Put one plan with a friend on the calendar this week.' },
   { id: 'cold', for: ['together', 'engaged'], title: 'Cold feet, or a real signal?', meta: 'Nerves about the step, or doubts about the person',
-    body: ['Nerves are usually about the step: “Can I do this?”', 'Signals are usually about the person: “Can I trust them?”', 'If it’s the person, talk to someone you trust, or a counsellor, before you decide.'],
+    body: ['Nerves are usually about the step: “Can I do this?”', 'Signals are usually about the person: “Can I trust them?”', 'If it’s the person, talk to someone you trust, or a counselor, before you decide.'],
     try: 'Write both lists in Next chapter. Which one is longer?' },
   { id: 'ringsize', for: ['together', 'engaged'], title: 'Find a ring size without asking', meta: 'Two minutes',
-    body: ['Borrow a ring they wear on that finger and trace the inside on paper.', 'Ask a close friend or family member who can keep a secret.', 'Most jewellers resize for free, so close is good enough.'],
+    body: ['Borrow a ring they wear on that finger and trace the inside on paper.', 'Ask a close friend or family member who can keep a secret.', 'Most jewelers resize for free, so close is good enough.'],
     try: 'Tick it off in your proposal plan.' },
 ]
 
@@ -103,6 +103,7 @@ export const readsFor = (ch: Chapter, path?: string | null) => PLAYBOOK.filter(r
 export const mission = (chapter: string) => { const l = MISSIONS[chapter] ?? MISSIONS.together; return l[Math.floor(Date.now() / (7 * 864e5)) % l.length] }
 
 /** Onboarding goals, by where someone is. Couples keep the original list. */
+export const HOPES_SINGLE = ['Knowing what I want', 'Feeling like myself', 'Building habits I’m proud of', 'Making time for my friends', 'Being kinder to myself', 'Just curious']
 export const HOPES_PERSONAL = ['Knowing what I want', 'Knowing where I stand', 'Noticing patterns in who I choose', 'Dating at my own pace', 'Feeling like myself', 'Just curious']
 export const HOPES_AGAIN = ['Starting over at my own pace', 'Not repeating what went wrong', 'Fitting dating around my kids', 'Knowing what I want now', 'Feeling like myself again', 'Just curious']
 /** Personal paths: no partner in the app, and none assumed in the copy. */

@@ -80,6 +80,7 @@ a { color: var(--accent); }
 .card.clayed { background: var(--clay-bg); border-color: var(--clay-line); }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line);
   text-decoration: none; color: var(--text); min-height: 56px; width: 100%; text-align: left; cursor: pointer; }
+.body > *, .bar > * { flex-shrink: 0; }
 .row .grow { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .well { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--raised); display: flex; align-items: center; justify-content: center; color: var(--accent); }
 .list { display: flex; flex-direction: column; gap: 8px; }
@@ -95,6 +96,7 @@ a { color: var(--accent); }
 .chip.ok { background: var(--ok-bg); color: var(--ok); }
 .chip.clay { background: var(--clay-bg); color: var(--clay); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips .chip { max-width: 100%; white-space: normal; text-align: left; }
 
 /* forms */
 .field { display: flex; flex-direction: column; gap: 8px; }

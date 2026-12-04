@@ -104,3 +104,13 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Larger text:** type sizes are in rem, so they follow the phone's text size. Segmented choices wrap instead of running off the screen.
 - **Single people:** their own Playbook reads and missions, no partner wording in the sign-up tagline, accountant lines, giving step or chapters, and couple-only screens say they open once you pair.
 - Not yet done: quiet hours can't be changed (safety check-ins are exempt and now say so); drafts are kept unencrypted in the browser's storage.
+
+## Round 5 fixes (synthetic test round 5)
+
+- **One app lock per account.** Locks are stored per account, so a second account on the same phone can't replace or remove the first one's.
+- **A reset someone else asked for is cancelled** the next time the owner unlocks with their code, and they're told when it was asked for.
+- **Repeated wrong codes slow down.** Every five wrong tries signs out. After the first round, each round adds a wait: 15 minutes, then 30, doubling up to a day.
+- **The preview saves each change straight away.** The in-browser database wrote to storage a moment later, so a reload right after deleting the account or marking a mission done could lose the change. This never affected the live backend.
+- Couple-only pages (history, cards, repair, profile and the rest) say they're for couples when someone on a personal path opens them by address.
+- Rows no longer shrink and overlap at large text sizes.
+- Clay is back to accountability only: the 911 card, Delete my account and the "never sees" lists no longer use it.

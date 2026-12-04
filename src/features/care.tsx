@@ -32,8 +32,8 @@ export function SafetyHub() {
     <Screen>
       <Top back title="Safety and support" right={<QuickExitButton />} />
       <Body>
-        <h1 className="t-h1 a-in">You deserve to feel safe</h1>
-        <div className="card clayed"><p className="t-h3">If you’re in danger right now, call 911.</p><a className="btn btn-clay" href="tel:911">Call 911</a></div>
+        <h2 className="t-h1 a-in">You deserve to feel safe</h2>
+        <div className="card"><p className="t-h3">If you’re in danger right now, call 911.</p><a className="btn btn-primary" href="tel:911">Call 911</a></div>
         <LineCard k="dv" /><LineCard k={988} />
         {paired
           ? <Row icon="people" title="Find a couples counselor" meta="When things feel stuck, but safe" onClick={() => window.open('https://www.psychologytoday.com/us/therapists/couples-counseling', '_blank', 'noopener')} />
@@ -74,7 +74,7 @@ export function QuietExit() {
   return (
     <div className="screen" style={{ background: '#FFFFFF', color: '#1C1A22' }}>
       <div style={{ padding: '54px 20px 12px' }}><h1 style={{ margin: 0, font: '700 30px/1.1 system-ui, sans-serif' }}>Notes</h1><p style={{ margin: '4px 0 0', color: '#8A8A8E', font: '400 13px system-ui' }}>2 notes</p></div>
-      {[['Groceries', 'Milk, eggs, coffee, rice'], ['Gift ideas for Dad', 'Book, gloves']].map(([t, s]) => (
+      {[['Groceries', 'Milk, eggs, coffee, rice'], ['Weekend', 'Laundry, call the bank, haircut']].map(([t, s]) => (
         <div key={t} style={{ margin: '0 16px 10px', padding: '14px 16px', borderRadius: 12, background: '#F2F2F7', font: '400 15px/1.4 system-ui, sans-serif' }}><b style={{ display: 'block' }}>{t}</b><span style={{ color: '#6E6E73' }}>{s}</span></div>))}
     </div>
   )

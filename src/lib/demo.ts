@@ -79,7 +79,11 @@ export async function createDemo(): Promise<Backend> {
     async rpc(fn, args = {}) {
       await new Promise(r => setTimeout(r, 120)) // feel like a network
       const r = await call(db, uid(), fn, args)
-      if (!/^(get_|game_state|game_list|peek_|create_invite)/.test(fn)) fire()
+      if (!/^(get_|game_state|game_list|peek_|export_)/.test(fn)) {
+        // relaxedDurability writes to IndexedDB later; flush now so a reload straight after can't lose the change.
+        try { await (db as any).syncToFs?.(false) } catch { /* in-memory fallback: nothing to flush */ }
+        if (fn !== 'create_invite') fire()   // create_invite is read on screen; firing would refetch it in a loop
+      }
       return r
     },
     async table(name: string, o: TableOpts = {}) {
@@ -170,7 +174,7 @@ async function seed(db: PGlite) {
     ['36', 'sam', 'acts', 'small', 'Did the dishes so you could rest.'],
     ['34', 'alex', 'acts', 'small', 'Filled your tank before your early start.'],
     ['31', 'sam', 'words', 'small', 'A note in your bag on a hard week.'],
-    ['29', 'alex', 'time', 'big', 'Cooked your favourite and we ate on the floor like our first flat.'],
+    ['29', 'alex', 'time', 'big', 'Cooked your favorite and we ate on the floor like our first apartment.'],
     ['27', 'sam', 'touch', 'small', 'Long hug at the door when you got home.'],
     ['24', 'alex', 'words', 'small', 'Said thank you for handling the landlord.'],
     ['22', 'sam', 'words', 'planned', 'Wrote down three things I love about how you parent.'],
@@ -178,7 +182,7 @@ async function seed(db: PGlite) {
     ['17', 'sam', 'acts', 'planned', 'Sorted the car service so you didn’t have to think about it.'],
     ['15', 'alex', 'time', 'planned', 'Sunday walk, even though it rained.'],
     ['13', 'sam', 'words', 'small', 'Told you that you were right about the move.'],
-    ['11', 'alex', 'gifts', 'small', 'Your favourite pastry from the place by the station.'],
+    ['11', 'alex', 'gifts', 'small', 'Your favorite pastry from the place by the station.'],
     ['9', 'sam', 'time', 'small', 'Sat with you while you finished the report.'],
     ['8', 'alex', 'time', 'planned', 'Sunday walk, the long loop.'],
     ['6', 'sam', 'words', 'small', 'Said I noticed how patient you were with Mum.'],

@@ -1,7 +1,8 @@
 // App lock for shared phones: a 6-digit code kept only on this device.
-// Stored as a salted SHA-256 hash in localStorage, tied to the account that set it, never sent anywhere.
-// Signing out does not remove it, so signing back in with a texted code (which arrives on this same phone)
-// doesn't get anyone past it. A forgotten code takes 24 hours to reset.
+// Stored as a salted SHA-256 hash in localStorage, one per account, never sent anywhere.
+// Signing out does not remove it, and another account on the same phone can't replace it,
+// so signing in again with a texted code (which arrives on this same phone) doesn't get anyone past it.
+// A forgotten code takes 24 hours to reset, and the owner's next unlock cancels a reset they didn't ask for.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/app'
@@ -13,26 +14,30 @@ const AWAY_MS = 60_000
 const MAX_TRIES = 5
 const RESET_MS = 24 * 3600e3
 
-type Stored = { uid?: string; salt: string; hash: string; tries?: number; resetAt?: number }
-const read = (): Stored | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { return null } }
-const write = (s: Stored) => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* fine */ } }
-/** Is a lock set on this phone (for this account, when one is given)? */
-export const lockOn = (uid?: string) => { const s = read(); return !!s && (!uid || !s.uid || s.uid === uid) }
+type Stored = { salt: string; hash: string; tries?: number; strikes?: number; waitUntil?: number; resetAt?: number; resetAskedAt?: number }
+let current: string | undefined   // the signed-in account, set by LockGate
+const all = (): Record<string, Stored> => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && !v.hash ? v : {} } catch { return {} } }
+const read = (uid = current): Stored | null => (uid ? all()[uid] : null) ?? null
+const write = (s: Stored, uid = current) => { if (!uid) return; try { localStorage.setItem(KEY, JSON.stringify({ ...all(), [uid]: s })) } catch { /* fine */ } }
+const remove = (uid = current) => { if (!uid) return; const a = all(); delete a[uid]; try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { /* fine */ } }
+/** Is a lock set on this phone for this account? */
+export const lockOn = (uid = current) => !!read(uid)
 
 async function digest(salt: string, pin: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${pin}`))
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
 }
-async function save(pin: string, uid?: string) {
+async function save(pin: string) {
   const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('')
-  write({ uid, salt, hash: await digest(salt, pin), tries: 0 })
+  write({ salt, hash: await digest(salt, pin), tries: 0 })
 }
 async function check(pin: string) { const s = read(); return !!s && (await digest(s.salt, pin)) === s.hash }
 
 // Unlocked only in memory: a reload, a new tab or Back after Quick exit all ask again.
 let unlocked = false
 export function relock() { unlocked = false; window.dispatchEvent(new Event('lb:lock')) }
-export function clearLock() { unlocked = false; try { localStorage.removeItem(KEY) } catch { /* fine */ } }
+/** Removes this account's lock (when it's turned off, reset, or the account is deleted). */
+export function clearLock(uid = current) { unlocked = false; remove(uid) }
 const markExited = () => { try { sessionStorage.setItem('lb-exited', '1') } catch { /* fine */ } }
 function ExitLink({ lock }: { lock?: boolean }) {
   return <Link to="/leave" onClick={() => { markExited(); if (lock) relock() }} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: '0.875rem' }} replace><Icon name="exit" size={16} />Quick exit</Link>
@@ -51,7 +56,7 @@ function Pad({ value, onChange, label }: { value: string; onChange: (v: string) 
   }, [onChange])
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <div aria-label={label} role="status" style={{ display: 'flex', gap: 12 }}>
+      <div aria-label={label} role="status" aria-live="polite" style={{ display: 'flex', gap: 12 }}>
         {Array.from({ length: 6 }).map((_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, border: '2px solid var(--accent)', background: i < value.length ? 'var(--accent)' : 'transparent' }} />)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 72px)', gap: 12 }}>
@@ -70,7 +75,9 @@ const hours = (ms: number) => Math.max(1, Math.ceil(ms / 3600e3))
 export function LockGate({ children }: { children: ReactNode }) {
   const { user, be, reload } = useApp(); const loc = useLocation()
   const uid = (user as any)?.id as string | undefined
+  current = uid
   const [locked, setLocked] = useState(() => lockOn(uid) && !unlocked)
+  const [notice, setNotice] = useState<string | null>(null)
   const [pin, setPin] = useState(''); const [err, setErr] = useState(''); const [forgot, setForgot] = useState(false); const [, tick] = useState(0)
   const away = useRef(0)
   useEffect(() => { if (uid && lockOn(uid) && !unlocked) setLocked(true) }, [uid])
@@ -89,15 +96,31 @@ export function LockGate({ children }: { children: ReactNode }) {
     if (pin.length < 6) return
     (async () => {
       const s = read()
-      if (await check(pin)) { unlocked = true; if (s) write({ ...s, tries: 0 }); try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ } setLocked(false); setErr(''); setPin(''); return }
+      if (s?.waitUntil && Date.now() < s.waitUntil) { setPin(''); return }
+      if (await check(pin)) {
+        unlocked = true
+        // Someone else asked to reset the code? The owner's unlock cancels it, and they're told.
+        if (s?.resetAt) setNotice(`Someone asked to reset your app lock code on ${new Date(s.resetAskedAt ?? s.resetAt - RESET_MS).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. It’s cancelled. If that wasn’t you, keep your phone close.`)
+        if (s) write({ salt: s.salt, hash: s.hash, tries: 0 })
+        try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ }
+        setLocked(false); setErr(''); setPin(''); return
+      }
       // Wrong tries are counted on the phone, so reloading doesn't reset them.
-      const n = (s?.tries ?? 0) + 1; if (s) write({ ...s, tries: n }); setPin('')
-      if (n >= MAX_TRIES) { if (s) write({ ...s, tries: 0 }); await signOutClean(be); await reload(); location.assign('/login'); return }
+      // Every five wrong tries signs out, and each round after the first adds a longer wait.
+      const n = (s?.tries ?? 0) + 1; setPin('')
+      if (n >= MAX_TRIES) {
+        const strikes = (s?.strikes ?? 0) + 1
+        if (s) write({ ...s, tries: 0, strikes, waitUntil: strikes > 1 ? Date.now() + Math.min(24 * 60, 15 * 2 ** (strikes - 2)) * 60e3 : undefined })
+        await signOutClean(be); await reload(); location.assign('/login'); return
+      }
+      if (s) write({ ...s, tries: n })
       setErr(`That code didn’t match. ${MAX_TRIES - n} ${MAX_TRIES - n === 1 ? 'try' : 'tries'} left before you’re signed out.`)
     })()
   }, [pin]) // eslint-disable-line
-  if (!showing) return <>{children}</>
+  if (!showing) return <>{children}{notice && <div className="toast" role="alert" style={{ pointerEvents: 'auto' }} onClick={() => setNotice(null)}>{notice} <u>OK</u></div>}</>
   const s = read(); const resetAt = s?.resetAt
+  const wait = s?.waitUntil && Date.now() < s.waitUntil ? Math.ceil((s.waitUntil - Date.now()) / 60e3) : 0
+  const left = MAX_TRIES - (s?.tries ?? 0)
   const ready = !!resetAt && Date.now() >= resetAt
   if (forgot) return (
     <div className="screen">
@@ -105,10 +128,10 @@ export function LockGate({ children }: { children: ReactNode }) {
       <Body style={{ paddingTop: 30, gap: 18 }}>
         <h1 className="t-h1">Forgot your code?</h1>
         <p className="t-body sec">To keep your space safe from someone else holding this phone, a forgotten code takes 24 hours to reset. Your notes stay locked until then. Nothing is deleted.</p>
-        <p className="t-small">Signing out won’t skip this. The code stays on this phone until it’s reset.</p>
+        <p className="t-small">Signing out won’t skip this. The code stays on this phone until it’s reset. If you unlock with your code before then, the reset is cancelled.</p>
       </Body>
       <Bar>
-        <Btn onClick={() => { if (s) write({ ...s, resetAt: Date.now() + RESET_MS }); setForgot(false); tick(x => x + 1); toast('Reset requested. Come back in 24 hours.') }}>Start the 24-hour reset</Btn>
+        <Btn onClick={() => { if (s) write({ ...s, resetAt: Date.now() + RESET_MS, resetAskedAt: Date.now() }); setForgot(false); tick(x => x + 1); toast('Reset requested. Come back in 24 hours.') }}>Start the 24-hour reset</Btn>
         <Btn kind="link" onClick={() => setForgot(false)}>I remember it</Btn>
       </Bar>
     </div>)
@@ -118,8 +141,8 @@ export function LockGate({ children }: { children: ReactNode }) {
       <Body style={{ alignItems: 'center', textAlign: 'center', paddingTop: 30, gap: 22 }}>
         <span className="well" style={{ width: 64, height: 64, borderRadius: 20 }}><Icon name="lock" size={30} /></span>
         <h1 className="t-h1">Enter your code</h1>
-        <Pad value={pin} onChange={setPin} label={`${pin.length} of 6 digits entered`} />
-        {err && <p className="t-small" role="alert" style={{ color: 'var(--text)' }}>{err}</p>}
+        {wait ? <p className="t-body" role="alert">Too many wrong codes. Try again in {wait} {wait === 1 ? 'minute' : 'minutes'}.</p> : <Pad value={pin} onChange={setPin} label={`${pin.length} of 6 digits entered`} />}
+        {err ? <p className="t-small" role="alert" style={{ color: 'var(--text)' }}>{err}</p> : !wait && left < MAX_TRIES && <p className="t-small">{left} {left === 1 ? 'try' : 'tries'} left before you’re signed out.</p>}
         {ready ? <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => { clearLock(); setLocked(false); location.assign('/settings/lock') }}>Your reset is ready. Set a new code</button>
           : resetAt ? <p className="t-small">Reset requested. You can set a new code in about {hours(resetAt - Date.now())} {hours(resetAt - Date.now()) === 1 ? 'hour' : 'hours'}.</p>
           : <button className="btn btn-link" style={{ width: 'auto' }} onClick={() => setForgot(true)}>Forgot your code?</button>}
@@ -139,7 +162,7 @@ export function LockSettings() {
     if (step === 'new') { setFirst(pin); setPin(''); setStep('confirm'); return }
     if (step === 'confirm') {
       if (pin !== first) { setErr('Those didn’t match. Start again.'); setPin(''); setFirst(''); setStep('new'); return }
-      save(pin, uid).then(() => { unlocked = true; setOn(true); setStep('idle'); setPin(''); toast('App lock is on.') })
+      save(pin).then(() => { unlocked = true; setOn(true); setStep('idle'); setPin(''); toast('App lock is on.') })
     }
   }, [pin]) // eslint-disable-line
   return (

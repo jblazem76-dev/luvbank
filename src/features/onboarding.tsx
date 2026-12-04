@@ -4,7 +4,7 @@ import { useApp, useAction, useData } from '../lib/app'
 import { StyleStep } from './chapters'
 import { QuickExitButton } from './care'
 import { LANGS, LANG_ORDER, HOPES, cap, type Lang } from '../content/copy'
-import { HOPES_PERSONAL, HOPES_AGAIN, PATHS, isPersonal } from '../content/chapters'
+import { HOPES_PERSONAL, HOPES_SINGLE, HOPES_AGAIN, PATHS, isPersonal } from '../content/chapters'
 import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
 import { Screen, Top, Body, Bar, Btn, Steps, Choice, Choices, Field, ErrorBox, Icon, Character, CAST, Switch, Avatar, Empty, toast } from '../ui/kit'
 
@@ -192,7 +192,7 @@ export function Hopes() {
   const { run, busy, error } = useAction()
   const [picked, setPicked] = useState<string[]>(me?.private?.hopes ?? [])
   const sp = me?.profile?.start_path
-  const options = f.joined ? HOPES : sp === 'again' ? HOPES_AGAIN : isPersonal(sp) ? HOPES_PERSONAL : HOPES
+  const options = f.joined ? HOPES : sp === 'again' ? HOPES_AGAIN : sp === 'single' ? HOPES_SINGLE : isPersonal(sp) ? HOPES_PERSONAL : HOPES
   const toggle = (h: string) => setPicked(p => p.includes(h) ? p.filter(x => x !== h) : p.length >= 2 ? p : [...p, h])
   return (
     <Screen>
@@ -283,7 +283,7 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
   }
   return (
     <Screen>
-      {fromSettings ? <Top back="/settings" title="Your accountant" /> : <><Top back={f.url('privacy')} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
+      {fromSettings ? <Top back="/settings" title="Your accountant" right={isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? <QuickExitButton /> : undefined} /> : <><Top back={f.url('privacy')} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
       <Body tight>
         {!fromSettings && <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Choose your accountant</h1>}
         <p className="t-body sec a-in d2" style={{ fontSize: '0.875rem' }}>They notice patterns and speak only to you. {solo ? '' : `${cap(partner)} never sees their notes. `}{fromSettings ? 'Pick anyone. Your notes so far stay as they are.' : `We suggested ${ACCOUNTANTS[suggested].name} from ${style ? 'how you like to be talked to' : 'your answers'}; pick anyone.`}</p>
@@ -315,8 +315,9 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
 const SEES: [string, string][] = [
   ['Things you’ve both confirmed', 'Yes'], ['Your words on confirmed entries', 'Yes'], ['Your shared score and stage', 'Yes'],
   ['Your profile and love language', 'Yes'], ['That you’ve read something', 'Yes, unless you turn it off'], ['A buddy’s view of your stage', 'Only if you both say yes'],
+  ['Your game answers', 'Only after you both finish'],
 ]
-const NEVER: [string, string][] = [['Drafts and unsent replies', 'Never'], ['Your accountant’s notes', 'Never'], ['Your private game answers', 'Only after you both finish']]
+const NEVER: [string, string][] = [['Drafts and unsent replies', 'Never'], ['Your accountant’s notes', 'Never']]
 
 export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
   return (
@@ -324,8 +325,8 @@ export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
       <p className="t-label" style={{ marginBottom: 6 }}>{joined ? `${cap(who)} will see` : `Once you’re paired, ${who.replace(/^Your /, 'your ')} will see`}</p>
       {SEES.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)', textAlign: 'right' }}>{joined && v.startsWith('Yes, unless') ? 'Yes. Turn it off under Us' : v}</b></div>)}
       <p className="t-label" style={{ margin: '14px 0 6px' }}>{joined ? `${cap(who)} will never see` : 'Never shared'}</p>
-      {NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b className="clay" style={{ textAlign: 'right' }}>{v}</b></div>)}
-      <div className="kv"><span>Your dating notes, journal and list</span><b className="clay" style={{ textAlign: 'right' }}>Never. They stay yours</b></div>
+      {NEVER.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}
+      <div className="kv"><span>Your private notes, journal and list</span><b style={{ textAlign: 'right' }}>Never. They stay yours</b></div>
     </div>
   )
 }
@@ -338,7 +339,7 @@ export function Invite() {
     <Screen>
       <Top title="Pair with someone" back="/settings" right={<QuickExitButton />} />
       <Body>
-        <h1 className="t-h1">Ready to share LuvBank with someone?</h1>
+        <h2 className="t-h1">Ready to share LuvBank with someone?</h2>
         <p className="t-body sec">You’ll get a code to send them. Nothing is made until you ask for it, and you can take it back.</p>
         <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>Your list, date notes and journal never move over. Once you pair, they see the shared record, your profile and your love language, and only after you confirm it’s them.</p></div>
       </Body>
@@ -376,7 +377,7 @@ function InviteCode() {
         <Btn onClick={share} disabled={!data}>Share invite</Btn>
         <Btn kind="secondary" disabled={!data} onClick={async () => { await navigator.clipboard?.writeText(data!.code); toast('Code copied'); nav('/invite/sent') }}>Copy code</Btn>
         {be.mode === 'demo' && data && (be.demo as any).simulateJoin &&
-          <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/invite/confirm') }}>Preview: have {partner} join</Btn>}
+          <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/invite/confirm') }}>Preview: have {personal && !me?.private?.partner_name ? 'them' : partner} join</Btn>}
         {data && <Btn kind="link" onClick={async () => { await be.rpc('cancel_invite'); await reload(); toast('Invite taken back. That code no longer works.'); nav(personal ? '/dating' : '/') }}>Take back this invite</Btn>}
       </Bar>
     </Screen>
@@ -405,7 +406,7 @@ export function InviteSent() {
         <p className="t-small">When someone uses your code, you’ll be asked to confirm it’s {partner} before anything is shared.</p>
       </Body>
       <Bar>
-        {be.mode === 'demo' && code && (be.demo as any).simulateJoin && <Btn kind="secondary" onClick={async () => { await (be.demo as any).simulateJoin(code); await reload(); nav('/invite/confirm') }}>Preview: have {partner} join</Btn>}
+        {be.mode === 'demo' && code && (be.demo as any).simulateJoin && <Btn kind="secondary" onClick={async () => { await (be.demo as any).simulateJoin(code); await reload(); nav('/invite/confirm') }}>Preview: have {isPersonal(me?.profile?.start_path) && !me?.private?.partner_name ? 'them' : partner} join</Btn>}
         <Btn kind="link" to="/">Look around first</Btn>
       </Bar>
     </Screen>
@@ -489,8 +490,9 @@ export function PushOptIn() {
   const { run, busy } = useAction()
   const p = me?.partner?.name ?? 'your partner'
   const personal = me?.couple?.status !== 'active' && isPersonal(me?.profile?.start_path)
+  const single = me?.profile?.start_path === 'single'
   const rows = useMemo(() => personal ? [
-    ['shield', 'Safety check-in reminders', 'So you don’t forget to say you’re OK.'],
+    single ? ['spark', 'Accountant notes', 'A few a week, never at night.'] : ['shield', 'Safety check-in reminders', 'So you don’t forget to say you’re OK.'],
     ['sun', 'Your Sunday reset', 'Once a week. Skip it and nothing happens.'],
     ['lock', 'Discreet by default', 'Your lock screen shows only “Something new”. No names, no words.'],
   ] as const : [
@@ -559,7 +561,7 @@ export function InviteConfirm() {
   if (me?.couple?.status === 'active') { nav('/paired', { replace: true }); return null }
   return (
     <Screen>
-      <Top back="/" title="Confirm your partner" />
+      <Top back="/" title="Confirm who joined" />
       <Body>
         {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting">Your invite is still open.</Empty> : <>
           <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
