@@ -11,7 +11,16 @@ const PUBLIC = ['/signup', '/login', '/code', '/forgot', '/join', '/privacy', '/
 function Gate({ children }: { children: ReactNode }) {
   const { user, ready } = useApp()
   const loc = useLocation()
-  useEffect(() => { document.querySelector('.screen .body, .screen > div[style*="overflow"]')?.scrollTo?.(0, 0) }, [loc.pathname])
+  useEffect(() => {
+    document.querySelector('.screen .body, .screen > div[style*="overflow"]')?.scrollTo?.(0, 0)
+    // A new screen: if focus was left on nothing, put it on the screen's heading so a screen reader starts there.
+    const t = setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      const h = document.querySelector<HTMLElement>('.screen h1, .screen .top-title')
+      if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }) }
+    }, 120)
+    return () => clearTimeout(t)
+  }, [loc.pathname])
   if (!ready) return <div className="screen" />
   const isPublic = PUBLIC.some(p => loc.pathname === p || loc.pathname.startsWith(p + '/'))
   if (user) { try { localStorage.setItem('lb-returning', '1') } catch { /* fine */ } }

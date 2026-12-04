@@ -15,7 +15,7 @@ export type Item = {
   id: string; title: string; blurb?: string; price_cents: number; category: string; tags: string[]
   kind: 'product' | 'service' | 'experience'; miles?: number | null; sponsored: boolean; url?: string; seller?: string
 }
-export type Act = { id: string; title: string; why: string; fits: string[] }
+export type Act = { id: string; title: string; why: string; fits: string[]; /** What it costs, if not nothing ('Groceries'). */ cost?: string }
 export type Note = { body: string; tag: string; created_at?: string }
 export type Given = { category: string; label: string; given_on?: string }
 export type Feedback = { item_id: string; reason: 'style' | 'price' | 'given' | 'have' | 'other' }
@@ -86,6 +86,10 @@ export type HelperCopy = {
   habit: (repeat: string | undefined, recipient: string) => string
   feelings: string
   noMatch: (word: string, ceiling: number) => string
+  leftOut: (word: string, recipient: string, why: string) => string
+  points: string
+  money: string
+  zero: string
   matched: (word: string, ceiling: number) => string
 }
 
@@ -95,7 +99,7 @@ export type HelperCtx = {
   /** The giver's own answers, if any. */
   answers?: Answers
 }
-export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
+export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 
 /** An AI provider plugs in here later. Until then the rule-based helper answers. Either way, the policy checks in helper.ts run first. */
 export interface HelperProvider { reply(ctx: HelperCtx, message: string, history: { role: 'me' | 'wren'; body: string }[]): Promise<HelperReply> }

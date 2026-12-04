@@ -12,7 +12,7 @@ export const GIFTS: Pack = {
     q('good', 'Honestly, how good are you at it?', [['lands', 'It usually lands'], ['mixed', 'Hit and miss'], ['guess', 'I mostly guess'], ['unknown', 'I don’t know. I’ve never asked']]),
     q('when', 'When do you usually buy?', [['ahead', 'Well ahead'], ['week', 'The week of'], ['day_before', 'The day before'], ['after', 'After the day has passed']]),
     q('repeat', 'Do you find yourself giving the same kinds of things?', [['often', 'Often'], ['sometimes', 'Sometimes'], ['rarely', 'Rarely'], ['unsure', 'I’m not sure']]),
-    q('usual', 'What do you find yourself giving most?', [['flowers', 'Flowers'], ['jewelry', 'Jewelry'], ['food', 'Dinner out'], ['giftcard', 'Gift cards'], ['varies', 'Something different each time']]),
+    q('usual', 'What do you find yourself giving most?', [['flowers', 'Flowers'], ['jewelry', 'Jewelry'], ['food', 'Dinner out'], ['giftcard', 'Gift cards'], ['handmade', 'Cards, notes or cooking'], ['varies', 'Something different each time']]),
     q('spend', 'How do you spend?', [['over', 'I tend to overspend'], ['careful', 'I’m careful'], ['unsure', 'I’m never sure what’s right'], ['tight', 'Money is tight, so I worry about it']]),
     q('enjoy', 'Which do you enjoy more?', [['giving', 'Giving'], ['receiving', 'Receiving'], ['both', 'Both'], ['neither', 'Neither, honestly']]),
     q('why', 'When you choose a gift, what are you mostly trying to do?', [['listening', 'Show I was listening'], ['happy', 'Make them happy'], ['avoid_wrong', 'Avoid getting it wrong'], ['make_up', 'Make up for something']]),
@@ -33,7 +33,7 @@ export const GIFTS: Pack = {
     { value: 'birthday', label: 'Birthday', ceilingKey: 'birthday', range: [50, 150], words: /\bbirthday|bday\b/i },
     { value: 'anniversary', label: 'Anniversary', ceilingKey: 'big', range: [75, 300], words: /\banniversary\b/i },
     { value: 'just_because', label: 'Just because', ceilingKey: 'everyday', range: [10, 40], words: /\bjust because|no reason\b/i },
-    { value: 'thank_you', label: 'Saying thank you', ceilingKey: 'everyday', range: [10, 40], words: /\bthank(?:s| you)\b/i },
+    { value: 'thank_you', label: 'Saying thank you', ceilingKey: 'everyday', range: [10, 40], words: /\b(?:saying thank(?:s| you)|to say thank(?:s| you)|thank[- ]you (?:gift|present))\b/i },
     { value: 'hard_week', label: 'A hard week for them', ceilingKey: 'everyday', range: [10, 40], words: /\bhard week|rough week|tough week|stressed\b/i },
     { value: 'holiday', label: 'A holiday', ceilingKey: 'birthday', range: [30, 120], words: /\bchristmas|holiday|valentine|mother’?s day|father’?s day\b/i },
     { value: 'making_up', label: 'Making up for something', ceilingKey: 'everyday', redirect: 'repair' },
@@ -44,16 +44,17 @@ export const GIFTS: Pack = {
   reflect(a: Answers, r: string): Reflection[] {
     const out: Reflection[] = []
     if (a.why === 'make_up') out.push({ text: 'A gift can say sorry. It can’t do the repair for you.', link: { to: '/playbook/apologise', label: 'Apologize in three sentences' } })
-    if (a.why === 'avoid_wrong') out.push({ text: 'You mostly try not to get it wrong. Guessing is tiring. Noticing makes it easier, so we’ll start there.' })
-    else if (a.good === 'guess' || a.good === 'unknown') out.push({ text: `You said you ${a.good === 'guess' ? 'mostly guess' : 'don’t know how your gifts land'}. Noticing makes it easier, so we’ll start there.` })
-    if (a.when === 'day_before' || a.when === 'after') out.push({ text: `You usually buy ${a.when === 'after' ? 'after the day' : 'the day before'}. Reminders now come two weeks ahead.` })
-    const usual = GIFTS.questions.find(x => x.id === 'usual')!.options.find(o => o.value === a.usual)
-    if (a.repeat === 'often' || (usual && a.usual !== 'varies')) out.push({ text: `${usual && a.usual !== 'varies' ? `You usually give ${usual.label.toLowerCase()}.` : 'You often give the same kinds of things.'} I’ll put other ideas first, and say so when one is close to what you usually give.` })
     if (a.spend === 'tight' || a.spend === 'unsure') out.push({ text: 'Small and specific usually lands better than big and general. Many of the best ideas here cost nothing, so they come first.' })
     if (a.spend === 'over') out.push({ text: 'You tend to overspend. Your ceiling is a promise to yourself, and I’ll keep to it.' })
     if (a.feel === 'stress') out.push({ text: 'Giving stresses you out. We’ll keep it simple: a couple of ideas at a time, with time to spare.' })
+    if (a.why === 'avoid_wrong') out.push({ text: 'You mostly try not to get it wrong. Guessing is tiring. Noticing makes it easier, so we’ll start there.' })
+    else if (a.good === 'guess' || a.good === 'unknown') out.push({ text: `You said you ${a.good === 'guess' ? 'mostly guess' : 'don’t know how your gifts land'}. Noticing makes it easier, so we’ll start there.` })
+    if (a.when === 'day_before' || a.when === 'after') out.push({ text: `You usually buy ${a.when === 'after' ? 'after the day' : 'the day before'}. I’ll remind you early, so nothing is bought in a rush.` })
+    const usual = GIFTS.questions.find(x => x.id === 'usual')!.options.find(o => o.value === a.usual)
+    const habitual = usual && !['varies', 'handmade'].includes(a.usual)
+    if (a.repeat === 'often' || habitual) out.push({ text: `${habitual ? `You usually give ${usual.label.toLowerCase()}.` : 'You often give the same kinds of things.'} I’ll put other ideas first, and say so when one is close to what you usually give.` })
     if (a.letdown === 'quiet' || a.letdown === 'fine') out.push({ text: `When something doesn’t land, you tend to ${a.letdown === 'quiet' ? 'go quiet' : 'act like it was fine'}. The giving cards are a gentle way to talk about it with ${r}.`, link: { to: '/games/giving', label: 'Talking about giving' } })
-    if (a.enjoy === 'receiving' || a.enjoy === 'neither') out.push({ text: 'Giving isn’t your favourite part, and that’s common. Small, regular things work better than big efforts for most people.' })
+    if (a.enjoy === 'receiving' || a.enjoy === 'neither') out.push({ text: 'Giving isn’t your favorite part, and that’s common. Small, regular things work better than big efforts for most people.' })
     if (!out.length) out.push({ text: `You’ve got a good base. What you notice about ${r} will sharpen it.` })
     return out.slice(0, 3)
   },
@@ -93,18 +94,18 @@ export const GIFTS: Pack = {
     { value: 'running_low', label: 'Running low' }, { value: 'wishes', label: 'Wishes' }, { value: 'stress', label: 'Stress' },
   ],
   acts: [
-    { id: 'chores', title: 'Take the Saturday chores so they can sleep in', why: 'Free. Log it after, and they confirm it like anything else.', fits: ['acts', 'stress'] },
-    { id: 'coffee', title: 'Make their coffee or tea every morning for a week', why: 'Free. Small and often adds up.', fits: ['acts', 'time'] },
-    { id: 'evening', title: 'Plan an evening at home, phones away', why: 'Free. Your full attention is the gift.', fits: ['time'] },
-    { id: 'letter', title: 'Write down three things you’ve noticed and love about them', why: 'Free. Specific beats general.', fits: ['words'] },
-    { id: 'errand', title: 'Take one errand off their list this week', why: 'Free. Ask which one would help most.', fits: ['acts', 'stress'] },
-    { id: 'walk', title: 'A walk to somewhere they like, your idea, your planning', why: 'Free. The planning is part of the gift.', fits: ['time', 'touch'] },
-    { id: 'fix', title: 'Fix the small thing that’s been bothering them', why: 'Free or close to it. It says “I noticed.”', fits: ['acts'] },
-    { id: 'hug', title: 'A long hug when they get home, before anything else', why: 'Free. Ten seconds is longer than it sounds.', fits: ['touch'] },
-    { id: 'dinner', title: 'Cook their favourite dinner, and clear up after', why: 'The cost of the food. The clearing up is the gift.', fits: ['acts', 'time'] },
-    { id: 'playlist', title: 'Make a playlist of songs that remind you of them', why: 'Free. Tell them why one of the songs is there.', fits: ['words'] },
-    { id: 'redo', title: 'Recreate your first date, as close as you can', why: 'Little or nothing. The remembering is the gift.', fits: ['time'] },
-    { id: 'help', title: 'Ask what’s been weighing on them, then handle one piece of it', why: 'Free. Listening first is half of it.', fits: ['acts', 'stress', 'words'] },
+    { id: 'chores', title: 'Take the Saturday chores so they can sleep in', why: 'Log it after, and they confirm it like anything else.', fits: ['acts', 'stress'] },
+    { id: 'coffee', title: 'Make their coffee or tea every morning for a week', why: 'Small and often adds up.', fits: ['acts', 'time'] },
+    { id: 'evening', title: 'Plan an evening at home, phones away', why: 'Your full attention is the gift.', fits: ['time'] },
+    { id: 'letter', title: 'Write down three things you’ve noticed and love about them', why: 'Specific beats general.', fits: ['words'] },
+    { id: 'errand', title: 'Take one errand off their list this week', why: 'Ask which one would help most.', fits: ['acts', 'stress'] },
+    { id: 'walk', title: 'A walk to somewhere they like, your idea, your planning', why: 'The planning is part of the gift.', fits: ['time', 'touch'] },
+    { id: 'fix', title: 'Fix the small thing that’s been bothering them', why: 'It says “I noticed.”', fits: ['acts'], cost: 'Little or nothing' },
+    { id: 'hug', title: 'A long hug when they get home, before anything else', why: 'Ten seconds is longer than it sounds.', fits: ['touch'] },
+    { id: 'dinner', title: 'Cook their favorite dinner, and clear up after', why: 'The clearing up is the gift.', fits: ['acts', 'time'], cost: 'The cost of groceries' },
+    { id: 'playlist', title: 'Make a playlist of songs that remind you of them', why: 'Tell them why one of the songs is there.', fits: ['words'] },
+    { id: 'redo', title: 'Recreate your first date, as close as you can', why: 'The remembering is the gift.', fits: ['time'], cost: 'Little or nothing' },
+    { id: 'help', title: 'Ask what’s been weighing on them, then handle one piece of it', why: 'Listening first is half of it.', fits: ['acts', 'stress', 'words'] },
   ],
   hardDay: [
     { title: 'Clear your evening', meta: 'Be home, phone away' },
@@ -126,15 +127,19 @@ export const GIFTS: Pack = {
     repair: 'A gift can say sorry. It can’t do the repair for you. Start with the repair, in your own words. A small thing afterwards can help, once you’ve talked.',
     credit: 'I won’t suggest credit or paying later. Here are ideas within what you’ve set.',
     overCeiling: (_asked, ceiling) => `That’s above the $${ceiling} you set for this, so I’ll stay at $${ceiling}.`,
-    range: (lo, hi, occ, ceiling) => `For a ${occ}, most people land somewhere between $${lo} and $${hi}. Specific beats expensive. Your ceiling is $${ceiling}. What feels comfortable to you?`,
+    range: (lo, hi, occ, ceiling) => `For ${/^[aeiou]/.test(occ) ? 'an' : 'a'} ${occ}, most people land somewhere between $${lo} and $${hi}. Specific beats expensive. Your ceiling is $${ceiling}. What feels comfortable to you?`,
     ideas: (c, rep) => `${rep ? `From what you’ve told me, ${rep} keeps coming up, so other ideas come first. ` : ''}Ideas up to $${c}, from what you’ve noticed and what’s near you:`,
     none: c => `Nothing from local partners fits under $${c} yet. Here’s something to do instead. Something you do yourself often means more anyway.`,
-    hardDay: r => `Today is a hard day for ${r}, so no shopping today. Clear your evening, take one thing off their plate, or just say you know what today is. Being there matters more than anything you could buy.`,
+    hardDay: r => `${r} shared that today is a hard day. Today isn’t a day for shopping. Clear your evening, take one thing off their plate, or let them know you’re thinking of them. You don’t need to know why, and being there matters more than anything you could buy.`,
     acts: r => `Here are things you can do for ${r} that cost little or nothing. Pick one you can actually do this week:`,
-    tightRange: (occ, c) => `There’s no right amount for a ${occ}. Small and specific usually lands better than big and general, and the things you do yourself often mean the most. Your ceiling is $${c}. Here are a few that cost little or nothing:`,
+    tightRange: (occ, c) => `There’s no right amount for ${/^[aeiou]/.test(occ) ? 'an' : 'a'} ${occ}. Small and specific usually lands better than big and general, and the things you do yourself often mean the most. Your ceiling is $${c}. Here are a few that cost little or nothing:`,
     habit: (rep, r) => `${rep ? `If ${rep} keeps coming up, ` : 'If it’s always the same thing, '}it’s usually because the day sneaks up and you grab what’s easy. Two things help: your reminders now come early, and this week’s noticing task gives you something real to go on. Here are ideas that aren’t ${rep ?? 'the usual'}, for ${r}:`,
     feelings: 'That sounds like it stung. Gifts that miss are worth talking about, not just fixing with the next one. The giving cards are a gentle way to hear what lands for each of you.',
     noMatch: (w, c) => `Nothing with ${w} from local partners fits under $${c} yet.`,
+    leftOut: (w, r, why) => `I’ve left ${w} out, because ${why}. Here are other ideas for ${r}:`,
+    points: 'Nothing you buy changes your score, and nothing ever will. A deposit counts when your partner confirms it, and what it cost never matters. If you want the score to move, do something they’ll feel, then log it.',
+    money: 'Not being able to spend much doesn’t say anything about how much you care. The things people remember are usually small and specific, and most of these cost little or nothing:',
+    zero: 'You’ve set this to $0, so here are things that cost nothing:',
     matched: (w, c) => `Here’s what local partners have with ${w}, up to $${c}:`,
     hello: r => `Ask me about a gift, a plan or a budget for ${r}. I keep to your ceiling and I’ll always offer something to do instead of buy.`,
   },

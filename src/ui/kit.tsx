@@ -88,11 +88,11 @@ export function Steps({ step, of }: { step: number; of: number }) {
 
 /* ───────── controls ───────── */
 type BtnKind = 'primary' | 'secondary' | 'outline' | 'clay' | 'link'
-export function Btn({ kind = 'primary', to, onClick, children, disabled, type = 'button', busy, style, className = '' }:
-  { kind?: BtnKind; to?: string; onClick?: () => void; children: ReactNode; disabled?: boolean; type?: 'button' | 'submit'; busy?: boolean; style?: CSSProperties; className?: string }) {
+export function Btn({ kind = 'primary', to, onClick, children, disabled, type = 'button', busy, style, className = '', 'aria-label': ariaLabel }:
+  { kind?: BtnKind; to?: string; onClick?: () => void; children: ReactNode; disabled?: boolean; type?: 'button' | 'submit'; busy?: boolean; style?: CSSProperties; className?: string; 'aria-label'?: string }) {
   const cls = `btn btn-${kind} ${className}`
-  if (to && !disabled) return <Link className={cls} to={to} style={style}>{children}</Link>
-  return <button type={type} className={cls} onClick={onClick} disabled={disabled || busy} aria-busy={busy} style={style}>{children}</button>
+  if (to && !disabled) return <Link className={cls} to={to} style={style} aria-label={ariaLabel}>{children}</Link>
+  return <button type={type} className={cls} onClick={onClick} disabled={disabled || busy} aria-busy={busy} style={style} aria-label={ariaLabel}>{children}</button>
 }
 
 export function Row({ icon, title, meta, to, onClick, right, className = '' }:
@@ -181,6 +181,7 @@ export function Empty({ title, children, action }: { title: ReactNode; children?
 }
 
 export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label: string }) {
+  const closeRef = useRef(onClose); closeRef.current = onClose
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -189,7 +190,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     const focusables = () => [...(box.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])') ?? [])]
     requestAnimationFrame(() => (focusables()[0] ?? box.current)?.focus())
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
+      if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
       if (e.key !== 'Tab') return
       const f = focusables(); if (!f.length) return
       const first = f[0], last = f[f.length - 1]
@@ -199,7 +200,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     }
     window.addEventListener('keydown', k)
     return () => { window.removeEventListener('keydown', k); if (opener && document.contains(opener)) opener.focus() }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <>

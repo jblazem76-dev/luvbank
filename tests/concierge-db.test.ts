@@ -105,3 +105,21 @@ describe('Concierge · Rule 4 at the query layer', () => {
     expect((await as(db, alex, `select done from concierge_plans`))[0].done).toBe(true)
   })
 })
+
+describe('Concierge · round 12', () => {
+  it('listing links must be web addresses, and visits only hand back web addresses', async () => {
+    const { owner, item } = await shop()
+    for (const bad of ['javascript:alert(1)', 'not a link', 'stemsandroots.example/x'])
+      await expect(rpc(db, owner, 'concierge_seller_item', { p_id: item.id, p: { url: bad } })).rejects.toThrow(/https/)
+    await rpc(db, owner, 'concierge_seller_item', { p_id: item.id, p: { url: 'https://shop.example/pour' } })
+    expect((await rpc(db, owner, 'concierge_visit', { p_item: item.id })).url).toBe('https://shop.example/pour')
+    await expect(rpc(db, owner, 'concierge_seller_item', { p_id: item.id, p: { price_cents: 20000000 } })).rejects.toThrow()
+  })
+  it('the dashboard has numbers for each listing, still never who', async () => {
+    const { alex } = await pairedCouple(db)
+    const { owner, item } = await shop()
+    await rpc(db, alex, 'concierge_seen', { p_items: [item.id] })
+    const d = await rpc(db, owner, 'concierge_seller_dashboard')
+    expect(d.items[0].shown).toBe(1); expect(JSON.stringify(d)).not.toContain(alex)
+  })
+})

@@ -13,8 +13,9 @@ import m6 from '../../db/migrations/0006_paths.sql?raw'
 import m7 from '../../db/migrations/0007_privacy_controls.sql?raw'
 import m8 from '../../db/migrations/0008_concierge.sql?raw'
 import m9 from '../../db/migrations/0009_concierge_round11.sql?raw'
+import m10 from '../../db/migrations/0010_concierge_round12.sql?raw'
 
-const VERSION = 'v9'
+const VERSION = 'v10'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -44,7 +45,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9); await db.exec(m10)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }
@@ -313,7 +314,7 @@ const SHOPS: { name: string; kind: string; area: string; email?: string; items: 
     ['Three months of coffee', 'A bag every month, roasted that week.', 36, 'coffee', ['coffee', 'practical', 'food'], 'product', 3.0],
     ['Coffee tasting for two', 'An hour with the roaster, Sunday afternoons.', 40, 'experience', ['coffee', 'together', 'class'], 'experience', 3.0]] },
   { name: 'Night Off', kind: 'Babysitting and pet sitting', area: 'Citywide', items: [
-    ['Four hours of babysitting', 'Vetted sitters. Book a week ahead.', 80, 'service', ['kids', 'babysitting', 'practical', 'together'], 'service', 0]] },
+    ['Four hours of babysitting', 'Vetted sitters. Book a week ahead.', 80, 'service', ['kids', 'babysitting', 'practical', 'night off'], 'service', 0]] },
   { name: 'Fresh Start Cleaning', kind: 'Home cleaning', area: 'Citywide', items: [
     ['A full home clean', 'Two people, about three hours.', 110, 'service', ['cleaning', 'home', 'practical', 'stress', 'chores'], 'service', 0]] },
   { name: 'Leaf and Kettle', kind: 'Tea shop', area: 'Lakeside', items: [

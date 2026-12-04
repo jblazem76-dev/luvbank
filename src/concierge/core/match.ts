@@ -40,7 +40,7 @@ const itemWords = (it: Item) => new Set([...it.tags, it.category].map(norm))
  * 5. there is always something to do instead of buy.
  */
 export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: number, today: Date,
-  opts: { exclude?: string[]; limit?: number; only?: string[]; actsFirst?: boolean; acts?: number } = {}): MatchResult {
+  opts: { exclude?: string[]; limit?: number; only?: string[]; actsFirst?: boolean; acts?: number; avoid?: string[] } = {}): MatchResult {
   if (isHardDay(s, today)) return { hardDay: true, groups: [], ceilingCents }
   const stop = new Set(pack.stopwords); const generic = new Set(pack.genericTags.map(norm))
   const turnedDown = new Set(s.feedback.map(f => f.item_id))
@@ -53,6 +53,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
     ...(shared?.meant ? [{ body: shared.meant, tag: 'likes', shared: true }] : [])]
   const exclude = new Set((opts.exclude ?? []).flatMap(x => [x, ...(pack.categoryWords[x] ?? [])]).map(norm))
   const only = opts.only ? new Set(opts.only.map(norm)) : null
+  const avoid = new Set(opts.avoid ?? [])
   const repeat = repeatOf(s, pack); const repeatCat = repeatCategory(s, pack)
   const day = today.toISOString().slice(0, 10)
 
@@ -63,7 +64,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
     const iw = itemWords(it)
     if ([...iw].some(w => dislikes.has(w) && !generic.has(w))) continue
     if ([...iw].some(w => exclude.has(w))) continue
-    if (only && ![...iw].some(w => only.has(w))) continue
+    if (only && ![...iw, ...words(it.title, stop)].some(w => only.has(w))) continue
     let score = 0; let why = ''; let reason: Idea['reason'] = 'more'
     for (const n of positive) {
       const hit = words(n.body, stop).filter(w => iw.has(w))
@@ -82,6 +83,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
     if (s.language === 'acts' && it.kind === 'service') score += 1
     const isRepeat = !!repeatCat && (it.category === repeatCat || iw.has(norm(repeatCat)))
     if (isRepeat) score -= 4
+    if (avoid.has(it.id)) score -= 5 // shown in the last answers: give something else a turn
     if (!why) why = it.kind === 'experience' ? 'Something to do together, from a local partner.' : it.kind === 'service' ? 'Help from a local partner.' : 'From a local partner.'
     ideas.push({ key: it.id, reason, why, item: it, score, repeat: isRepeat ? `Close to what you usually give (${repeat}).` : undefined })
   }
@@ -90,7 +92,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
   const limit = opts.limit ?? 3
   const by = (r: Idea['reason']) => ideas.filter(i => i.reason === r).sort(sortFn).slice(0, limit)
   const groups: Group[] = []
-  const acts: Group = { reason: 'act', title: 'Instead of buying', ideas: pickActs(pack, s, today, opts.acts ?? 3).map(a => ({ key: a.id, reason: 'act' as const, why: a.why, act: a, score: 0 })) }
+  const acts: Group = { reason: 'act', title: 'Instead of buying', ideas: pickActs(pack, s, today, opts.acts ?? 3, avoid).map(a => ({ key: a.id, reason: 'act' as const, why: a.why, act: a, score: 0 })) }
   if (opts.actsFirst) groups.push(acts)
   const noticed = by('noticed'); if (noticed.length) groups.push({ reason: 'noticed', title: 'Because you noticed', ideas: noticed })
   const sh = by('shared'); if (sh.length) groups.push({ reason: 'shared', title: 'Because they shared', ideas: sh })
@@ -100,7 +102,7 @@ export function match(pack: Pack, items: Item[], s: Signals, ceilingCents: numbe
 }
 
 /** Things to do instead of buy: the ones that fit first, then the rest in a weekly rotation so all of them come round. */
-export function pickActs(pack: Pack, s: Signals, today: Date = new Date(), n = 3): Act[] {
+export function pickActs(pack: Pack, s: Signals, today: Date = new Date(), n = 3, avoid: Set<string> = new Set()): Act[] {
   const want = new Set<string>()
   if (s.notes.some(x => x.tag === 'stress')) want.add('stress')
   if (s.language) want.add(s.language)
@@ -108,7 +110,7 @@ export function pickActs(pack: Pack, s: Signals, today: Date = new Date(), n = 3
   if (s.partner?.shared && s.partner.answers?.kind === 'use') want.add('acts')
   const week = Math.floor(+today / (7 * 86400000))
   const ranked = pack.acts.map((a, i) => ({ a, fit: a.fits.filter(f => want.has(f)).length, turn: (i + week) % pack.acts.length }))
-    .sort((x, y) => y.fit - x.fit || x.turn - y.turn)
+    .sort((x, y) => Number(avoid.has(x.a.id)) - Number(avoid.has(y.a.id)) || y.fit - x.fit || x.turn - y.turn)
   return ranked.slice(0, n).map(x => x.a)
 }
 
@@ -122,7 +124,7 @@ export function topIdeas(r: { groups: Group[] }, n = 2, acts = 1): Idea[] {
 /** Words in a message that name something in the catalog ("plants", "orchid"), and ones that look like a thing but aren't listed. */
 export function productWords(pack: Pack, items: Item[], message: string): { hits: string[]; misses: string[] } {
   const stop = new Set([...pack.stopwords, 'idea', 'gift', 'something', 'birthday', 'anniversary', 'present', 'under', 'around', 'about', 'dollar', 'buck', 'week', 'cheap', 'expensive', 'money', 'tight', 'free', 'want', 'need', 'help', 'good', 'amount', 'spend', 'what', 'should', 'could', 'would', 'give', 'getting', 'thing', 'nothing', 'cost', 'buying', 'instead', 'more', 'less', 'again', 'anything', 'except', 'other', 'than', 'please', 'love', 'like', 'nice', 'great', 'special', 'just', 'because', 'thank', 'hard', 'rough', 'tough', 'stressed', 'whole', 'night', 'before', 'stop', 'always', 'every', 'time', 'same', 'messed', 'sorry', 'today', 'tomorrow', 'year', 'month', 'girlfriend', 'boyfriend', 'wife', 'husband', 'partner'])
-  const vocab = new Set(items.flatMap(i => [...itemWords(i)]))
+  const vocab = new Set(items.flatMap(i => [...itemWords(i), ...words(i.title, new Set(pack.stopwords))]))
   const ws = [...new Set(words(message, stop))]
   const known = new Set(Object.values(pack.categoryWords).flat().map(norm))
   return { hits: ws.filter(w => vocab.has(w)), misses: ws.filter(w => !vocab.has(w) && known.has(w)) }

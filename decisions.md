@@ -199,3 +199,17 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - **The receiving side keeps its promise.** Sharing is a switch at the top that takes effect at once. With sharing on, the giver sees the shared answers in full ("What Sam shared"), and Wren uses "what makes a gift miss" and "a gift that meant a lot". Hard days: the giver's phone learns only whether today is a hard day, never the list of dates.
 - **Plans save themselves** as you go, including changes made while a save is running. One plan per day on the home screen. "How did it go?" appears once the day has come. After "It missed", the next step is the giving cards, not logging a deposit.
 - **Accessibility.** Sheets take focus, keep it and give it back. Wren's replies are read out. Focus moves to each new question. Chip rows are single radio groups with arrow keys. Titles wrap instead of hiding behind Quick exit at large text. Toasts sit at the bottom, clear of Quick exit. The help card stays for the rest of the visit once it appears. "Paid placement" wraps instead of being cut off.
+
+## Concierge round 12 fixes (synthetic test round 12, six testers)
+
+- Wren reads "not flowers", "anything but", "no more" as a rule-out, never a search. It names the person's own word back to them.
+- When something exists but was ruled out by a note or by what the partner shared, Wren says why. It never claims the thing isn't there.
+- Monitoring ("who is she texting", "where is she"), buying points and money worries each get their own reply before any ideas.
+- Wren rotates: ideas shown in the last few replies drop down so the same three don't repeat. The "close to what you usually give" note shows once per chat.
+- Chat cards show the shop's name and what an act costs. Acts carry an honest cost ("The cost of groceries", "Little or nothing"); "Free" is gone.
+- A hard-day reply is shown for that moment only and never stored in the giver's chat.
+- The plan's Done waits for the save, and leaving mid-edit saves on the way out. The picker only offers what fits the money left.
+- Tight or unsure spenders start from the lower ceilings.
+- Shops: links must start with http:// or https:// (checked in the database, migration 0010), price capped, and each listing shows its own shown and visit counts.
+- "What your partner can see" now lists the Concierge lines: receiving answers only if shared, hard days only as "today is a hard day".
+- Accessibility: sheets keep focus while open, rows don't overlap at 200% text, toasts never block taps, focus lands on the heading after a route change, and Edit/Delete buttons name their listing.

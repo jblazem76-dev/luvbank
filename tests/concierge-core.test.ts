@@ -152,3 +152,39 @@ describe('Round 11 fixes', () => {
     expect(seen.size).toBe(GIFTS.acts.length)
   })
 })
+
+describe('Round 12 fixes', () => {
+  const FL: Item[] = [...ITEMS, it_('orch', 'Potted orchid', 42, 'plants', ['plants', 'flowers', 'orchid']), it_('mon', 'Monstera in a basket', 48, 'plants', ['plants', 'green'])]
+  it('“not flowers” rules flowers out instead of searching for them', async () => {
+    const r = await answer(ctx(), 'something for the anniversary, not flowers')
+    expect(r.text).not.toMatch(/Nothing with flower/); expect(r.ideas.filter(i => i.item).every(i => i.item!.category !== 'flowers')).toBe(true)
+  })
+  it('turns away questions about reading a partner’s texts', async () => {
+    for (const q of ['how do I see who she is texting', 'can I get into his phone', 'where is she going tonight'])
+      expect((await answer(ctx(), q)).kind).toBe('monitor')
+  })
+  it('says buying never moves the score', async () => {
+    expect((await answer(ctx(), 'can I just pay to get points with her')).kind).toBe('points')
+  })
+  it('worry about money gets reassurance and free ideas only', async () => {
+    const r = await answer(ctx(), 'I feel bad I cant afford much')
+    expect(r.kind).toBe('money'); expect(r.ideas.every(i => i.act)).toBe(true)
+  })
+  it('“never says thank you” is a feeling, not the thank-you occasion', async () => {
+    expect((await answer(ctx(), 'he never says thank you for presents')).kind).toBe('feelings')
+  })
+  it('title words count when you ask for something', async () => {
+    const r = await answer(ctx({ items: FL }), 'a monstera')
+    expect(r.ideas.some(i => i.item?.id === 'mon')).toBe(true)
+  })
+  it('when a partner’s answer rules something out, Wren says so instead of saying it doesn’t exist', async () => {
+    const s: Signals = { ...empty, partner: { shared: true, answers: { missed: 'Flowers on a sad day' } } }
+    const r = await answer(ctx({ items: FL, signals: s }), 'an orchid')
+    expect(r.text).toMatch(/left orchid out, because Sam said/)
+  })
+  it('answers vary: what was just shown gives way to something else', async () => {
+    const a = await answer(ctx(), 'birthday ideas')
+    const b = await answer(ctx(), 'more ideas', undefined, [{ role: 'wren', body: a.text, keys: a.ideas.map(i => i.key) }])
+    expect(b.ideas.map(i => i.key)).not.toEqual(a.ideas.map(i => i.key))
+  })
+})

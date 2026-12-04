@@ -9,7 +9,8 @@ export function Partners() {
   const [f, setF] = useState({ name: '', kind: '', area: '', url: '' })
   const blank = { title: '', blurb: '', price: '', kind: 'product', category: 'gift', tags: '', url: '' }
   const [item, setItem] = useState(blank); const [adding, setAdding] = useState(false); const [editing, setEditing] = useState<string | null>(null); const [confirmDel, setConfirmDel] = useState<string | null>(null)
-  const priceOk = /^\$?\s*\d{1,5}(\.\d{1,2})?$/.test(item.price.trim()) && Number(item.price.replace(/[^0-9.]/g, '')) > 0
+  const priceOk = /^\$?\s*\d{1,5}(\.\d{1,2})?$/.test(item.price.trim()) && Number(item.price.replace(/[^0-9.]/g, '')) > 0 && Number(item.price.replace(/[^0-9.]/g, '')) <= 100000
+  const urlOk = (u: string) => !u.trim() || /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(u.trim())
   if (d.loading) return <Screen><Top back title="Local partners" /><Body><Skeleton h={200} /></Body></Screen>
   if (d.error) return <Screen><Top back title="Local partners" /><Body><ErrorBox onRetry={d.retry}>{d.error}</ErrorBox></Body></Screen>
   if (!d.data) return (
@@ -24,9 +25,10 @@ export function Partners() {
         <Field label="What you do" id="sk"><input id="sk" className="input" value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })} placeholder="Florist, bakery, day spa" /></Field>
         <Field label="Neighborhood" id="sa"><input id="sa" className="input" value={f.area} onChange={e => setF({ ...f, area: e.target.value })} /></Field>
         <Field label="Your website" id="su" hint="Orders happen here. LuvBank never takes payment."><input id="su" className="input" inputMode="url" value={f.url} onChange={e => setF({ ...f, url: e.target.value })} placeholder="https://" /></Field>
+        {!urlOk(f.url) && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a full web address that starts with https://</p>}
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn disabled={!f.name.trim()} busy={busy} onClick={async () => { const r = await run('concierge_apply_seller', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_url: f.url }); if (r) { d.retry(); toast('Application received. We check every shop by hand before it appears.') } }}>Apply</Btn></Bar>
+      <Bar><Btn disabled={!f.name.trim() || !urlOk(f.url)} busy={busy} onClick={async () => { const r = await run('concierge_apply_seller', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_url: f.url }); if (r) { d.retry(); toast('Application received. We check every shop by hand before it appears.') } }}>Apply</Btn></Bar>
     </Screen>)
   const s = d.data.seller, items: any[] = d.data.items
   const saveItem = async () => {
@@ -53,23 +55,25 @@ export function Partners() {
           <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span className="t-h3">{i.title}</span><span className="t-num">{dollars(i.price_cents)}</span></span>
           {i.blurb && <span className="t-small">{i.blurb}</span>}
           <span className="t-small">Matched on: {(i.tags ?? []).length ? i.tags.join(', ') : 'no words yet. Add some so people find it.'}</span>
+          <span className="t-small">This month: shown {i.shown ?? 0} · visits {i.visits ?? 0}</span>
           <span className="t-small">{i.url ? `Link: ${i.url}` : s.url ? `Link: your website (${s.url})` : 'No link yet. Add one so people can buy.'}</span>
           <Switch checked={i.active} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { active: v } })) d.retry() }} label="Shown to people" meta={i.active ? 'On' : 'Hidden'} />
           <Switch checked={i.sponsored} disabled={!i.sponsored} onChange={async v => { if (await run('concierge_seller_item', { p_id: i.id, p: { sponsored: v } })) d.retry() }} label="Feature this listing" meta={i.sponsored ? 'On. Marked “Paid placement”. It never moves you up the list.' : 'Not available yet. When it is, you’ll see the price first. It adds a “Paid placement” label and never moves you up the list.'} />
-          <div className="btn-row"><Btn kind="secondary" onClick={() => edit(i)}>Edit</Btn>
-            {confirmDel === i.id ? <Btn kind="clay" onClick={async () => { if (await run('concierge_seller_delete_item', { p_id: i.id })) { setConfirmDel(null); d.retry(); toast('Listing deleted.') } }}>Delete for good</Btn>
-              : <Btn kind="secondary" onClick={() => setConfirmDel(i.id)}>Delete</Btn>}</div>
+          <div className="btn-row"><Btn kind="secondary" aria-label={`Edit ${i.title}`} onClick={() => edit(i)}>Edit</Btn>
+            {confirmDel === i.id ? <Btn kind="clay" aria-label={`Delete ${i.title} for good`} onClick={async () => { if (await run('concierge_seller_delete_item', { p_id: i.id })) { setConfirmDel(null); d.retry(); toast('Listing deleted.') } }}>Delete for good</Btn>
+              : <Btn kind="secondary" aria-label={`Delete ${i.title}`} onClick={() => setConfirmDel(i.id)}>Delete</Btn>}</div>
           {confirmDel === i.id && <Btn kind="link" onClick={() => setConfirmDel(null)}>Keep it</Btn>}
         </div>)}
         {adding ? <div className="card">
           <Field label="What is it?" id="it"><input id="it" className="input" value={item.title} onChange={e => setItem({ ...item, title: e.target.value })} /></Field>
           <Field label="One line about it" id="ib"><input id="ib" className="input" value={item.blurb} onChange={e => setItem({ ...item, blurb: e.target.value })} /></Field>
           <Field label="Price in dollars" id="ip"><input id="ip" className="input" inputMode="decimal" aria-invalid={!!item.price && !priceOk} value={item.price} onChange={e => setItem({ ...item, price: e.target.value })} placeholder="45" /></Field>
-          {!!item.price && !priceOk && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a number, like 45 or 45.50.</p>}
+          {!!item.price && !priceOk && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a number up to 100000, like 45 or 45.50.</p>}
           <Field label="Link to buy it" id="iu" hint="Leave blank to use your website."><input id="iu" className="input" inputMode="url" value={item.url} onChange={e => setItem({ ...item, url: e.target.value })} placeholder="https://" /></Field>
+          {!urlOk(item.url) && <p className="t-small" role="alert" style={{ color: 'var(--clay)' }}>Use a full web address that starts with https://</p>}
           <Field label="Words people might use for it" id="ig" hint="Comma separated. This is how it gets matched to what people notice: coffee, plants, scarf."><input id="ig" className="input" value={item.tags} onChange={e => setItem({ ...item, tags: e.target.value })} /></Field>
           {error && <ErrorBox>{error}</ErrorBox>}
-          <div className="btn-row"><Btn kind="secondary" onClick={() => { setAdding(false); setEditing(null); setItem(blank) }}>Cancel</Btn><Btn disabled={!item.title.trim() || !priceOk} busy={busy} onClick={saveItem}>{editing ? 'Save changes' : 'Add listing'}</Btn></div>
+          <div className="btn-row"><Btn kind="secondary" onClick={() => { setAdding(false); setEditing(null); setItem(blank) }}>Cancel</Btn><Btn disabled={!item.title.trim() || !priceOk || !urlOk(item.url)} busy={busy} onClick={saveItem}>{editing ? 'Save changes' : 'Add listing'}</Btn></div>
         </div> : <Row icon="plus" title="Add a listing" onClick={() => setAdding(true)} />}
         <Btn kind="link" to="/start">Use LuvBank for yourself too</Btn>
       </Body>
