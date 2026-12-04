@@ -51,7 +51,11 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
 
 export function Top({ title, back, close, right, onBack }: { title?: ReactNode; back?: string | true; close?: string | true; right?: ReactNode; onBack?: () => void }) {
   const nav = useNavigate()
-  const go = (to: string | true | undefined) => () => { if (onBack) return onBack(); if (to === true || to === undefined) nav(-1); else nav(to) }
+  // "Back" with no target follows history, unless this screen was opened by a link (nothing to go back to): then Home.
+  const go = (to: string | true | undefined) => () => {
+    if (onBack) return onBack()
+    if (to === true || to === undefined) { if ((window.history.state?.idx ?? 0) > 0) nav(-1); else nav('/', { replace: true }) } else nav(to)
+  }
   return (
     <div className="top">
       {(back || close) && (
@@ -59,7 +63,7 @@ export function Top({ title, back, close, right, onBack }: { title?: ReactNode; 
           <Icon name={close ? 'close' : 'back'} size={24} />
         </button>
       )}
-      {title ? <h1 className="t-h3" style={{ fontSize: 20, fontWeight: 700, flex: 1, margin: 0, minWidth: 0 }}>{title}</h1> : <span style={{ flex: 1 }} />}
+      {title ? <h1 className="t-h3" style={{ fontSize: '1.25rem', fontWeight: 700, flex: 1, margin: 0, minWidth: 0 }}>{title}</h1> : <span style={{ flex: 1 }} />}
       {right}
     </div>
   )

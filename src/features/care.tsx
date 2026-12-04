@@ -14,7 +14,7 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
   const l = LINES[k]
   return (
     <div className="card a-in">
-      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: 14 }}>{l.how}</p><p className="t-small">{l.more}</p>
+      <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more}</p>
       <div className="btn-row"><a className="btn btn-primary" href={l.call}><Icon name="phone" size={18} />Call</a><a className="btn btn-secondary" href={l.text}>Text</a></div>
     </div>
   )
@@ -23,7 +23,7 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
  *  the notes screen until the app is closed and opened again. */
 export function quickExit() { try { sessionStorage.setItem('lb-exited', '1') } catch { /* fine */ } relock() }
 export function QuickExitButton() {
-  return <Link to="/leave" onClick={quickExit} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: 14 }} replace><Icon name="exit" size={16} />Quick exit</Link>
+  return <Link to="/leave" onClick={quickExit} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: '0.875rem' }} replace><Icon name="exit" size={16} />Quick exit</Link>
 }
 
 export function SafetyHub() {
@@ -37,9 +37,9 @@ export function SafetyHub() {
         <LineCard k="dv" /><LineCard k={988} />
         {paired
           ? <Row icon="people" title="Find a couples counselor" meta="When things feel stuck, but safe" onClick={() => window.open('https://www.psychologytoday.com/us/therapists/couples-counseling', '_blank', 'noopener')} />
-          : <Row icon="people" title="Find a therapist" meta="For you, on your own terms" onClick={() => window.open('https://www.psychologytoday.com/us/therapists', '_blank', 'noopener')} />}
+          : <Row icon="heart" title="Find a therapist" meta="Opens psychologytoday.com in a new tab" onClick={() => window.open('https://www.psychologytoday.com/us/therapists', '_blank', 'noopener')} />}
         <div className="card soft"><p className="t-h3">{paired ? 'Is this app right for you right now?' : 'If someone checks your phone'}</p>
-          <p className="t-body" style={{ fontSize: 14 }}>{paired
+          <p className="t-body" style={{ fontSize: '0.875rem' }}>{paired
             ? 'LuvBank is for two people who both feel safe. If your partner checks your phone, controls your money or time, or you’re afraid of how they’ll react, a tracking app can make things worse. The hotline can help you think it through.'
             : 'If someone you live with or date checks your phone, turn on app lock in Settings and set notifications to Discreet. If you’re afraid of how someone will react, the hotline can help you think it through.'}</p></div>
         <p className="t-small">Quick exit sits at the top of this screen and every private screen. One tap shows a plain notes screen. With app lock on, going back asks for your code. Without it, close the app and open it again to come back.</p>
@@ -66,7 +66,11 @@ export function PrivateResources() {
 
 /** Quick exit: a plain notes screen. Nothing on it says LuvBank. History replaced so Back doesn't return. */
 export function QuietExit() {
-  if (typeof document !== 'undefined') document.title = 'Notes'
+  if (typeof document !== 'undefined') {
+    document.title = 'Notes'
+    // No LuvBank icon in the tab either.
+    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach(l => { l.href = 'data:,' })
+  }
   return (
     <div className="screen" style={{ background: '#FFFFFF', color: '#1C1A22' }}>
       <div style={{ padding: '54px 20px 12px' }}><h1 style={{ margin: 0, font: '700 30px/1.1 system-ui, sans-serif' }}>Notes</h1><p style={{ margin: '4px 0 0', color: '#8A8A8E', font: '400 13px system-ui' }}>2 notes</p></div>
@@ -89,7 +93,7 @@ export function PauseRequest() {
         <h1 className="t-h1">Ask for some space</h1>
         <p className="t-body sec">Sometimes you both need a break from the app, not from each other. While you’re taking space:</p>
         {['Both scores freeze. Nothing is gained or lost.', 'No new entries, and Nibble stops.', 'Your history stays, read-only.', 'Either of you can end it any time.'].map(l =>
-          <p key={l} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><Icon name="check" size={18} color="var(--accent)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
+          <p key={l} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><Icon name="check" size={18} color="var(--accent)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
         <Field label={`A note for ${partner} (optional)`} id="n" hint={`${partner} will see this.`}><textarea id="n" className="textarea" value={note} onChange={e => setNote(e.target.value)} /></Field>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
@@ -125,7 +129,7 @@ export function PauseView() {
       <Body>
         <h1 className="t-h1">{partner} asked to take some space</h1>
         {p.note && <div className="card soft"><p className="t-label">{partner} says</p><p className="t-body">{quoteIt(p.note)}</p></div>}
-        <p className="t-body" style={{ fontSize: 14 }}>If you accept, both scores freeze and the app goes quiet. Either of you can end it any time. If you don’t answer within 24 hours, nothing changes.</p>
+        <p className="t-body" style={{ fontSize: '0.875rem' }}>If you accept, both scores freeze and the app goes quiet. Either of you can end it any time. If you don’t answer within 24 hours, nothing changes.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} onClick={async () => { if (await run('accept_pause', { p_id: id })) nav('/') }}>Accept</Btn><Btn kind="link" to="/">Not now</Btn></Bar>
@@ -220,7 +224,7 @@ export function LifeHard() {
         <h1 className="t-h1">We’re sorry</h1>
         <p className="t-body">For the next 7 days, LuvBank goes gentler for you:</p>
         {['Anything named about you weighs half as much.', `Support ${partner} gives you counts for more.`, 'Your accountant drops all score talk.', 'Nibble pauses, and gift ideas are hidden.'].map(l =>
-          <p key={l} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><Icon name="heart" size={18} color="var(--accent)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
+          <p key={l} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><Icon name="heart" size={18} color="var(--accent)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
         <Switch checked={tell} onChange={setTell} label={`Tell ${partner} what happened`} meta={tell ? `${partner} sees your words.` : `Off: ${partner} sees only that a gentler week is on`} />
         {tell && <textarea className="textarea a-in" aria-label="What happened" value={body} onChange={e => setBody(e.target.value)} />}
         <p className="t-small">What you share here is private to you unless you turn this on.</p>
@@ -331,7 +335,7 @@ export function NudgeReceived() {
         {!n ? <Skeleton h={160} /> : <>
           <h1 className="t-h1">{kindLabel === 'Brave' ? `${partner} would like to talk` : `${partner} sent a gentle reminder`}</h1>
           <div className="card soft"><p className="t-label">{partner} {kindLabel === 'Brave' ? 'asks' : 'says'}</p><p className="t-body">{quoteIt(text)}{n.words ? ` ${n.words}` : ''}</p></div>
-          <p className="t-body" style={{ fontSize: 14 }}>{kindLabel === 'Brave' ? 'Pick a time that works, or say this week isn’t good. Either answer is fine.' : 'No effect on the score by itself.'}</p>
+          <p className="t-body" style={{ fontSize: '0.875rem' }}>{kindLabel === 'Brave' ? 'Pick a time that works, or say this week isn’t good. Either answer is fine.' : 'No effect on the score by itself.'}</p>
         </>}
       </Body>
       {n?.card.startsWith('Brave') && <Bar>
@@ -360,7 +364,7 @@ export function StillWaiting() {
             <div className="btn-row"><Btn kind="secondary" onClick={() => toast('Left as it is.')}>Leave it</Btn><Btn kind="secondary" onClick={() => run('withdraw_deposit', { p_id: i.id })}>Take it back</Btn></div>
           </div>))}
         <div className="card soft" style={{ flexDirection: 'row', alignItems: 'center' }}><Character who={me?.profile?.accountant ?? 'owl'} size={48} />
-          <span style={{ fontSize: 14 }}>{partner} has been quiet for a while. That can mean busy, or tired. It isn’t a verdict on you.</span></div>
+          <span style={{ fontSize: '0.875rem' }}>{partner} has been quiet for a while. That can mean busy, or tired. It isn’t a verdict on you.</span></div>
         <Btn kind="link" to="/check-in">Talk about it in person</Btn>
       </Body>
     </Screen>
@@ -379,8 +383,8 @@ export function CheckIn() {
         <p className="t-body sec">Rather than more notifications, here’s a gentle way to talk about it in person.</p>
         {['Pick a calm moment, using your Good Time to Talk card if you have one.', `Open with how you feel, not what ${partner} hasn’t done: “I miss us using this together.”`,
           'Ask, don’t assume: “Is it still useful for you? What would make it easier?”', 'Agree together what happens next, including stopping. That’s allowed.'].map((l, i) =>
-          <p key={i} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{i + 1}</b>{l}</p>)}
-        <div className="card soft"><p className="t-label">An option</p><p className="t-body" style={{ fontSize: 14 }}>Switch to Solo mode while staying paired. You keep logging for yourself; nothing is deleted, and {partner} can rejoin any time.</p></div>
+          <p key={i} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{i + 1}</b>{l}</p>)}
+        <div className="card soft"><p className="t-label">An option</p><p className="t-body" style={{ fontSize: '0.875rem' }}>Switch to Solo mode while staying paired. You keep logging for yourself; nothing is deleted, and {partner} can rejoin any time.</p></div>
       </Body>
       <Bar><Btn to="/games/good_time">Open our Good Time card</Btn><Btn kind="secondary" onClick={async () => { await run('update_profile', { p: { start_path: 'solo' } }); toast('Solo mode is on. You’re still paired.') }}>Switch to Solo, stay paired</Btn></Bar>
     </Screen>

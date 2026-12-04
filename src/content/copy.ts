@@ -1,12 +1,12 @@
 // Product copy taken from the approved canvas. Copy is final unless marked otherwise.
 export type Lang = 'words' | 'time' | 'acts' | 'touch' | 'gifts'
 
-export const LANGS: Record<Lang, { title: string; meta: string; short: string }> = {
-  words: { title: 'Words', meta: 'Hearing it said: thanks, praise, “I love you”', short: 'words' },
-  time: { title: 'Quality time', meta: 'Undivided attention, time that’s just ours', short: 'quality time' },
-  acts: { title: 'Acts of service', meta: 'Something taken off my plate', short: 'acts of service' },
-  touch: { title: 'Physical touch', meta: 'A hand, a hug, sitting close', short: 'touch' },
-  gifts: { title: 'Gifts', meta: 'Something small that says “I thought of you”', short: 'gifts' },
+export const LANGS: Record<Lang, { title: string; meta: string; give: string; short: string }> = {
+  words: { title: 'Words', meta: 'Hearing it said: thanks, praise, “I love you”', give: 'Saying it: thanks, praise, “I love you”', short: 'words' },
+  time: { title: 'Quality time', meta: 'Undivided attention, no phones', give: 'Giving my full attention', short: 'quality time' },
+  acts: { title: 'Acts of service', meta: 'Something taken off my plate', give: 'Taking something off their plate', short: 'acts of service' },
+  touch: { title: 'Physical touch', meta: 'A hand, a hug, sitting close', give: 'A hand, a hug, sitting close', short: 'touch' },
+  gifts: { title: 'Gifts', meta: 'Something small that says “I thought of you”', give: 'Something small that says “I thought of you”', short: 'gifts' },
 }
 export const LANG_ORDER: Lang[] = ['words', 'time', 'acts', 'touch', 'gifts']
 

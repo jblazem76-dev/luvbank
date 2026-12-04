@@ -35,7 +35,7 @@ export function SignUpEmail() {
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">Nothing counts until the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, and for single life before that. Anything you share only counts once the other person says it did.</p>
         <form className="list" onSubmit={e => { e.preventDefault(); submit() }}>
           <Field label="Email" id="em"><input id="em" className="input" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></Field>
           <Field label="Password" id="pw" hint="At least 8 characters."><input id="pw" className="input" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} required minLength={8} /></Field>
@@ -141,7 +141,7 @@ export function JoinCode() {
         <p className="t-small">It looks like LUV-7Q4K-M2XD. It works once and lasts 7 days.</p>
         <Field label="Invite code" id="code">
           <input id="code" className="input" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="LUV-0000-0000" autoCapitalize="characters"
-            style={{ fontSize: 22, letterSpacing: '.12em', fontWeight: 700, textAlign: 'center' }} />
+            style={{ fontSize: '1.375rem', letterSpacing: '.12em', fontWeight: 700, textAlign: 'center' }} />
         </Field>
         {err && <ErrorBox title="That code didn’t work">{err}</ErrorBox>}
         <p className="t-small">Joining doesn’t share anything yet. You’ll see exactly what each of you can see before you say yes.</p>
@@ -170,7 +170,7 @@ function PhoneEntry({ returning }: { returning?: boolean }) {
   return (
     <form className="list" onSubmit={e => { e.preventDefault(); send() }}>
       <Field label="Your mobile number" id="ph" hint={returning ? undefined : 'Only you see your number.'}>
-        <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={raw} onChange={e => setRaw(e.target.value)} placeholder="(555) 123-4567" required style={{ fontSize: 20, letterSpacing: '.02em' }} />
+        <input id="ph" className="input" type="tel" inputMode="tel" autoComplete="tel" value={raw} onChange={e => setRaw(e.target.value)} placeholder="(555) 123-4567" required style={{ fontSize: '1.25rem', letterSpacing: '.02em' }} />
       </Field>
       {err && <ErrorBox title="The code wasn’t sent">{err}</ErrorBox>}
       <Btn type="submit" busy={busy} disabled={!raw.trim()}>{busy ? 'Sending…' : 'Text me a code'}</Btn>
@@ -187,7 +187,7 @@ export function SignUp() {
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
-        <p className="t-small a-in d4">Nothing counts until the other person says it did.</p>
+        <p className="t-small a-in d4">For couples, and for single life before that. Anything you share only counts once the other person says it did.</p>
         <PhoneEntry />
       </Body>
       <Bar>
@@ -209,7 +209,7 @@ export function LogIn() {
         <PhoneEntry returning />
         {be.mode === 'demo' && <DemoPeople />}
       </Body>
-      <Bar><Btn kind="link" to="/login/email">Log in with email instead</Btn></Bar>
+      <Bar><Btn kind="link" to="/login/email">Log in with email instead</Btn><Btn kind="link" to="/signup">New here? Sign up</Btn></Bar>
     </Screen>
   )
 }
@@ -249,7 +249,7 @@ export function PhoneCode() {
         <Field label="Code" id="otp">
           <input id="otp" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
             onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); if (v.length === 6) check(v) }}
-            style={{ fontSize: 28, letterSpacing: '.4em', fontWeight: 700, textAlign: 'center' }} />
+            style={{ fontSize: '1.75rem', letterSpacing: '.4em', fontWeight: 700, textAlign: 'center' }} />
         </Field>
         {err && <ErrorBox title="You’re not signed in yet">{err}</ErrorBox>}
         <Btn kind="link" disabled={wait > 0} onClick={resend}>{wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}</Btn>

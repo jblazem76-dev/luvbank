@@ -151,8 +151,8 @@ export function Trend() {
             <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={{ strokeDasharray: 1200, strokeDashoffset: 0, animation: 'lbIn .8s both' }} />
             {pts.map((p, k) => <circle key={k} cx={(k / Math.max(1, pts.length - 1)) * W} cy={H - ((p.score - min) / (max - min)) * H} r={k === pts.length - 1 ? 5 : 2.5} fill="var(--accent)" />)}
           </svg>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{pts.filter((_, k) => k % 3 === 0).map(p => <span key={p.week} className="t-small" style={{ fontSize: 13 }}>{new Date(p.week).toLocaleDateString([], { day: 'numeric', month: 'short' })}</span>)}</div>
-          {dip && <div className="card soft"><p className="t-label">The dip in the week of {new Date(dip.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</p><p className="t-body" style={{ fontSize: 14 }}>The dip isn’t the story. How fast you two came back is.</p></div>}
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{pts.filter((_, k) => k % 3 === 0).map(p => <span key={p.week} className="t-small" style={{ fontSize: '0.8125rem' }}>{new Date(p.week).toLocaleDateString([], { day: 'numeric', month: 'short' })}</span>)}</div>
+          {dip && <div className="card soft"><p className="t-label">The dip in the week of {new Date(dip.at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>The dip isn’t the story. How fast you two came back is.</p></div>}
           <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What’s been confirmed</p>
             {Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div key={k} className="kv"><span>{LANGS[k as Lang].title}</span><b>{v}</b></div>)}
             <div className="kv"><span>Repairs</span><b>{r.data!.totals.repairs}</b></div></div>
@@ -183,9 +183,9 @@ export function Stats() {
             {Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v], i) => (
               <div key={k} className="a-in" style={{ animationDelay: `${i * 70}ms`, display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>{LANGS[k as Lang].title}</span><b>{Math.round((v / total) * 100)}%</b></span>
                 <div className="progress" style={{ height: 8 }}><span style={{ width: `${(v / total) * 100}%` }} /></div></div>))}</div>
-          <div className="btn-row"><div className="card soft"><span className="t-hero t-num" style={{ fontSize: 34 }}>{t!.repairs}</span><span className="t-small">Repairs</span></div>
-            <div className="card soft"><span className="t-hero t-num" style={{ fontSize: 34 }}>{t!.weeks}</span><span className="t-small">Weeks</span></div></div>
-          {top && <p className="t-body" style={{ fontSize: 14 }}>Your strongest column is {LANGS[top].short}{me?.partner?.receive_order?.[0] === top ? `, and it’s ${partner}’s language. That’s not luck.` : '.'}</p>}
+          <div className="btn-row"><div className="card soft"><span className="t-hero t-num" style={{ fontSize: '2.125rem' }}>{t!.repairs}</span><span className="t-small">Repairs</span></div>
+            <div className="card soft"><span className="t-hero t-num" style={{ fontSize: '2.125rem' }}>{t!.weeks}</span><span className="t-small">Weeks</span></div></div>
+          {top && <p className="t-body" style={{ fontSize: '0.875rem' }}>Your strongest column is {LANGS[top].short}{me?.partner?.receive_order?.[0] === top ? `, and it’s ${partner}’s language. That’s not luck.` : '.'}</p>}
         </>}
       </Body>
     </Screen>

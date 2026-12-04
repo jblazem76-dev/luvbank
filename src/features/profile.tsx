@@ -6,6 +6,7 @@ import { ACCOUNTANTS } from '../content/accountants'
 import { prettyPhone, signOutClean } from '../lib/backend'
 import { PATHS, isPersonal } from '../content/chapters'
 import { lockOn } from './lock'
+import { QuickExitButton } from './care'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Switch, Choices, Field, ErrorBox, Skeleton, Empty, Chip, Avatar, Icon, Character, toast } from '../ui/kit'
 
 export function Profile() {
@@ -29,7 +30,7 @@ export function Profile() {
         <section className="list a-in d2">
           <p className="t-label">How you feel cared for</p>
           {order.length ? order.slice(0, 4).map((l, i) => (
-            <div key={l} className="row" style={{ minHeight: 48, padding: '10px 14px' }}><span style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>{i + 1}</span><span className="t-h3">{LANGS[l].title}</span></div>))
+            <div key={l} className="row" style={{ minHeight: 48, padding: '10px 14px' }}><span style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--accent)' }}>{i + 1}</span><span className="t-h3">{LANGS[l].title}</span></div>))
             : <Empty title="Not set yet" action={<Btn kind="secondary" to="/setup/receive">Set up your side</Btn>} />}
           {me?.partner && <p className="t-small">{partner} can see this, so they know what lands for you.</p>}
           <Link to={me?.couple?.b_id === me?.profile?.id ? '/setup/receive' : '/start/receive'} style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>Retake the quiz</Link>
@@ -45,7 +46,7 @@ export function Profile() {
             <button className="btn btn-link" style={{ gridColumn: '1 / -1' }} onClick={() => setShow(false)}>Hide totals</button>
           </div>
         ) : rec.error ? <ErrorBox onRetry={rec.retry}>Your totals didn’t load.</ErrorBox> : (
-          <button onClick={() => setShow(true)} disabled={!t} style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 16px', borderRadius: 999, background: 'var(--raised)', color: 'var(--accent)', border: 0, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
+          <button onClick={() => setShow(true)} disabled={!t} style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 16px', borderRadius: 999, background: 'var(--raised)', color: 'var(--accent)', border: 0, fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
             <Icon name="eye" size={18} />Tap to see your totals</button>))}
         <div className="list a-in d6">
           <Row title="LuvVault" meta="Add-ons for the two of you" to="/vault" />
@@ -68,15 +69,13 @@ export function Settings() {
   const paired = me?.couple?.status === 'active'
   const acc = (me?.profile?.accountant ?? 'owl') as keyof typeof ACCOUNTANTS
   const prefs = me?.private?.notif_prefs ?? {}
-  const exportAll = async () => {
-    const [rec, meNow] = await Promise.all([be.rpc('get_record'), be.rpc('get_me')])
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), me: meNow, record: rec }, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `luvbank-record-${new Date().toISOString().slice(0, 10)}.json`; a.click()
-  }
+  const personal = isPersonal(me?.profile?.start_path) && !paired
+  const reset = useTable<any>('weekly_resets', { order: 'week_of', desc: true, limit: 1 }).rows?.[0]
+  const resetDone = !!reset && Date.now() - new Date(reset.week_of + 'T00:00:00').getTime() < 7 * 864e5
   const buddyMeta = !buddy || ['cancelled', 'declined'].includes(buddy.status) ? 'Nobody yet. Only if you both say yes.' : buddy.status === 'active' ? `${buddy.name} sees your stage only` : `${buddy.name} · waiting on ${buddy.requested_by === me?.profile?.id ? partner : 'you'} to say yes`
   return (
     <Screen>
-      <Top back title="Settings" />
+      <Top back={personal ? '/dating' : '/'} title="Settings" right={personal ? <QuickExitButton /> : undefined} />
       <Body tight>
         {error && <ErrorBox title="That didn’t save">{error}</ErrorBox>}
         <p className="t-label">Privacy</p>
@@ -85,7 +84,8 @@ export function Settings() {
           right={buddy?.status === 'asked' ? <Chip>Asked</Chip> : undefined} />}
         <Row title="App lock" meta={lockOn() ? 'On · a 6-digit code on this phone' : 'Off · for a shared phone'} to="/settings/lock" />
         <Row title="Lock screen and notifications" meta="Discreet mode, previews, quiet hours" to="/notifications/settings" />
-        <Row title="Export everything" meta="Your whole record, as a file" onClick={exportAll} />
+        <Row title="Export everything" meta="Everything you wrote, as a file" to="/settings/export" />
+        <Row title="Privacy, in full" meta="What we store, who can read it" to="/privacy" />
         <p className="t-label" style={{ marginTop: 10 }}>Your accountant</p>
         <Row icon={<Character who={acc} size={44} className="" />} title={ACCOUNTANTS[acc].name} meta={ACCOUNTANTS[acc].style} to="/settings/accountant" right={<span style={{ color: 'var(--accent)', fontWeight: 600 }}>Change</span>} />
         <p className="t-label" style={{ marginTop: 10 }}>Notifications</p>
@@ -101,20 +101,68 @@ export function Settings() {
         {paired && <Row icon="star" title="Mark a life event" meta="Make the app gentler, or celebrate" to="/life" />}
         {paired && <Row icon="pause" title="Take some space" meta="Pause the app together" to="/pause" />}
         {paired && <Row icon="spark" title="Going slower" meta="More room for repair, fewer prompts" to="/going-slower" />}
-        <p className="t-label" style={{ marginTop: 10 }}>Relationship</p>
+        <p className="t-label" style={{ marginTop: 10 }}>{paired || !personal ? 'Relationship' : 'Pairing'}</p>
         {!paired && <Row icon="map" title="Where you are" meta={PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? 'Not set'} to="/settings/path" />}
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
           : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your dating notes stay yours.'} to="/invite" />}
         <p className="t-label" style={{ marginTop: 10 }}>Growing</p>
         <Row icon="map" title="Your chapters" meta="What’s open now, and what opens next" to="/chapters" />
-        <Row icon="sun" title="Sunday reset" meta="Two minutes, once a week" to="/reset" />
+        <Row icon="sun" title="Sunday reset" meta={resetDone ? 'Done this week' : 'Two minutes, once a week'} to="/reset" />
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="edit" title="Journal" meta="Private, always" to="/journal" />
         <Row icon="word" title="How LuvBank talks to you" meta={({ practical: 'Short and practical', reflective: 'Reflective', encouraging: 'Encouraging' } as any)[me?.profile?.talk_style ?? 'practical']} to="/settings/style" />
         <p className="t-label" style={{ marginTop: 10 }}>Account</p>
         <Row title="Log out" meta={user?.email ? `Signed in as ${user.email.startsWith('+') ? prettyPhone(user.email.replace('@phone.preview', '')) : user.email}` : undefined} onClick={async () => { await signOutClean(be); await reload(); nav('/login') }} />
+        <Row title="Delete my account" meta="Your notes and your account, for good" to="/settings/delete" />
         <p className="t-small center" style={{ marginTop: 8 }}>LuvBank never sells your data.</p>
       </Body>
+    </Screen>
+  )
+}
+
+/** Export: warn first, then download. Private notes come from export_mine; the shared record only while paired. */
+export function ExportScreen() {
+  const { me, be } = useApp(); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const paired = me?.couple?.status === 'active'
+  const go = async () => {
+    setBusy(true); setErr('')
+    try {
+      const [mine, meNow, rec] = await Promise.all([be.rpc('export_mine'), be.rpc('get_me'), paired ? be.rpc('get_record') : Promise.resolve(null)])
+      const m: any = { ...(meNow as any) }; if (!paired) { delete m.couple; delete m.partner }
+      const out = { exported_at: new Date().toISOString(), me: m, ...(mine as any), ...(paired ? { shared_record: rec } : {}) }
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `luvbank-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+      toast('Downloaded. Keep it somewhere only you can open.')
+    } catch (e: any) { setErr(e?.message ?? 'The export didn’t finish. Nothing was downloaded.') } finally { setBusy(false) }
+  }
+  return (
+    <Screen>
+      <Top back="/settings" title="Export everything" right={<QuickExitButton />} />
+      <Body>
+        <p className="t-body sec">One file with everything you wrote: {paired ? 'your shared record, ' : ''}your list, date notes, journal, Sunday resets and settings.</p>
+        <div className="card soft"><p className="t-h3">This file isn’t locked</p><p className="t-small" style={{ color: 'var(--text)' }}>Anyone who opens it can read it. Save it somewhere private, and delete it from Downloads if you share this phone.</p></div>
+        {err && <ErrorBox title="Nothing was downloaded">{err}</ErrorBox>}
+      </Body>
+      <Bar><Btn busy={busy} onClick={go}>Download my file</Btn><Btn kind="link" to="/settings">Not now</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function DeleteAccount() {
+  const { me, be, reload } = useApp(); const { run, busy, error } = useAction(); const [sure, setSure] = useState(false)
+  const paired = me?.couple?.status === 'active'
+  return (
+    <Screen>
+      <Top back="/settings" title="Delete my account" right={<QuickExitButton />} />
+      <Body>
+        {paired ? <Empty title="Unpair first" action={<Btn kind="secondary" to="/unpair">Unpair</Btn>}>Your shared record is half your partner’s, so it isn’t deleted from here. Unpair first, then come back.</Empty> : <>
+          <p className="t-body sec">This deletes your account and everything only you wrote: your list, date notes, journal, Sunday resets and accountant notes. It can’t be undone.</p>
+          <p className="t-small">Want a copy first? <Link to="/settings/export">Export everything</Link>.</p>
+          <Switch checked={sure} onChange={setSure} label="I understand this can’t be undone" />
+          {error && <ErrorBox title="Not deleted">{error}</ErrorBox>}
+        </>}
+      </Body>
+      {!paired && <Bar><Btn kind="clay" busy={busy} disabled={!sure} onClick={async () => { if (await run('delete_my_account') !== null) { await signOutClean(be); await reload(); location.assign('/signup') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
     </Screen>
   )
 }
@@ -153,7 +201,7 @@ export function Notifications() {
       <span className="well" style={['withdrawal', 'reply', 'didnt_land'].includes(n.kind) ? { background: 'var(--clay-bg)', color: 'var(--clay)' } : {}}>
         <Icon name={({ deposit: 'heart', confirmed: 'check', withdrawal: 'word', reply: 'word', repair: 'hands', game: 'together', vault: 'book', vault_entry: 'book', buddy: 'people', pause: 'pause', nudge: 'heart', life: 'star', paired: 'people', goal: 'target' } as any)[n.kind] ?? 'bell'} /></span>
       <span className="grow"><span className="t-h3">{n.title}</span>{n.body && <span className="t-small">{n.body}</span>}</span>
-      <span className="t-small" style={{ fontSize: 13, alignSelf: 'flex-start' }}>{when(n.created_at).replace(/^Today, /, '')}</span>
+      <span className="t-small" style={{ fontSize: '0.8125rem', alignSelf: 'flex-start' }}>{when(n.created_at).replace(/^Today, /, '')}</span>
     </button>)
   return (
     <Screen>
@@ -181,7 +229,7 @@ export function NotifSettings() {
   const flag = (k: string, label: string, meta: string) => <Switch key={k} checked={prefs[k] !== false} onChange={v => set({ notif_prefs: { ...prefs, [k]: v } })} label={label} meta={meta} />
   return (
     <Screen>
-      <Top back title="Notifications" />
+      <Top back="/settings" title="Notifications" right={isPersonal(me?.profile?.start_path) && !paired ? <QuickExitButton /> : undefined} />
       <Body tight>
         <Choices legend="On your lock screen" value={me?.profile?.notif_preview ?? 'names'} onChange={v => set({ notif_preview: v })} options={[
           paired
@@ -201,12 +249,12 @@ export function NotifSettings() {
           {flag('weather', 'Weather Report', 'A daily check-in')}
           {flag('nibble', 'Nibble', 'After a few quiet days')}
         </> : <>
-          {flag('checkin', 'Safety check-in reminders', 'Near the time you picked')}
+          {me?.profile?.start_path !== 'single' && flag('checkin', 'Safety check-in reminders', 'When you set one, near the time you pick')}
           {flag('reset', 'Sunday reset', 'Once a week')}
           {flag('accountant', 'Accountant notes', 'A few a week')}
         </>}
-        <div className="row"><span className="grow"><span className="t-h3">Quiet hours</span><span className="t-small">Nothing between 10 pm – 8 am</span></span><Chip tone="accent">On</Chip></div>
-        <p className="t-small">Things that need you wait until morning. Nothing is lost.</p>
+        <div className="row"><span className="grow"><span className="t-h3">Quiet hours</span><span className="t-small">Nothing between 10 pm and 8 am, except safety check-in reminders</span></span><Chip tone="accent">On</Chip></div>
+        <p className="t-small">Things that need you wait until morning. Nothing is lost. Safety check-ins always come through.</p>
         {!me?.private?.push_enabled && <Btn kind="secondary" to="/notifications/opt-in">Turn on notifications on this phone</Btn>}
       </Body>
     </Screen>
@@ -298,7 +346,7 @@ export function BuddyPending() {
           <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
             <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>Waiting on {partner}</p>
             <h1 style={{ margin: 0, font: '700 20px/1.2 inherit' }}>You asked {partner} about {b.name}</h1>
-            <p style={{ margin: 0, fontSize: 14, opacity: .9 }}>{b.name} is only added once {partner} says yes too. Until then, {b.name} sees nothing.</p>
+            <p style={{ margin: 0, fontSize: '0.875rem', opacity: .9 }}>{b.name} is only added once {partner} says yes too. Until then, {b.name} sees nothing.</p>
           </div>
           <BuddyTable name={b.name} />
           <p className="t-small">If {partner} says no, you’ll see “Not right now” or “No thanks,” nothing else.</p>
@@ -347,7 +395,7 @@ export function Buddy() {
     <Screen>
       <Top back title={b ? `${b.name}, your buddy` : 'Your buddy'} />
       <Body>
-        <div className="card soft"><p className="t-label">What {b?.name ?? 'they'} see right now</p><span className="t-hero" style={{ fontSize: 36 }}>{h.data?.stage ?? '—'}</span></div>
+        <div className="card soft"><p className="t-label">What {b?.name ?? 'they'} see right now</p><span className="t-hero" style={{ fontSize: '2.25rem' }}>{h.data?.stage ?? '—'}</span></div>
         {notes?.[0] && <div className="card"><p className="t-label">{b?.name}’s note</p><p className="t-body" style={{ fontStyle: 'italic' }}>“{notes[0].body}”</p><p className="t-small">{when(notes[0].created_at)}</p></div>}
         <p className="t-small">You both said yes, so {b?.name} is your buddy. Either of you can remove {b?.name} at any time, and you’d each be told.</p>
         <BuddyTable name={b?.name ?? 'They'} />
@@ -365,7 +413,7 @@ export function Graduation() {
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 50% 30%, var(--brand) 0%, var(--bg) 70%)', opacity: .9 }} className="a-fade" />
       <Body style={{ position: 'relative', alignItems: 'center', textAlign: 'center', paddingTop: 100, gap: 16 }}>
         <p className="t-label a-in">New stage</p>
-        <span className="t-hero a-pop d2" style={{ fontSize: 64 }}>{last?.to_stage ?? '—'}</span>
+        <span className="t-hero a-pop d2" style={{ fontSize: '4rem' }}>{last?.to_stage ?? '—'}</span>
         <p className="t-body a-in d4" style={{ maxWidth: 320 }}>{last?.behaviour ?? STAGES.Growing}</p>
         <div className="card a-in d6" style={{ textAlign: 'left', alignSelf: 'stretch' }}>
           <p className="t-label">Behind it</p>
@@ -390,7 +438,7 @@ export function Unpair() {
       <Body>
         <h1 className="t-h1">Unpair from {partner}?</h1>
         {['You each keep your full history, exactly as it is.', `You can no longer log for each other, confirm, or play together.`, 'Your shared score stops. Each of you can continue in Solo mode.', `${partner} is told you’ve unpaired. Nothing you wrote privately is shared.`]
-          .map(l => <p key={l} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><Icon name="info" size={18} color="var(--sec)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
+          .map(l => <p key={l} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><Icon name="info" size={18} color="var(--sec)" style={{ flex: 'none', marginTop: 2 }} />{l}</p>)}
         <Field label={`A note for ${partner} (optional)`} id="n" hint={`${partner} will see this.`}><textarea id="n" className="textarea" value={note} onChange={e => setNote(e.target.value)} /></Field>
         <Link to="/pause" style={{ fontWeight: 600, textDecoration: 'none', minHeight: 44, display: 'flex', alignItems: 'center' }}>Would taking some space be enough instead?</Link>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -427,14 +475,13 @@ export function PrivacyPolicy() {
     <Screen>
       <Top back title="Privacy, in full" />
       <Body>
-        <p className="t-small">Draft for review by counsel before launch.</p>
         {[['What we store', 'Your account and settings. If you’re paired: what you and your partner log and confirm. If you’re single or dating: your list, date notes, journal and Sunday resets. Entries are encrypted.'],
           ['Who can read it', 'Your list, date notes, journal, drafts, accountant notes, hopes and unfinished game answers are readable only by you, before and after you pair. Once you pair, confirmed entries are shared with the partner you pair with. This is enforced by the database itself, not just the app.'],
           ['Safety check-ins', 'We store the friend’s name, the place and the time only while a check-in is on. Ending it deletes them. We never contact your friend.'],
           ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labelled and never use what you write. Partner packs never see your answers.'],
           ['Your controls', 'Export everything from Settings. Unpair any time; both histories stay intact. Ask us to delete your account and everything in it.'],
           ['Buddies', 'A buddy sees your stage only, and only if you both said yes.']]
-          .map(([h, t]) => <div key={h} className="card"><p className="t-h3">{h}</p><p className="t-body" style={{ fontSize: 14 }}>{t}</p></div>)}
+          .map(([h, t]) => <div key={h} className="card"><p className="t-h3">{h}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{t}</p></div>)}
       </Body>
     </Screen>
   )

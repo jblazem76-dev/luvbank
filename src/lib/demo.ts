@@ -10,8 +10,9 @@ import m3 from '../../db/migrations/0003_realtime.sql?raw'
 import m4 from '../../db/migrations/0004_pairing_security.sql?raw'
 import m5 from '../../db/migrations/0005_chapters.sql?raw'
 import m6 from '../../db/migrations/0006_paths.sql?raw'
+import m7 from '../../db/migrations/0007_privacy_controls.sql?raw'
 
-const VERSION = 'v4'
+const VERSION = 'v5'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -41,7 +42,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }

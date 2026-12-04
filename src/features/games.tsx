@@ -36,7 +36,7 @@ export function Games() {
         <Link to="/games/state_of_us" className="card a-rise" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
           <span style={{ display: 'flex', justifyContent: 'space-between' }}><span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>Monthly ritual</span>
             {!sou?.me_finished && <span className="chip" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Your turn</span>}</span>
-          <span className="t-h2">State of Us</span><span style={{ fontSize: 14, opacity: .9 }}>Three questions about this month, answered privately, read together.</span>
+          <span className="t-h2">State of Us</span><span style={{ fontSize: '0.875rem', opacity: .9 }}>Three questions about this month, answered privately, read together.</span>
         </Link>
         {list.error && <ErrorBox onRetry={list.retry}>Game progress didn’t load. The games still work.</ErrorBox>}
         <p className="t-label" style={{ marginTop: 8 }}>Ten games for how you talk</p>
@@ -94,7 +94,7 @@ function SealedGame({ g }: { g: Sealed }) {
         <Character who={g.accountant ?? me?.profile?.accountant ?? 'owl'} size={110} className="a-pop" style={{ alignSelf: 'center' }} />
         <h1 className="t-h1 a-in d2">{fill(g.intro.title, partner)}</h1>
         <p className="t-body sec a-in d3">{fill(g.intro.body, partner)}</p>
-        {g.intro.bullets.map((b, k) => <p key={k} className="t-body a-in" style={{ animationDelay: `${300 + k * 70}ms`, fontSize: 14, display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{fill(b, partner)}</p>)}
+        {g.intro.bullets.map((b, k) => <p key={k} className="t-body a-in" style={{ animationDelay: `${300 + k * 70}ms`, fontSize: '0.875rem', display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{fill(b, partner)}</p>)}
         <p className="t-small">Your answers stay private until you’ve both finished. No scores, no winners.</p>
         {s.partner_finished && <Chip tone="brand">{partner} has finished. Your turn.</Chip>}
       </Body>
@@ -117,7 +117,7 @@ function SealedGame({ g }: { g: Sealed }) {
       {g.steps.length > 1 && <Steps step={i + 1} of={g.steps.length} />}
       <Body key={step.id}>
         {g.key === 'state_of_us' && i === 0 && <><p className="t-label">{new Date(period + '-01').toLocaleDateString([], { month: 'long' })}</p><h1 className="t-h1">This month, between us</h1></>}
-        <h2 className="t-h2 a-in" style={{ fontSize: 24, marginTop: 6 }}>{fill(step.prompt, partner)}</h2>
+        <h2 className="t-h2 a-in" style={{ fontSize: '1.5rem', marginTop: 6 }}>{fill(step.prompt, partner)}</h2>
         {'sub' in step && step.sub && <p className="t-small">{step.sub}</p>}
         <StepInput step={step} v={v} set={set} partner={partner} />
         {'why' in step && step.why && <div className="card soft"><p className="t-label">Why this matters</p><p className="t-small" style={{ color: 'var(--text)' }}>{step.why}</p></div>}
@@ -192,7 +192,7 @@ function Reveal({ g, s, partner }: { g: Sealed; s: any; partner: string }) {
             <p className="t-small">{partner}:</p><p className="t-body">{theirs[st.id] ? (Array.isArray(theirs[st.id]) ? theirs[st.id].join(' · ') : quoteIt(theirs[st.id])) : 'Skipped'}</p>
           </div> : <p key={st.id} className="t-small">{st.label}: you both skipped this one.</p>))}
         {g.bridge && <div className="card soft a-in d6" style={{ flexDirection: 'row', alignItems: 'center' }}><Character who={acc} size={52} />
-          <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{ACCOUNTANTS[acc as keyof typeof ACCOUNTANTS]?.name ?? 'Owl'} · a bridge</span><span style={{ fontSize: 14 }}>{fill(g.bridge, partner)}</span></span></div>}
+          <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{ACCOUNTANTS[acc as keyof typeof ACCOUNTANTS]?.name ?? 'Owl'} · a bridge</span><span style={{ fontSize: '0.875rem' }}>{fill(g.bridge, partner)}</span></span></div>}
       </Body>
       <Bar>
         {g.after === 'goodtime_card' && <Btn to="/games/card/good_time">Build our card together</Btn>}
@@ -342,7 +342,7 @@ function Rewrite() {
       <Body>
         <h1 className="t-h1">Say it without the sting</h1>
         <p className="t-body sec">Practise turning a criticism into a complaint you can hear. You rewrite lines from Dana and Lee, a fictional couple, never your own arguments.</p>
-        {['Read what Dana or Lee said.', 'Write a gentler version: how you feel, about what, what you’d like.', 'Keep any line that lands for you.'].map((b, k) => <p key={k} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{b}</p>)}
+        {['Read what Dana or Lee said.', 'Write a gentler version: how you feel, about what, what you’d like.', 'Keep any line that lands for you.'].map((b, k) => <p key={k} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{b}</p>)}
         {kept.length > 0 && <Row title="Lines you kept" meta={`${kept.length} kept · only you see these`} onClick={() => setI(99)} />}
       </Body>
       <Bar><Btn onClick={() => setI(0)}>Start</Btn><p className="t-small center">Five lines. Stop whenever you like.</p></Bar>
@@ -387,7 +387,7 @@ function SayBack() {
       <Body>
         <h1 className="t-h1">Listen, then say it back</h1>
         <p className="t-body sec">One of you shares for about a minute. The other says it back in their own words, before responding. Then swap.</p>
-        {['Pick a level. Level 1 is light, level 3 is deep.', 'Share, then say it back.', 'The sharer says how close it was, and picks a small kindness.'].map((x, k) => <p key={k} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{x}</p>)}
+        {['Pick a level. Level 1 is light, level 3 is deep.', 'Share, then say it back.', 'The sharer says how close it was, and picks a small kindness.'].map((x, k) => <p key={k} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{x}</p>)}
       </Body>
       <Bar><Btn onClick={() => setPhase('share')}>Start</Btn><p className="t-small center">About 10 minutes, on one phone. Nothing is saved.</p></Bar>
     </Screen>)
@@ -398,7 +398,7 @@ function SayBack() {
         <h1 className="t-h1">{sharer} shares, {listener} says it back</h1>
         <div className="seg">{([1, 2, 3] as const).map(l => <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>Level {l}</button>)}</div>
         <div className="card a-flip" key={prompt}><p className="t-label">{sharer}, share about</p><p className="t-h2">{prompt}</p></div>
-        {[`${sharer} shares for about a minute, out loud.`, `${listener} says it back in their own words.`, `${sharer} says how close it was. Then swap.`].map((x, k) => <p key={k} className="t-body" style={{ fontSize: 14, display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{x}</p>)}
+        {[`${sharer} shares for about a minute, out loud.`, `${listener} says it back in their own words.`, `${sharer} says how close it was. Then swap.`].map((x, k) => <p key={k} className="t-body" style={{ fontSize: '0.875rem', display: 'flex', gap: 10 }}><b style={{ color: 'var(--accent)' }}>{k + 1}</b>{x}</p>)}
         <p className="t-small">Either of you can lower the level any time, no reason needed. Nothing here is saved.</p>
       </Body>
       <Bar><Btn onClick={() => setPhase('check')}>{listener} has said it back</Btn></Bar>
@@ -446,7 +446,7 @@ function Q36Game() {
       <Steps step={i + 1} of={12} />
       <Body>
         <p className="t-label">{i % 2 ? a : b} answers first</p>
-        <div className="card a-flip" key={q} style={{ minHeight: 200, justifyContent: 'center' }}><p className="t-h1" style={{ fontSize: 26 }}>{q}</p></div>
+        <div className="card a-flip" key={q} style={{ minHeight: 200, justifyContent: 'center' }}><p className="t-h1" style={{ fontSize: '1.625rem' }}>{q}</p></div>
         <p className="t-small">Both answer out loud. Skip any question, no reason needed.</p>
       </Body>
       <Bar><Btn onClick={() => { if (last) { const d = Math.max(done, set + 1); localStorage.setItem('lb-q36', String(d)); setDone(d); toast(`Set ${set + 1}, done. The next is there whenever you both want it.`); nav('/games') } else setI(i + 1) }}>{last ? 'Finish the set' : 'Next question'}</Btn>
@@ -516,7 +516,7 @@ function Weather() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 6 }}>
           {WEATHER.map(([w, ic]) => (
             <button key={w} aria-pressed={mine === w} disabled={!st.data || !!mine} onClick={() => run('game_save', { p_session: st.data.session.id, p_answers: { w }, p_finished: true }).then(() => st.retry())}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 4px', borderRadius: 14, cursor: 'pointer', background: mine === w ? 'var(--accent)' : 'var(--surface)', color: mine === w ? 'var(--on-accent)' : 'var(--text)', border: '1px solid var(--line)', fontSize: 11, fontWeight: 600, minHeight: 72 }}>
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 4px', borderRadius: 14, cursor: 'pointer', background: mine === w ? 'var(--accent)' : 'var(--surface)', color: mine === w ? 'var(--on-accent)' : 'var(--text)', border: '1px solid var(--line)', fontSize: '0.6875rem', fontWeight: 600, minHeight: 72 }}>
               <Icon name={ic as any} size={22} />{w}</button>))}
         </div>
         {mine && !theirs && <p className="t-small">{partner}’s weather appears once they check in too.</p>}
@@ -524,7 +524,7 @@ function Weather() {
           <p className="legend">Send {partner} a quick reply</p>
           <div className="list">{WEATHER_REPLIES.map(r => <button key={r} className="row" disabled={busy} onClick={async () => { await run('send_nudge', { p_card: `Weather · ${r}`, p_words: '' }); toast(`Sent to ${partner}`) }}><span className="t-h3">{r}</span></button>)}</div></div>}
         {stormy && <div className="card soft a-in" style={{ flexDirection: 'row', alignItems: 'center' }}><Character who={me?.profile?.accountant ?? 'owl'} size={48} />
-          <span style={{ fontSize: 14 }}>It’s been stormy for a few days. Only you can see this. Would your Pause Plan or a talk invite help?</span></div>}
+          <span style={{ fontSize: '0.875rem' }}>It’s been stormy for a few days. Only you can see this. Would your Pause Plan or a talk invite help?</span></div>}
         {stormy && <div className="btn-row"><Btn kind="secondary" to="/cards/brave">Invite {partner} to talk</Btn><Btn kind="secondary" to="/games/card/pause_plan">Open our Pause Plan</Btn></div>}
         <Btn kind="link" onClick={() => nav('/games/weather/month')}>This month, side by side</Btn>
       </Body>
@@ -591,7 +591,7 @@ function LLC() {
       <Body>
         <h1 className="t-h1">A week in each other’s language</h1>
         <div className="card soft" style={{ gap: 0 }}><div className="kv"><span>{partner} feels most cared for through</span><b>{LANGS[theirLang].title}</b></div><div className="kv"><span>You feel most cared for through</span><b>{LANGS[myLang].title}</b></div></div>
-        <p className="t-body" style={{ fontSize: 14 }}>For seven days, you each get one small way to show care in the other’s language. It only counts when the other person confirms it.</p>
+        <p className="t-body" style={{ fontSize: '0.875rem' }}>For seven days, you each get one small way to show care in the other’s language. It only counts when the other person confirms it.</p>
       </Body>
       <Bar><Btn onClick={async () => { await run('game_save', { p_session: st.data.session.id, p_answers: { started: today() }, p_finished: false }); st.retry() }}>Start the week together</Btn>
         <p className="t-small center">{partner} needs to start too. Either of you can stop any day.</p></Bar>

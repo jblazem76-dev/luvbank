@@ -36,8 +36,8 @@ export function Solo() {
             {[['Pick one intention for the week', 'Something small you can do three times. A pick from the list is fine.'],
               ['Log it when you do it', 'Choose the kind of care, then write a line about what you did. Each log fills one bar.'],
               ['Notice what changes', 'There’s no score and no streak. Missing a day leaves no mark.']].map(([t, m], i) => (
-              <span key={t} style={{ display: 'flex', gap: 12 }}><span className="rk-num" style={{ width: 26, height: 26, fontSize: 13 }}>{i + 1}</span>
-                <span><span className="t-h3" style={{ display: 'block', fontSize: 15 }}>{t}</span><span className="t-small">{m}</span></span></span>))}
+              <span key={t} style={{ display: 'flex', gap: 12 }}><span className="rk-num" style={{ width: 26, height: 26, fontSize: '0.8125rem' }}>{i + 1}</span>
+                <span><span className="t-h3" style={{ display: 'block', fontSize: '0.9375rem' }}>{t}</span><span className="t-small">{m}</span></span></span>))}
             {!paired && <p className="t-small" style={{ color: 'var(--text)' }}>Want to do this together? Invite your partner any time. What you log here stays yours, even after you pair.</p>}
           </div>)}
 

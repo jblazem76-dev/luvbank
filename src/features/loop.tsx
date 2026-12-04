@@ -64,7 +64,7 @@ export function LogDeposit() {
       <Top close="/" title="Log a deposit" />
       <Body>
         <div className="card soft a-in" style={{ padding: '10px 14px', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="heart" size={18} color="var(--accent)" /><span style={{ fontSize: 14 }}><b>{partner}</b> feels most cared for through {LANGS[top].short}.</span>
+          <Icon name="heart" size={18} color="var(--accent)" /><span style={{ fontSize: '0.875rem' }}><b>{partner}</b> feels most cared for through {LANGS[top].short}.</span>
         </div>
         {busy ? <><p className="t-small">Sending to {partner}…</p><Skeleton h={120} /><p className="t-small center">Sending. Please don’t close this.</p></> : <>
           <Choices legend="What did you do?" value={act} onChange={setAct} options={ACTS(partner).filter(a => a.value !== 'gifts' || top === 'gifts' || act === 'gifts')} />
@@ -208,7 +208,7 @@ export function LogWithdrawal() {
   const keep = async () => { await run('save_draft', { p_kind: 'withdrawal', p_payload: { kind, words } }); toast('Kept as a draft. Only you can see it.'); nav('/') }
   return (
     <Screen>
-      <Top close="/" title="Name what happened" right={<Btn kind="link" to="/leave" style={{ fontSize: 13, minHeight: 44 }}>Leave quickly</Btn>} />
+      <Top close="/" title="Name what happened" right={<Btn kind="link" to="/leave" style={{ fontSize: '0.8125rem', minHeight: 44 }}>Leave quickly</Btn>} />
       <Body>
         <p className="t-body sec">Naming it is how repair starts. Say what happened, not who {partner} is.</p>
         <Choices legend="What happened?" value={kind} onChange={setKind} options={NAMED_KINDS.map(k => ({ ...k }))} />
@@ -252,13 +252,13 @@ export function Reply() {
   if (w?.reply_kind) return <ReplyDone kind={w.reply_kind} />
   return (
     <Screen>
-      <Top close="/" right={<Btn kind="link" to="/leave" style={{ fontSize: 13 }}>Leave quickly</Btn>} />
+      <Top close="/" right={<Btn kind="link" to="/leave" style={{ fontSize: '0.8125rem' }}>Leave quickly</Btn>} />
       <Body>
         {error ? <ErrorBox onRetry={retry} /> : !w ? <Skeleton h={200} /> : <>
           <h1 className="t-h1 a-in">{partner} named something</h1>
           <p className="t-small">{when(w.created_at)}</p>
           <div className="card clayed a-in d2"><p className="t-label clay">In {partner}’s words</p><p className="t-body">{quoteIt(w.words)}</p></div>
-          <p className="t-body a-in d3" style={{ fontSize: 14 }}>You don’t have to agree in order to respond.</p>
+          <p className="t-body a-in d3" style={{ fontSize: '0.875rem' }}>You don’t have to agree in order to respond.</p>
           <div className="list a-in d4">
             {REPLIES.map(r => (
               <button key={r.value} className="row" disabled={busy} style={{ minHeight: 64 }}

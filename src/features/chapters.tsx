@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useTable } from '../lib/app'
 import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton } from './care'
-import { when } from '../content/copy'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -23,7 +22,9 @@ function PrivateTop({ title, back, settings = false }: { title?: string; back?: 
 }
 
 /** One reading of "dating peace", shared by the home card and the peace screen. Newest first. */
-export const dlabel = (d: any) => { if (planned(d)) return `Planned · ${d.plan_when}`; if (!d.on_date && !d.debriefed_at) return when(d.created_at); const x = dayOf(d); const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(x.toDateString()).getTime()) / 864e5)
+export const dlabel = (d: any) => { if (planned(d)) return `Planned · ${d.plan_when}`; const x = dayOf(d);
+  if (!d.feel && d.plan_when === 'tonight' && x.toDateString() === new Date().toDateString()) return 'Tonight'
+  const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(x.toDateString()).getTime()) / 864e5)
   return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? x.toLocaleDateString([], { weekday: 'long' }) : x.toLocaleDateString([], { day: 'numeric', month: 'short' }) }
 /** The day a date happened. on_date may arrive as 'YYYY-MM-DD', a full timestamp or a Date, depending on the driver.
  *  A date planned for later and debriefed afterwards counts from the debrief. */
@@ -41,13 +42,13 @@ export function peace(rows: any[] | null | undefined) {
   const crossed = done.slice(0, 8).flatMap(d => Object.entries(d.list_check ?? {}).filter(([, v]) => v === 'crossed').map(([k]) => ({ who: d.who, item: k, id: d.id })))
   const headline = n === 0 ? null : crossed.length ? `Something on your list was crossed` : n === 1 ? `First debrief: ${recent[0].feel.toLowerCase()}` : calm >= Math.ceil(n / 2) ? 'Mostly calm lately' : 'A bit unsettled lately'
   const calmLine = n === 1 ? 'One date so far. Patterns show after two.' : `${calm} of your last ${n} dates left you feeling calm.`
-  const line = n === 0 ? '' : crossed.length ? `With ${crossed[0].who}: “${crossed[0].item}”. ${calmLine}` : calmLine
+  const line = n === 0 ? '' : crossed.length ? `“${crossed[0].item}” was crossed with ${crossed[0].who}.` : calmLine
   return { done, recent, n, calm, crossed, headline, line, pattern: done.length >= 2 }
 }
 
 function Seg<T extends string>({ options, value, onChange, label }: { options: T[]; value: T | null | undefined; onChange: (v: T) => void; label: string }) {
   return <div className="list" style={{ gap: 8 }}><p className="legend">{label}</p>
-    <div className="seg" role="radiogroup" aria-label={label}>{options.map(o => <button key={o} role="radio" aria-checked={value === o} aria-pressed={value === o} onClick={() => onChange(o)}>{o}</button>)}</div></div>
+    <div className="seg" role="radiogroup" aria-label={label}>{options.map(o => <button key={o} role="radio" aria-checked={value === o} onClick={() => onChange(o)}>{o}</button>)}</div></div>
 }
 
 /** Dictation where the phone supports it. Many people will say what they'd never type. */
@@ -71,7 +72,7 @@ const addTo = (set: (f: (s: string) => string) => void) => (t: string) => set(s 
 function Owl({ label = 'privately', children }: { label?: string; children: React.ReactNode }) {
   const { me } = useApp()
   return <div className="card soft a-in d4" style={{ flexDirection: 'row', alignItems: 'center' }}><Character who={me?.profile?.accountant ?? 'owl'} size={48} />
-    <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{label}</span><span style={{ fontSize: 14 }}>{children}</span></span></div>
+    <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{label}</span><span style={{ fontSize: '0.875rem' }}>{children}</span></span></div>
 }
 
 /** Couple tools (games, the Vault, gift ideas) on a personal path: say so plainly instead of talking to a partner who isn't there. */
@@ -90,7 +91,7 @@ export function ChapterMap() {
     <Screen>
       {isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? <PrivateTop title="Your chapters" back="/dating" /> : <Top title="Your chapters" back="/" />}
       <Body>
-        <p className="t-body sec">LuvBank grows with you. Each chapter opens new tools, the way a bank opens new accounts as your life changes. Nothing is ever taken away.</p>
+        <p className="t-body sec">{isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? 'Not a ladder. Stay where you are as long as you like, or move any direction. Each chapter just opens different tools.' : 'LuvBank grows with you. Each chapter opens new tools, the way a bank opens new accounts as your life changes. Nothing is ever taken away.'}</p>
         {ask && me?.couple?.chapter_ask_by !== me?.profile?.id && <Link to="/chapters/engaged" className="card a-pop" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
           <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{me?.partner?.name} marked a new chapter</span><span className="t-h2">Say yes to {ask}?</span></Link>}
         <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -176,8 +177,10 @@ export function DatingHome() {
   const lf = list.rows?.[0]
   const pc = peace(dates.rows)
   const recent = [...(dates.rows ?? [])].sort((a, b) => dayOf(b).getTime() - dayOf(a).getTime())
+  const [all, setAll] = useState(false)
   const name = me?.profile?.name
   const again = me?.profile?.start_path === 'again'
+  const resetDone = !!useTable<any>('weekly_resets', { eq: { week_of: week() } }).rows?.length
   return (
     <Screen>
       <PrivateTop title={ch === 'dating' ? 'Dating' : 'Your space'} settings />
@@ -189,26 +192,27 @@ export function DatingHome() {
           <Link to="/dating/peace" className="card a-rise" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
             <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>Your dating peace</span>
             <span className="t-h2">{pc.headline}</span>
-            <span style={{ fontSize: 14, opacity: .9 }}>{pc.line}</span></Link>
+            <span style={{ fontSize: '0.875rem', opacity: .9 }}>{pc.line}</span></Link>
         ) : (
           <div className="card soft a-rise"><span className="t-label">{name ? `Welcome, ${name}` : 'Welcome'}</span>
             <span className="t-h3">This space is only yours</span>
-            <span className="t-small">{again ? 'Starting again takes the time it takes. Write what you want now, note how dates feel, and keep a journal. ' : 'Write what you’re looking for, note how dates feel, and keep a journal. '}Nothing here is ever shared, even after you pair with someone.</span></div>)}
-        <p className="t-label">What you’re looking for</p>
+            <span className="t-small">{again ? 'Starting again takes the time it takes. Write what you want now, note how dates feel, and keep a journal. ' : ch === 'dating' ? 'Write what you’re looking for, note how dates feel, and keep a journal. ' : 'Write what matters to you, keep a journal, and check in with yourself on Sundays. '}Nothing here is ever shared.</span></div>)}
+        <h2 className="t-label">What you’re looking for</h2>
         {list.rows === null && !list.error ? <Skeleton h={80} /> : lf ? (
           <Link to="/dating/list" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><span className="t-h3">{lf.my_values || 'Your values'}</span>
-            <span className="t-small">{lf.non_negotiables.length} non-negotiable{lf.non_negotiables.length === 1 ? '' : 's'} · pace: {lf.pace}</span><span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: 14 }}>Review my list</span></Link>
+            <span className="t-small">{lf.non_negotiables.length} non-negotiable{lf.non_negotiables.length === 1 ? '' : 's'} · pace: {lf.pace}</span><span style={{ color: 'var(--accent)', fontWeight: 600, fontSize: '0.875rem' }}>Review my list</span></Link>
         ) : <Row icon="target" title="Write your list" meta="Values, non-negotiables and pace. Two minutes." to="/dating/list" />}
         {ch === 'dating' && <>
-          <p className="t-label">Recent</p>
+          <h2 className="t-label">Recent</h2>
           {dates.rows === null && !dates.error ? <Skeleton h={60} /> : !recent.length ? <p className="t-small">Dates you log show here, with how each one felt.</p> :
-            recent.slice(0, 4).map(d => <Row key={d.id} icon="cal" title={`${d.who}`} meta={d.feel ? `${dlabel(d)} · felt ${d.feel.toLowerCase()}${d.again ? ` · see again: ${d.again.toLowerCase()}` : ''}` : planned(d) ? `${dlabel(d)} · debrief after it happens` : `${dlabel(d)} · how did it go?`} to={`/dating/${d.id}`} right={<Chip tone={d.feel || planned(d) ? '' : 'brand'}>{d.feel ? 'Notes' : planned(d) ? 'Planned' : 'Debrief'}</Chip>} />)}
+            (all ? recent : recent.slice(0, 4)).map(d => <Row key={d.id} icon="cal" title={`${d.who}`} meta={d.feel ? `${dlabel(d)} · felt ${d.feel.toLowerCase()}${d.again ? ` · see again: ${d.again.toLowerCase()}` : ''}` : planned(d) ? `${dlabel(d)} · debrief after it happens` : `${dlabel(d)} · how did it go?`} to={`/dating/${d.id}`} right={<Chip tone={d.feel || planned(d) ? '' : 'brand'}>{d.feel ? 'Notes' : planned(d) ? 'Planned' : 'Debrief'}</Chip>} />)}
+          {recent.length > 4 && <button className="btn btn-link" style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${recent.length} dates`}</button>}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <Link to="/dating/safety" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><Icon name="shield" color="var(--accent)" /><span className="t-h3">Safety check-in</span><span className="t-small">Before a first date</span></Link>
             <Link to="/dating/where" className="card" style={{ textDecoration: 'none', color: 'var(--text)' }}><Icon name="word" color="var(--accent)" /><span className="t-h3">Where is this going?</span><span className="t-small">A clarity check</span></Link>
           </div></>}
         {ch === 'dating' && <Row icon="word" title="Journal" meta="Private. Never shared." to="/journal" />}
-        <Row icon="sun" title="Sunday reset" meta="Two minutes, once a week" to="/reset" />
+        <Row icon="sun" title="Sunday reset" meta={resetDone ? 'Done this week' : 'Two minutes, once a week'} to="/reset" />
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="map" title="Your chapters" meta="Where you are, and what opens next" to="/chapters" />
         <Row icon="gear" title="Settings" meta="Privacy, app lock, log out" to="/settings" />
@@ -236,10 +240,10 @@ export function LookingFor() {
         <Field label="Values that matter to me" id="v"><textarea id="v" className="textarea" value={v} onChange={e => setV(e.target.value)} placeholder="Kind to strangers. Curious. Honest even when it’s awkward." /></Field>
         <Mic onText={addTo(setV)} />
         <div className="list" style={{ gap: 8 }}><p className="legend">My non-negotiables</p>
-          {nn.map((x, i) => <input key={i} className="input" value={x} aria-label={`Non-negotiable ${i + 1}`} placeholder={['Wants a family someday', 'Doesn’t make me guess where I stand', 'Treats my friends well'][i] ?? 'Another one'}
+          {nn.map((x, i) => <input key={i} className="input" value={x} aria-label={`Non-negotiable ${i + 1}`} placeholder={['Honest about what they want', 'Doesn’t make me guess where I stand', 'Treats my friends well'][i] ?? 'Another one'}
             onChange={e => { const c = [...nn]; c[i] = e.target.value; if (i === c.length - 1 && e.target.value && c.length < 6) c.push(''); setNn(c) }} />)}</div>
         <Seg label="My pace" options={['Slow', 'Steady', 'Ready']} value={pace} onChange={setPace} />
-        <Field label="What I’m not repeating" id="r" hint="Your accountant notices when a date brushes up against this."><textarea id="r" className="textarea" value={rep} onChange={e => setRep(e.target.value)} placeholder="Staying because the beginning felt good." /></Field>
+        <Field label="What I’m not repeating" id="r" hint="Only you see this. Your debriefs can check against it."><textarea id="r" className="textarea" value={rep} onChange={e => setRep(e.target.value)} placeholder="Staying because the beginning felt good." /></Field>
         <p className="t-small">We’ll ask you to look at this again each month.</p>
         {error && <ErrorBox title="Your list didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
@@ -263,14 +267,14 @@ export function DateLog() {
       <Body>
         <Field label="Who" id="who" hint="A first name or a nickname is plenty. They didn’t sign up for this app."><input id="who" className="input" value={who} maxLength={40} onChange={e => setWho(e.target.value)} /></Field>
         <Seg label="When" options={['Tonight', 'This week', 'Later', 'Already happened']} value={w} onChange={setW} />
-        {past && <Field label="Which day" id="on"><input id="on" type="date" className="input" value={on} max={today()} onChange={e => setOn(e.target.value)} /></Field>}
+        {past && <Field label="Which day" id="on" hint={on > today() ? 'That day hasn’t happened yet. Pick today or earlier.' : undefined}><input id="on" type="date" className="input" value={on} max={today()} onChange={e => setOn(e.target.value)} /></Field>}
         {!past && lf && <div className="card soft a-in d3"><p className="t-label">A look at your list first</p>
-          <p className="t-body" style={{ fontSize: 15 }}>{lf.non_negotiables[0] ? `${lf.non_negotiables[0]}.` : lf.my_values} Pace: {lf.pace}.</p>
+          <p className="t-body" style={{ fontSize: '0.9375rem' }}>{lf.non_negotiables[0] ? `${lf.non_negotiables[0]}.` : lf.my_values} Pace: {lf.pace}.</p>
           <p className="t-small">{w === 'Tonight' ? 'Go in curious. You don’t have to decide anything tonight.' : 'Go in curious. You don’t have to decide anything on the night.'}</p></div>}
         {!past && <Switch checked={safe} onChange={setSafe} label="Set a safety check-in" meta={w === 'Tonight' ? 'Pick a friend and a time, and text them your plan.' : 'You can also set it on the day, from Dating.'} />}
         {error && <ErrorBox title="It didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!who.trim() || (past && !on)} onClick={async () => {
+      <Bar><Btn busy={busy} disabled={!who.trim() || (past && (!on || on > today()))} onClick={async () => {
         const d = await run('log_date', past ? { p_who: who, p_when: 'past', p_on: on } : { p_who: who, p_when: w.toLowerCase() })
         if (d) { toast('Saved.'); nav(past ? `/dating/${(d as any).id}` : safe ? `/dating/safety?who=${encodeURIComponent(who)}` : '/dating') }
       }}>{past ? 'Save and write how it went' : 'Save'}</Btn></Bar>
@@ -283,21 +287,23 @@ export function DateDebrief() {
   const t = useTable<any>('dates', { eq: { id } }); const d = t.rows?.[0]
   const nn: string[] = useTable<any>('looking_for').rows?.[0]?.non_negotiables ?? []
   const [feel, setFeel] = useState<string>(); const [myself, setMyself] = useState<string>(); const [fit, setFit] = useState<string[]>([]); const [again, setAgain] = useState<string>(); const [notes, setNotes] = useState('')
-  const [check, setCheck] = useState<Record<string, string>>({})
+  const [check, setCheck] = useState<Record<string, string>>({}); const [confirmDel, setConfirmDel] = useState(false)
   useEffect(() => { if (d) { setFeel(d.feel ?? undefined); setMyself(d.myself ?? undefined); setFit(d.fit ?? []); setAgain(d.again ?? undefined); setNotes(d.notes ?? ''); setCheck(d.list_check ?? {}) } }, [d?.id]) // eslint-disable-line
   const { run, busy, error } = useAction()
-  const LBL: Record<string, string> = { met: 'Yes', crossed: 'Crossed', unsure: 'Not sure' }
+  const LBL: Record<string, string> = { met: 'Met it', crossed: 'Crossed it', unsure: 'Not sure' }
+  const del = useAction()
   if (t.rows === null && !t.error) return <Screen><Top back="/dating" /><Body><Skeleton h={300} /></Body></Screen>
   if (!d) return <Screen><Top back="/dating" /><Body><ErrorBox title="That date isn’t in your notes">Go back to dating.</ErrorBox></Body></Screen>
   return (
     <Screen>
       <PrivateTop title={`After ${d.who}`} back="/dating" />
       <Body>
-        <p className="t-body sec">A few quick ones while it’s fresh. Private to you.</p>
+        {planned(d) && <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>This date is planned for {d.plan_when}. Come back after it happens, or write now if it already did.</p></div>}
+        <p className="t-body sec">{d.feel ? 'Your notes on this date. Change anything. Private to you.' : 'A few quick ones while it’s fresh. Private to you.'}</p>
         <Seg label="How do you feel now?" options={['Calm', 'Unsure', 'Unsettled']} value={feel} onChange={setFeel} />
         <Seg label="Did you feel like yourself?" options={['Yes', 'Mostly', 'Not really']} value={myself} onChange={setMyself} />
         {nn.length > 0 ? <div className="list" style={{ gap: 14 }}><p className="t-label">Your non-negotiables</p>
-          {nn.map(x => <Seg key={x} label={x} options={['Yes', 'Crossed', 'Not sure']} value={LBL[check[x]]} onChange={v => setCheck({ ...check, [x]: v === 'Yes' ? 'met' : v === 'Crossed' ? 'crossed' : 'unsure' })} />)}</div>
+          {nn.map(x => <Seg key={x} label={x} options={['Met it', 'Crossed it', 'Not sure']} value={LBL[check[x]]} onChange={v => setCheck({ ...check, [x]: v === 'Met it' ? 'met' : v === 'Crossed it' ? 'crossed' : 'unsure' })} />)}</div>
           : <Row icon="target" title="Add your non-negotiables" meta="Then each debrief checks this date against them." to="/dating/list" />}
         <div className="list" style={{ gap: 8 }}><p className="legend">Anything else you noticed?</p>
           <div className="chips">{FIT.map(x => { const on = fit.includes(x); return <button key={x} className="chip" role="checkbox" aria-checked={on} style={{ minHeight: 44, padding: '0 14px', cursor: 'pointer', border: on ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setFit(on ? fit.filter(y => y !== x) : [...fit, x])}>{x}</button> })}</div></div>
@@ -306,7 +312,8 @@ export function DateDebrief() {
         <Mic onText={addTo(setNotes)} />
         {error && <ErrorBox title="Your notes didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!feel} onClick={async () => { if (await run('debrief_date', { p_id: d.id, p: { feel, myself, fit, again, notes, list_check: check } })) { toast('Saved. Only you can see it.'); nav('/dating/peace') } }}>Save my notes</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!feel} onClick={async () => { if (await run('debrief_date', { p_id: d.id, p: { feel, myself, fit, again, notes, list_check: check } })) { toast('Saved. Only you can see it.'); nav('/dating/peace') } }}>Save my notes</Btn>
+        <Btn kind="link" busy={del.busy} onClick={async () => { if (!confirmDel) { setConfirmDel(true); return } if (await del.run('delete_date', { p_id: d.id })) { toast('Deleted for good.'); nav('/dating') } }}>{confirmDel ? `Tap again to delete ${d.who} for good` : 'Delete this date'}</Btn></Bar>
     </Screen>
   )
 }
@@ -328,17 +335,17 @@ export function PeaceMonitor() {
           <div className="card a-in"><div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 128 }} role="img" aria-label={done.map(d => `${d.who}, ${dlabel(d)}: ${d.feel}`).join('. ')}>
             {done.map(d => <span key={d.id} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <span className="a-grow" style={{ width: '100%', height: 14 + calmScore(d.feel) * 16, borderRadius: 8, background: calmScore(d.feel) >= 5 ? 'var(--accent)' : 'var(--raised)', border: '1px solid var(--line)' }} />
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{ini(d.who)}</span>
-              <span className="t-small" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{dayOf(d).toLocaleDateString([], { month: 'numeric', day: 'numeric' })}</span></span>)}
+              <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>{ini(d.who)}</span>
+              <span className="t-small" style={{ fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>{dayOf(d).toLocaleDateString([], { month: 'numeric', day: 'numeric' })}</span></span>)}
           </div><p className="t-small">{pc.line || 'Calm after a date, from your own notes'}</p></div>)}
         {pc.crossed.length > 0 && <div className="card a-in" style={{ borderColor: 'var(--accent)' }}><span className="t-label" style={{ color: 'var(--accent)' }}>From your list</span>
-          {pc.crossed.slice(0, 3).map(c => <Link key={c.id + c.item} to={`/dating/${c.id}`} style={{ color: 'var(--text)', fontSize: 14, minHeight: 44, display: 'flex', alignItems: 'center' }}>With {c.who}, “{c.item}” was crossed.</Link>)}
+          {pc.crossed.slice(0, 3).map(c => <Link key={c.id + c.item} to={`/dating/${c.id}`} style={{ color: 'var(--text)', fontSize: '0.875rem', minHeight: 44, display: 'flex', alignItems: 'center' }}>With {c.who}, “{c.item}” was crossed.</Link>)}
           <span className="t-small">{pc.crossed.length === 1 ? 'You wrote that one down for a reason. It counts more than how the date felt.' : 'You wrote these down for a reason. They count more than how a date felt.'}</span></div>}
         {done.length > 0 && <><p className="t-label">What we noticed</p>
-          {!pc.pattern ? <div className="card"><p className="t-body" style={{ fontSize: 14 }}>One date isn’t a pattern. After your next debrief, this starts to show what’s repeating.</p></div> : <>
-            {rushed.length > 0 && unsettled.some(u => rushed.includes(u)) && <div className="card"><p className="t-body" style={{ fontSize: 14 }}>The dates that felt rushed are the ones that left you unsettled.</p></div>}
-            {notMe > 0 && <div className="card"><p className="t-body" style={{ fontSize: 14 }}>{notMe === 1 ? 'Once' : `${notMe} times`}, you didn’t feel like yourself. It’s worth noticing who you were with.</p></div>}
-            {!unsettled.length && <div className="card"><p className="t-body" style={{ fontSize: 14 }}>None of your recent dates left you unsettled.</p></div>}</>}
+          {!pc.pattern ? <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>One date isn’t a pattern. After your next debrief, this starts to show what’s repeating.</p></div> : <>
+            {rushed.length > 0 && unsettled.some(u => rushed.includes(u)) && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>The dates that felt rushed are the ones that left you unsettled.</p></div>}
+            {notMe > 0 && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>{notMe === 1 ? 'Once' : `${notMe} times`}, you didn’t feel like yourself. It’s worth noticing who you were with.</p></div>}
+            {!unsettled.length && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>None of your recent dates left you unsettled.</p></div>}</>}
           <Owl>{pc.crossed.length ? 'Something on your list was crossed. Trust the list you wrote when you were calm.' : unsettled.length ? 'Unsettled dates are information, not failure. Want to slow your pace for a couple of weeks?' : pc.pattern ? 'You seem steady. Your list is doing its job.' : 'Good start. Keep debriefing while it’s fresh.'}</Owl></>}
       </Body>
       <Bar><Btn to="/dating">Back to dating</Btn><Btn kind="link" to="/journal">Write in my journal</Btn></Bar>
@@ -361,13 +368,15 @@ export function SafetyCheck() {
     if (d <= new Date()) { d.setDate(d.getDate() + 1); tomorrow = true }
     return { d, tomorrow, passed: tomorrow && d.getTime() - Date.now() > 12 * 3600e3 }
   })()
-  const plan = (p: string, d: Date) => `Heads up: I’m on a date at ${p}. I’ll text you by ${clock(d)}. If you don’t hear from me, please check on me.`
+  const who = new URLSearchParams(useLocation().search).get('who')
+  const plan = (p: string, d: Date) => `Heads up: I’m on a date${who ? ` with ${who}` : ''} at ${p}. I’ll text you by ${clock(d)}. If you don’t hear from me, please check on me.`
+  const [, tick] = useState(0); useEffect(() => { const i = setInterval(() => tick(x => x + 1), 30_000); return () => clearInterval(i) }, [])
   if (ended) return (
     <Screen>
-      <Top title="Safety check-in" back="/dating" />
+      <PrivateTop title="Safety check-in" back="/dating" />
       <Body>
         <span className="well a-pop" style={{ width: 64, height: 64, borderRadius: 20 }}><Icon name="shield" size={30} /></span>
-        <h1 className="t-h1 a-in d2">Glad you’re OK</h1>
+        <h2 className="t-h1 a-in d2">Glad you’re OK</h2>
         <p className="t-body sec">The place and {ended}’s name are deleted. {ended} is still waiting to hear from you, so let them know.</p>
       </Body>
       <Bar><a className="btn btn-primary" href={sms('I’m OK. Thanks for being my check-in.')}><Icon name="send" size={18} />Text {ended} I’m OK</a><Btn kind="link" to="/dating">Done</Btn></Bar>
@@ -381,8 +390,8 @@ export function SafetyCheck() {
           <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
             <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{late ? 'Past your check-in time' : 'Check-in is on'}</span>
             <span className="t-h2">Check in with {active.contact_name} by {clock(d)}</span>
-            <span style={{ fontSize: 14, opacity: .9 }}>{active.place}</span></div>
-          <div className="card soft"><p className="t-body" style={{ fontSize: 14 }}>LuvBank doesn’t contact {active.contact_name}. {active.contact_name} knows your plan from your text, so remember to text them when you’re done.</p>
+            <span style={{ fontSize: '0.875rem', opacity: .9 }}>{active.place}</span></div>
+          <div className="card soft"><p className="t-body" style={{ fontSize: '0.875rem' }}>LuvBank doesn’t contact {active.contact_name}. {active.contact_name} knows your plan from your text, so remember to text them when you’re done.</p>
             <a className="btn btn-secondary" href={sms(plan(active.place, d))}><Icon name="send" size={18} />Text {active.contact_name} my plan again</a></div>
           {moved && <div className="card a-pop"><span className="t-h3">New time: {clock(moved)}</span><span className="t-small">{active.contact_name} still has the old time.</span>
             <a className="btn btn-primary" href={sms(`Running a bit later. I’ll text you by ${clock(moved)} instead.`)}><Icon name="send" size={18} />Text {active.contact_name} the new time</a></div>}
@@ -413,7 +422,7 @@ export function SafetyCheck() {
 /* ───────── journal ───────── */
 export function Journal() {
   const t = useTable<any>('journal', { order: 'created_at', desc: true, limit: 40 })
-  const [off, setOff] = useState(0); const p = prompt(off)
+  const [off, setOff] = useState(0); const p = prompt(off); const [delId, setDelId] = useState<string | null>(null)
   const [w, setW] = useState(() => { try { return localStorage.getItem('lb-draft:journal') ?? '' } catch { return '' } })
   useEffect(() => { try { w ? localStorage.setItem('lb-draft:journal', w) : localStorage.removeItem('lb-draft:journal') } catch { /* fine */ } }, [w])
   const { run, busy, error } = useAction()
@@ -428,7 +437,8 @@ export function Journal() {
         {error && <ErrorBox title="Your entry didn’t save">Your words are still here. {error}</ErrorBox>}
         <p className="t-label" style={{ marginTop: 6 }}>Earlier</p>
         {t.rows === null && !t.error ? <Skeleton h={80} /> : !(t.rows ?? []).length ? <p className="t-small">Your entries show here, newest first.</p> :
-          t.rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: 15, whiteSpace: 'pre-wrap' }}>{e.body}</span></div>)}
+          t.rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: '0.9375rem', whiteSpace: 'pre-wrap' }}>{e.body}</span>
+            <button className="btn btn-link" style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={async () => { if (delId !== e.id) { setDelId(e.id); return } if (await run('delete_journal', { p_id: e.id })) { setDelId(null); t.retry(); toast('Deleted for good.') } }}>{delId === e.id ? 'Tap again to delete for good' : 'Delete'}</button></div>)}
       </Body>
       <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: w.trim() })) { setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>
     </Screen>
@@ -449,7 +459,7 @@ export function WhereGoing() {
       <Body>
         <p className="t-body sec">For when you’ve been seeing someone a while and you’re not sure where you stand. Not knowing is hard. Asking is allowed.</p>
         {qs.map(([k, q]) => <Seg key={k} label={q} options={['Yes', 'Not yet', 'Not sure']} value={a[k]} onChange={v => setA({ ...a, [k]: v })} />)}
-        <div className="card soft a-in d3"><span className="t-label" style={{ color: 'var(--accent)' }}>A way to ask</span><span className="t-body" style={{ fontSize: 15 }}>“{ask}”</span><span className="t-small">Clear, warm, and not an ultimatum.</span></div>
+        <div className="card soft a-in d3"><span className="t-label" style={{ color: 'var(--accent)' }}>A way to ask</span><span className="t-body" style={{ fontSize: '0.9375rem' }}>“{ask}”</span><span className="t-small">Clear, warm, and not an ultimatum.</span></div>
         {Object.keys(a).length === 3 && <Owl>{unsure >= 2 ? 'There’s a lot you don’t know yet. Clarity is a fair thing to want, and a fair thing to ask for.' : 'You know more than you think. If one thing’s open, that’s the one to ask about.'}</Owl>}
       </Body>
       <Bar><a className="btn btn-primary" href={`sms:?&body=${encodeURIComponent(ask)}`}>Text it</a><Link className="btn btn-link" to="/playbook/where" state={{ from: '/dating/where' }}>Read the two-minute guide</Link></Bar>
@@ -462,15 +472,18 @@ export function MakeItOfficial() {
   const { me } = useApp(); const dates = useTable<any>('dates', { order: 'created_at', desc: true, limit: 30 })
   // Only suggest someone you said you'd see again, and whose date didn't cross your list.
   const ok = (d: any) => !!d.feel && d.again !== 'No' && !Object.values(d.list_check ?? {}).includes('crossed')
-  const best = [...(dates.rows ?? [])].filter(ok).sort((a, b) => (b.again === 'Yes' ? 1 : 0) - (a.again === 'Yes' ? 1 : 0) || dayOf(b).getTime() - dayOf(a).getTime())[0]
+  const names = [...new Set([...(dates.rows ?? [])].filter(ok).sort((a, b) => (b.again === 'Yes' ? 1 : 0) - (a.again === 'Yes' ? 1 : 0) || dayOf(b).getTime() - dayOf(a).getTime()).map(d => d.who as string))]
+  const [chosen, setChosen] = useState<string | null>(null)
+  const pickName = chosen ?? names[0]; const best = pickName ? { who: pickName } : null
   const who = best?.who ?? 'them'
   return (
     <Screen>
-      <Top back="/dating" />
+      <PrivateTop back="/dating" />
       <Body>
-        <div className="a-pop" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, padding: '10px 0' }}>
+        <div className="a-pop" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, padding: '10px 0' }}>
           <Avatar name={me?.profile?.name} size={84} /><span className="a-beat" style={{ color: 'var(--accent)' }}><Icon name="hands" size={30} /></span><Avatar name={who} size={84} tone="soft" /></div>
         <h1 className="t-h1 a-in d2">Ready to make it official?</h1>
+        {names.length > 1 && <div className="list" style={{ gap: 8 }}><p className="legend">Who with?</p><div className="chips">{names.slice(0, 6).map(n => <button key={n} className="chip" role="radio" aria-checked={pickName === n} style={{ minHeight: 44, padding: '0 14px', cursor: 'pointer', border: pickName === n ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setChosen(n)}>{n}</button>)}</div></div>}
         <p className="t-body sec">Invite {best ? who : 'the person you’re seeing'} and LuvBank becomes yours together: one shared record, games for two, and the Vault for couples.</p>
         <div className="card a-in d3" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What happens</p>
           {[['They join with a code you send', 'Their choice'], ['You confirm it’s really them', 'Your yes'], ['Your dating notes and journal', 'Stay yours'], ['Your list', 'Stays yours'], ['The shared record', 'Starts fresh']].map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
@@ -492,7 +505,7 @@ export function WeeklyReset() {
   const home = isPersonal(me?.profile?.start_path) && !partner ? '/dating' : '/'
   return (
     <Screen>
-      <Top title="Sunday reset" back={home} />
+      {home === '/dating' ? <PrivateTop title="Sunday reset" back={home} /> : <Top title="Sunday reset" back={home} />}
       <Body>
         <p className="t-body sec">{r ? 'Done this week. Change anything you like.' : 'Two minutes. Skip a week and nothing happens.'}</p>
         <Seg label="Your week" options={['Heavy', 'Okay', 'Good', 'Great']} value={wk} onChange={setWk} />
@@ -550,7 +563,7 @@ export function ProposalPlanner() {
         <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
           <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>Only you can see this</span>
           <span className="t-h2">{partner} never sees this plan</span>
-          <span style={{ fontSize: 14, opacity: .9 }}>It doesn’t appear on Home, in the record or in notifications.</span></div>
+          <span style={{ fontSize: '0.875rem', opacity: .9 }}>It doesn’t appear on Home, in the record or in notifications.</span></div>
         <div className="list">{PROPOSAL_ITEMS.map(([k, l]) => { const on = done.includes(k); return <Choice key={k} multi checked={on} title={l} onClick={() => { const d = on ? done.filter(x => x !== k) : [...done, k]; setDone(d); save(d) }} /> })}</div>
         <Field label="The place" id="pl"><input id="pl" className="input" value={place} onChange={e => setPlace(e.target.value)} onBlur={() => save()} placeholder="The overlook where we met" /></Field>
         <Field label="Notes" id="nt"><textarea id="nt" className="textarea" value={notes} onChange={e => setNotes(e.target.value)} onBlur={() => save()} /></Field>
@@ -602,7 +615,7 @@ export function Playbook() {
       <Body>
         <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
           <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>This week’s mission</span><span className="t-h2">{m}</span>
-          {done ? <span style={{ fontSize: 14 }}>Done. A new one arrives Monday.</span>
+          {done ? <span style={{ fontSize: '0.875rem' }}>Done. A new one arrives Monday.</span>
             : <button className="btn" style={{ background: 'var(--accent)', color: 'var(--on-accent)', width: 'auto', alignSelf: 'flex-start', padding: '0 20px' }} disabled={busy} onClick={async () => { if (await run('done_mission', { p_mission: m })) { t.retry(); toast('Done. Nicely handled.') } }}>Done</button>}
         </div>
         <p className="t-label">Quick reads · under a minute</p>
@@ -622,8 +635,8 @@ export function PlaybookRead() {
       {priv ? <PrivateTop back={from} /> : <Top back={from} />}
       <Body>
         <p className="t-label">Playbook</p><h1 className="t-h1">{r.title}</h1>
-        {r.body.map((b, i) => <div key={i} className="a-in" style={{ display: 'flex', gap: 12, animationDelay: `${i * 80}ms` }}><span className="rk-num" style={{ width: 28, height: 28 }}>{i + 1}</span><p className="t-body" style={{ fontSize: 16 }}>{b}</p></div>)}
-        <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Try this</span><span className="t-body" style={{ fontSize: 15 }}>{r.try}</span></div>
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>{r.body.map((b, i) => <li key={i} className="a-in" style={{ display: 'flex', gap: 12, animationDelay: `${i * 80}ms` }}><span className="rk-num" aria-hidden="true" style={{ width: 28, height: 28 }}>{i + 1}</span><p className="t-body" style={{ fontSize: '1rem' }}>{b}</p></li>)}</ol>
+        <div className="card soft"><span className="t-label" style={{ color: 'var(--accent)' }}>Try this</span><span className="t-body" style={{ fontSize: '0.9375rem' }}>{r.try}</span></div>
       </Body>
       <Bar><Btn to={from}>{from === '/playbook' ? 'Back to the Playbook' : 'Back'}</Btn></Bar>
     </Screen>

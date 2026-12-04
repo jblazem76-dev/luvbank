@@ -44,10 +44,9 @@ export const PROPOSAL_ITEMS: [string, string][] = [
 
 /** `for`: which chapters a read is shown in. Personal paths (single, dating, starting again) never see couple reads. */
 export type Read = { id: string; title: string; meta: string; body: string[]; try: string; for: Chapter[] }
-const ALL: Chapter[] = ['single', 'dating', 'together', 'engaged', 'married']
 const COUPLE: Chapter[] = ['together', 'engaged', 'married']
 export const PLAYBOOK: Read[] = [
-  { id: 'apologise', for: ALL, title: 'Apologise in three sentences', meta: 'What happened, what you own, what changes',
+  { id: 'apologise', for: ['dating', ...COUPLE], title: 'Apologise in three sentences', meta: 'What happened, what you own, what changes',
     body: ['Say what happened, plainly. “I snapped at you when you asked about dinner.”', 'Own your part without a “but”. “That wasn’t fair to you.”', 'Say what you’ll do differently. “Next time I’ll tell you I need ten minutes.”'],
     try: 'Use it for something small this week, so it’s familiar when it matters.' },
   { id: 'upset', for: ['dating', 'together', 'engaged', 'married'], title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
@@ -62,7 +61,7 @@ export const PLAYBOOK: Read[] = [
   { id: 'load', for: COUPLE, title: 'Share the mental load', meta: 'Who notices what needs doing, not just who does it',
     body: ['List the things one person always remembers: birthdays, appointments, groceries running low.', 'Hand over whole jobs, including the noticing, not just the tasks.', 'Check in after two weeks, without keeping score.'],
     try: 'Take one whole job off your partner’s list this week, start to finish.' },
-  { id: 'self', for: ALL, title: 'Am I losing myself in this?', meta: 'Keeping your friends, your plans, your voice',
+  { id: 'self', for: ['dating', ...COUPLE], title: 'Am I losing myself in this?', meta: 'Keeping your friends, your plans, your voice',
     body: ['Notice what you’ve stopped doing since this started. Friends, hobbies, quiet time.', 'Keep one plan a week that’s only yours.', 'Say what you want out loud, even when it’s small.'],
     try: 'Put one plan with a friend on the calendar this week.' },
   { id: 'cold', for: ['together', 'engaged'], title: 'Cold feet, or a real signal?', meta: 'Nerves about the step, or doubts about the person',
@@ -74,7 +73,7 @@ export const PLAYBOOK: Read[] = [
 ]
 
 PLAYBOOK.splice(2, 0,
-  { id: 'know', for: ['single', 'dating'], title: 'Know what you want before the first date', meta: 'Three lines, written calm',
+  { id: 'know', for: ['dating'], title: 'Know what you want before the first date', meta: 'Three lines, written calm',
     body: ['Write one thing you want, one thing you won’t accept, and the pace that feels right.', 'Keep each one short enough to remember at the table.', 'Read them before you go. Not to judge the person, just to stay yourself.'],
     try: 'Open your list and check it still sounds like you.' },
   { id: 'again', for: ['single', 'dating'], title: 'Dating again after a divorce or a breakup', meta: 'Your pace, not the calendar’s',
@@ -82,10 +81,23 @@ PLAYBOOK.splice(2, 0,
     try: 'Write one thing you want to do differently this time.' },
 )
 
+// Single, and not dating right now: reads about your own life, not about a partner.
+PLAYBOOK.push(
+  { id: 'company', for: ['single'], title: 'Good company with yourself', meta: 'A night that’s only yours, on purpose',
+    body: ['Pick one evening this week and plan it the way you’d plan it for someone you like.', 'Do one thing you’d usually wait to do with someone else: the film, the restaurant, the walk.', 'Notice what you enjoyed. That’s worth knowing about yourself.'],
+    try: 'Write one line in your journal about how it felt.' },
+  { id: 'friends', for: ['single'], title: 'Keep a friendship from drifting', meta: 'One message is enough to start',
+    body: ['Think of a friend you’ve meant to call for a while.', 'Send something specific: “I walked past that café and thought of you.”', 'Suggest one plan with a day attached, not “we should catch up”.'],
+    try: 'Send that message today.' },
+  { id: 'want', for: ['single'], title: 'Know what you want, whenever you’re ready', meta: 'Three lines, written calm',
+    body: ['Write one thing you want in your life this year, with or without anyone.', 'Write one thing you won’t settle for, in friends, work or love.', 'Read it on a Sunday. Change it whenever it stops sounding like you.'],
+    try: 'Open your list and write the first line.' },
+)
+
 export const MISSIONS: Record<string, string[]> = {
   together: ['Plan Saturday morning. Book it by Thursday.', 'Ask one question about their day, and listen to the end.', 'Take one whole job off their list.', 'Say one specific thing you appreciate, out loud.'],
   dating: ['Say “Let me check my week” before saying yes to a plan.', 'Reread your list before your next date.', 'Keep one plan this week that’s only yours.'],
-  single: ['Write your list of what you’re looking for.', 'Spend an evening doing something you love, alone.', 'Tell a friend what you’re looking for, out loud.'],
+  single: ['Write down one thing you want this year.', 'Spend an evening doing something you love, alone.', 'Tell a friend one thing you want this year, out loud.'],
 }
 export const readsFor = (ch: Chapter, path?: string | null) => PLAYBOOK.filter(r => r.for.includes(ch) && (r.id !== 'again' || path === 'again'))
 export const mission = (chapter: string) => { const l = MISSIONS[chapter] ?? MISSIONS.together; return l[Math.floor(Date.now() / (7 * 864e5)) % l.length] }

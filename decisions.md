@@ -93,3 +93,14 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Single and dating users** no longer see partner wording in notification settings, the Safety screen, sign-up or the accountant sample. Games, gift ideas and the Vault say they open once you pair.
 - **Sizes:** labels, chips and nav text are 13px; Quick exit is 44px tall; chart dates are 13px.
 - Known and left: the preview database logs two "ErrnoError" lines on start. They come from the in-browser database and don't affect the live app.
+
+## Round 4 fixes (synthetic test round 4)
+
+- **A pending invite is not a couple.** `set_path` only blocks people in an active couple. On a personal path, the invite screen makes no code until you ask for one, and any invite can be taken back (`cancel_invite`). Migration 0007.
+- **App lock can't be skipped by signing out.** The lock is tied to the account and stays on the phone after sign-out, so a texted sign-in code (which arrives on the same phone) doesn't get past it. A forgotten code takes 24 hours to reset. Wrong tries are counted on the phone, so reloading doesn't reset them. Turning the lock off asks for the code. The keypad takes typed digits.
+- **Export** downloads everything you wrote (list, dates, journal, resets) after a warning that the file isn't locked. The shared record is only included while paired.
+- **Delete:** single dates and journal entries can be deleted, and so can the account. A paired account has to unpair first, because the shared record is half the partner's.
+- **Back** on a screen opened by a direct link goes Home instead of a blank page.
+- **Larger text:** type sizes are in rem, so they follow the phone's text size. Segmented choices wrap instead of running off the screen.
+- **Single people:** their own Playbook reads and missions, no partner wording in the sign-up tagline, accountant lines, giving step or chapters, and couple-only screens say they open once you pair.
+- Not yet done: quiet hours can't be changed (safety check-ins are exempt and now say so); drafts are kept unencrypted in the browser's storage.

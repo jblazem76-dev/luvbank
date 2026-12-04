@@ -29,7 +29,7 @@ export function Gifts() {
         <div className="card">
           <p className="t-label">Something you do, not buy</p>
           {ideas.map(x => (
-            <div key={x} className="kv" style={{ alignItems: 'center' }}><span style={{ color: 'var(--text)', fontSize: 15 }}>{x}</span>
+            <div key={x} className="kv" style={{ alignItems: 'center' }}><span style={{ color: 'var(--text)', fontSize: '0.9375rem' }}>{x}</span>
               {committed(x) ? <Chip tone="ok">Committed</Chip> : <Btn kind="secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', whiteSpace: 'nowrap', flexShrink: 0 }} busy={busy} onClick={() => commit(x)}>Commit to it</Btn>}</div>))}
         </div>
         {dates.map(d => (

@@ -32,7 +32,7 @@ export function HomeScreen() {
   const display = me?.profile?.score_display ?? 'tap'
 
   useEffect(() => { if (me && !me.profile?.onboarded) nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/start') }, [me]) // eslint-disable-line
-  useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo'); if (sp === 'dating' || sp === 'single' || sp === 'again') nav('/dating') }, [me]) // eslint-disable-line
+  useEffect(() => { const sp = me?.profile?.start_path; if (me?.couple?.status === 'active' || !me?.profile?.onboarded) return; if (sp === 'solo') nav('/solo', { replace: true }); if (sp === 'dating' || sp === 'single' || sp === 'again') nav('/dating', { replace: true }) }, [me]) // eslint-disable-line
 
   const d = h.data
   const first = d?.decisions?.[0]
@@ -66,7 +66,7 @@ export function HomeScreen() {
                   <Chip tone="accent">{d.stage}</Chip>
                 </> : <span className="t-hero">{d.stage}</span>}
                 {display === 'tap' && !reveal && (
-                  <button className="a-in d2" onClick={() => setShown(true)} style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 16px', borderRadius: 999, background: 'var(--raised)', color: 'var(--accent)', border: 0, fontWeight: 600, fontSize: 14, cursor: 'pointer', marginTop: 6 }}>
+                  <button className="a-in d2" onClick={() => setShown(true)} style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 16px', borderRadius: 999, background: 'var(--raised)', color: 'var(--accent)', border: 0, fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', marginTop: 6 }}>
                     <Icon name="eye" size={18} />Tap to see your score
                   </button>)}
                 {reveal && <p className="t-small" style={{ color: 'var(--text)' }}>{d.week_delta >= 0 ? '+' : ''}{d.week_delta} this week, all confirmed by both of you</p>}
@@ -80,7 +80,7 @@ export function HomeScreen() {
             <Link to="/graduation" className="card a-rise d3" style={{ margin: '16px 20px 0', background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)', textDecoration: 'none' }}>
               <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>New stage</span>
               <span className="t-h2">You’re {d.graduation.to_stage} now</span>
-              <span style={{ fontSize: 14, opacity: .9 }}>See what changed</span>
+              <span style={{ fontSize: '0.875rem', opacity: .9 }}>See what changed</span>
             </Link>)}
           {d.pause && <PauseBanner p={d.pause} />}
           {depDecisions >= 3 && <Link to="/digest" className="row a-in d4" style={{ margin: '16px 20px 0', width: 'auto' }}>
@@ -93,10 +93,10 @@ export function HomeScreen() {
             </Link>)}
           {d.waiting.map((w: any, i: number) => (
             <section key={w.id} className="a-in" style={{ animationDelay: `${420 + i * 60}ms`, margin: '12px 20px 0', padding: '14px 16px', borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip>Waiting on {partner}</Chip><span className="t-small" style={{ fontSize: 13 }}>Not counted yet</span></span>
-              <span style={{ fontWeight: 500, fontSize: 15, lineHeight: 1.4 }}>{quoteIt(w.words || ACT_DONE[w.act as Lang](partner))}</span>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip>Waiting on {partner}</Chip><span className="t-small" style={{ fontSize: '0.8125rem' }}>Not counted yet</span></span>
+              <span style={{ fontWeight: 500, fontSize: '0.9375rem', lineHeight: 1.4 }}>{quoteIt(w.words || ACT_DONE[w.act as Lang](partner))}</span>
             </section>))}
-          {stale > 0 && <Link to="/still-waiting" className="a-in d6" style={{ margin: '8px 20px 0', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--accent)', fontSize: 14, fontWeight: 600 }}>
+          {stale > 0 && <Link to="/still-waiting" className="a-in d6" style={{ margin: '8px 20px 0', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'var(--accent)', fontSize: '0.875rem', fontWeight: 600 }}>
             {stale === 1 ? 'One has been waiting a week' : `${stale} have been waiting a week`}. What to do with them<Icon name="chev" size={16} /></Link>}
           {d.open_named.map((w: any) => (
             <Link key={w.id} to={`/history/withdrawal/${w.id}`} className="row a-in d6" style={{ margin: '10px 20px 0', width: 'auto' }}>
@@ -109,7 +109,7 @@ export function HomeScreen() {
             <Character who={me?.profile?.accountant ?? 'owl'} size={56} className="a-float d8" />
             <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="t-label" style={{ color: 'var(--accent)' }}>{(me?.profile?.accountant ?? 'owl').replace(/^./, (c: string) => c.toUpperCase())} · privately</span>
-              <span style={{ fontSize: 14, lineHeight: 1.4 }}>{accountantLine(me?.profile?.accountant ?? 'owl', {
+              <span style={{ fontSize: '0.875rem', lineHeight: 1.4 }}>{accountantLine(me?.profile?.accountant ?? 'owl', {
                 partner, week: d.week_confirmed, partnerTop: LANGS[topAct].short, stage: d.stage,
                 pendingNamed: d.decisions.some((x: any) => x.type === 'withdrawal'), namedByMe: d.open_named.length > 0 })}</span>
             </span>
@@ -154,7 +154,7 @@ function Decision({ item, partner, more }: { item: any; partner: string; more: n
   const { run, busy, error } = useAction()
   const box = (children: React.ReactNode, tone?: 'clay') => (
     <section className="a-rise d4" style={{ margin: '16px 20px 0', padding: 18, borderRadius: 18, background: tone ? 'var(--clay-bg)' : 'var(--surface)', border: `1px solid ${tone ? 'var(--clay-line)' : 'var(--line)'}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip tone="brand">Waiting on you</Chip>{more > 0 && <span className="t-small" style={{ fontSize: 13 }}>{more} more after this</span>}</span>
+      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Chip tone="brand">Waiting on you</Chip>{more > 0 && <span className="t-small" style={{ fontSize: '0.8125rem' }}>{more} more after this</span>}</span>
       {children}
     </section>
   )
@@ -205,8 +205,8 @@ function BuddyRow({ b, me, partner }: { b: any; me?: string; partner: string }) 
     : iSaid ? [`${b.name} · waiting on ${partner}`, '/buddy/pending'] : [`${partner} asked about a buddy · ${b.name}`, '/buddy/ask']
   return (
     <Link to={to} className="a-in d9" style={{ margin: '10px 20px 0', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text)' }}>
-      <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--brand-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 13, color: 'var(--accent)' }}>{b.name[0]}</span>
-      <span style={{ flex: 1, fontSize: 14 }}>{text}</span><Icon name="chev" size={18} color="var(--sec)" />
+      <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--brand-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.8125rem', color: 'var(--accent)' }}>{b.name[0]}</span>
+      <span style={{ flex: 1, fontSize: '0.875rem' }}>{text}</span><Icon name="chev" size={18} color="var(--sec)" />
     </Link>
   )
 }

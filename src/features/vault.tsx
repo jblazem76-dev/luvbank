@@ -35,7 +35,7 @@ export function Vault() {
     <Screen>
       <Top back="/" title="LuvVault" />
       <Body tight>
-        <p className="t-body sec" style={{ fontSize: 14, order: -2 }}>Add-ons for the parts of your life the ledger doesn’t cover. Nothing in the Vault ever counts toward your score.</p>
+        <p className="t-body sec" style={{ fontSize: '0.875rem', order: -2 }}>Add-ons for the parts of your life the ledger doesn’t cover. Nothing in the Vault ever counts toward your score.</p>
         {error && <ErrorBox onRetry={retry}>Your Vault didn’t load. Nothing in it has changed.</ErrorBox>}
         {asked.map(a => <Row key={a.id} icon={VAULT[a.addon]?.icon ?? 'star'} title={`${partner} asked to open ${VAULT[a.addon]?.name}`} meta="Joint · it opens once you say yes" to={`/vault/${a.addon}`} right={<Chip tone="brand">Your answer</Chip>} />)}
         {rows === null && !error ? <Skeleton h={120} /> : mine.length > 0 && <>
@@ -142,7 +142,7 @@ function Daily({ list, label }: { list: [string, string][]; label: string }) {
     <Body>
       <p className="t-label">{label}</p>
       <div className="card a-flip" key={off} style={{ minHeight: 200, justifyContent: 'center' }}>
-        <p className="t-h1" style={{ fontSize: 26, lineHeight: 1.25 }}>{quoteIt(t)}</p><p className="t-small">{r}</p>
+        <p className="t-h1" style={{ fontSize: '1.625rem', lineHeight: 1.25 }}>{quoteIt(t)}</p><p className="t-small">{r}</p>
       </div>
       <div className="btn-row"><Btn kind="secondary" disabled={off === 0} onClick={() => setOff(off - 1)}>Previous</Btn><Btn kind="secondary" onClick={() => setOff(off + 1)}>Another</Btn></div>
       <p className="t-small">A new one each morning. Nothing here counts toward your score.</p>
@@ -232,7 +232,7 @@ function Devo() {
     <Body>
       <p className="t-label">Day {day + 1} of 7 · {d.title}</p>
       <div className="card soft"><p className="t-h3">{quoteIt(d.text)}</p><p className="t-small">{d.ref} · World English Bible</p></div>
-      <p className="t-body" style={{ fontSize: 15 }}>{d.thought}</p>
+      <p className="t-body" style={{ fontSize: '0.9375rem' }}>{d.thought}</p>
       <SealedAnswer game="devo" period={today()} prompt={d.q} label="Talk about it" />
     </Body>)
 }
@@ -242,7 +242,7 @@ function Advent() {
   if (!day || day > 24) return <Body><Empty title="Advent opens on December 1">One small prompt a day, from the 1st to the 24th.</Empty></Body>
   return (
     <Body>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 5 }}>{Array.from({ length: 24 }, (_, i) => <span key={i} className="t-num" style={{ aspectRatio: '1', borderRadius: 8, display: 'grid', placeItems: 'center', fontSize: 13, background: i + 1 === day ? 'var(--accent)' : i + 1 < day ? 'var(--raised)' : 'transparent', color: i + 1 === day ? 'var(--on-accent)' : 'var(--sec)', border: '1px solid var(--line)' }}>{i + 1}</span>)}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 5 }}>{Array.from({ length: 24 }, (_, i) => <span key={i} className="t-num" style={{ aspectRatio: '1', borderRadius: 8, display: 'grid', placeItems: 'center', fontSize: '0.8125rem', background: i + 1 === day ? 'var(--accent)' : i + 1 < day ? 'var(--raised)' : 'transparent', color: i + 1 === day ? 'var(--on-accent)' : 'var(--sec)', border: '1px solid var(--line)' }}>{i + 1}</span>)}</div>
       <SealedAnswer game="advent" period={today()} prompt={ADVENT[day - 1]} label={`December ${day}`} />
     </Body>)
 }
@@ -327,7 +327,7 @@ function Distance() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t) }, [])
   return (
     <Body>
-      <div className="card"><p className="t-label">Your time</p><p className="t-hero t-num" style={{ fontSize: 44 }}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p><p className="t-small">{Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}</p></div>
+      <div className="card"><p className="t-label">Your time</p><p className="t-hero t-num" style={{ fontSize: '2.75rem' }}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p><p className="t-small">{Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}</p></div>
       <Btn busy={busy} onClick={async () => { if (await run('send_nudge', { p_card: 'Thinking of you', p_words: '' })) toast(`Sent to ${partner}`) }}>Send “thinking of you”</Btn>
       <p className="t-small">A soft tap with no reply needed. It never counts toward your score.</p>
     </Body>)

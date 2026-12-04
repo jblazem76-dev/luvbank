@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp, useAction, useData } from '../lib/app'
 import { StyleStep } from './chapters'
+import { QuickExitButton } from './care'
 import { LANGS, LANG_ORDER, HOPES, cap, type Lang } from '../content/copy'
 import { HOPES_PERSONAL, HOPES_AGAIN, PATHS, isPersonal } from '../content/chapters'
 import { ACCOUNTANTS, SIGNATURE, type AccountantKey } from '../content/accountants'
@@ -69,7 +70,7 @@ const LANG_ICON: Record<Lang, any> = { words: 'word', time: 'clock', acts: 'hand
 const ROW = 88
 
 /** Drag the circles into order. Keyboard: focus a circle, then arrow up or down. */
-function Ranker({ order, setOrder }: { order: Lang[]; setOrder: (o: Lang[]) => void }) {
+function Ranker({ order, setOrder, give = false }: { order: Lang[]; setOrder: (o: Lang[]) => void; give?: boolean }) {
   const [drag, setDrag] = useState<{ l: Lang; from: number; dy: number } | null>(null)
   const [say, setSay] = useState('')
   const start = useRef(0)
@@ -110,7 +111,7 @@ function Ranker({ order, setOrder }: { order: Lang[]; setOrder: (o: Lang[]) => v
                   <span className="rk-floor" style={{ animationDelay: `${i * -0.6}s` }} />
                   <span className="rk-ball" style={{ background: `var(--lang-${l})`, animationDelay: `${i * -0.6}s` }}><Icon name={LANG_ICON[l]} size={rank === 0 ? 30 : 26} /></span>
                 </span>
-                <span style={{ flex: 1, minWidth: 0 }}><span className="t-h3" style={{ display: 'block' }}>{LANGS[l].title}</span><span className="t-small">{LANGS[l].meta}</span></span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="t-h3" style={{ display: 'block' }}>{LANGS[l].title}</span><span className="t-small">{give ? LANGS[l].give : LANGS[l].meta}</span></span>
                 <span className="rk-num" aria-hidden="true">{rank + 1}</span>
                 <span className="rk-grip" aria-hidden="true"><i /><i /><i /></span>
               </button>
@@ -171,10 +172,10 @@ export function Give() {
       <Body>
         <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>And how do you tend to give it?</h1>
         <p className="t-body sec">How you naturally show care, which isn’t always how you like to get it.</p>
-        <Ranker order={order} setOrder={setOrder} />
+        <Ranker order={order} setOrder={setOrder} give />
         {moved && <div className="card soft a-rise" aria-live="polite">
           <p className="t-label" style={{ color: 'var(--accent)' }}>Worth knowing</p>
-          <p className="t-body" style={{ fontSize: 14 }}>{differs
+          <p className="t-body" style={{ fontSize: '0.875rem' }}>{differs
             ? `You give with ${LANGS[order[0]].short}, but you most like to ${TIP[recv[0]]}`
             : personal ? `You give the way you like to receive: ${LANGS[order[0]].short}. Not everyone does, so it’s worth asking the people you date.`
             : `You give the way you like to receive: ${LANGS[order[0]].short}. Check your partner’s order once you pair. It may be different.`}</p>
@@ -239,7 +240,7 @@ export function Privacy() {
         {lines.map((l, i) => (
           <div key={i} className="a-in" style={{ animationDelay: `${120 + i * 70}ms`, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <Icon name={i === 0 ? 'lock' : i === 1 ? 'eye' : i === 2 ? 'book' : 'shield'} size={20} color="var(--accent)" style={{ marginTop: 2, flex: 'none' }} />
-            <p className="t-body" style={{ fontSize: 14, minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>{l}</p>
+            <p className="t-body" style={{ fontSize: '0.875rem', minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>{l}</p>
           </div>
         ))}
         <Switch checked disabled onChange={() => {}} label="Store my entries · needed" meta={personal ? 'So the app works. Encrypted, and only for you.' : 'So the app works. Encrypted, and only for the two of you.'} />
@@ -274,7 +275,7 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
     const r = await run('save_onboarding', { p: { accountant: pick, ...(fromSettings ? {} : { onboarded: true }) } })
     if (r === null) return
     await reload()
-    if (fromSettings) { toast(`${ACCOUNTANTS[pick].name} is your accountant now.`); nav(-1); return }
+    if (fromSettings) { toast(`${ACCOUNTANTS[pick].name} is your accountant now.`); nav('/settings'); return }
     const sp = me?.profile?.start_path
     // Personal paths start discreet: a shared phone's lock screen shows only "Something new".
     if (!f.joined && isPersonal(sp)) await run('update_profile', { p: { notif_preview: 'discreet' } })
@@ -282,10 +283,10 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
   }
   return (
     <Screen>
-      {fromSettings ? <Top back title="Your accountant" /> : <><div style={{ height: 14 }} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
+      {fromSettings ? <Top back="/settings" title="Your accountant" /> : <><Top back={f.url('privacy')} /><Steps step={f.stepOf('accountant')} of={f.total} /></>}
       <Body tight>
         {!fromSettings && <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>Choose your accountant</h1>}
-        <p className="t-body sec a-in d2" style={{ fontSize: 14 }}>They notice patterns and speak only to you. {solo ? '' : `${cap(partner)} never sees their notes. `}We suggested {ACCOUNTANTS[suggested].name} from {style ? 'how you like to be talked to' : 'your answers'}; pick anyone.</p>
+        <p className="t-body sec a-in d2" style={{ fontSize: '0.875rem' }}>They notice patterns and speak only to you. {solo ? '' : `${cap(partner)} never sees their notes. `}{fromSettings ? 'Pick anyone. Your notes so far stay as they are.' : `We suggested ${ACCOUNTANTS[suggested].name} from ${style ? 'how you like to be talked to' : 'your answers'}; pick anyone.`}</p>
         <div role="radiogroup" aria-label="Accountants" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
           {CAST.map((k, i) => (
             <button key={k} role="radio" aria-checked={pick === k} onClick={() => setPick(k)} className="a-in"
@@ -293,7 +294,7 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
                 background: 'var(--surface)', border: pick === k ? '2px solid var(--accent)' : '1px solid var(--line)', color: 'var(--text)' }}>
               <Character who={k} size={84} className={pick === k ? 'a-beat' : ''} />
               <span className="t-h3">{ACCOUNTANTS[k].name}</span>
-              <span style={{ fontSize: 13, lineHeight: 1.35, color: 'var(--sec)' }}>{ACCOUNTANTS[k].style}</span>
+              <span style={{ fontSize: '0.8125rem', lineHeight: 1.35, color: 'var(--sec)' }}>{ACCOUNTANTS[k].style}</span>
             </button>
           ))}
         </div>
@@ -302,10 +303,10 @@ export function AccountantPick({ fromSettings = false }: { fromSettings?: boolea
       <Bar>
         <div key={pick} className="card soft a-rise" style={{ padding: '12px 14px', gap: 4 }}>
           <span className="t-label" style={{ color: 'var(--accent)' }}>{ACCOUNTANTS[pick].name} would say</span>
-          <span style={{ fontSize: 14 }}>{SIGNATURE[pick]}</span>
+          <span style={{ fontSize: '0.875rem' }}>{SIGNATURE[pick]}</span>
         </div>
-        <Btn busy={busy} onClick={done}>Choose {ACCOUNTANTS[pick].name}</Btn>
-        <p className="t-small center">You can change this any time in Settings.</p>
+        {fromSettings && pick === me?.profile?.accountant ? <Btn kind="secondary" to="/settings">Keep {ACCOUNTANTS[pick].name}</Btn> : <Btn busy={busy} onClick={done}>Choose {ACCOUNTANTS[pick].name}</Btn>}
+        {!fromSettings && <p className="t-small center">You can change this any time in Settings.</p>}
       </Bar>
     </Screen>
   )
@@ -329,9 +330,26 @@ export function SeesTable({ who, joined }: { who: string; joined?: boolean }) {
   )
 }
 
+/** On a personal path, opening Invite makes nothing until you ask for a code. */
 export function Invite() {
+  const { me } = useApp(); const [go, setGo] = useState(false)
+  const personal = isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'pending'
+  if (personal && !go) return (
+    <Screen>
+      <Top title="Pair with someone" back="/settings" right={<QuickExitButton />} />
+      <Body>
+        <h1 className="t-h1">Ready to share LuvBank with someone?</h1>
+        <p className="t-body sec">You’ll get a code to send them. Nothing is made until you ask for it, and you can take it back.</p>
+        <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>Your list, date notes and journal never move over. Once you pair, they see the shared record, your profile and your love language, and only after you confirm it’s them.</p></div>
+      </Body>
+      <Bar><Btn onClick={() => setGo(true)}>Make an invite code</Btn><Btn kind="link" to="/dating">Not now</Btn></Bar>
+    </Screen>)
+  return <InviteCode />
+}
+function InviteCode() {
   const { me, be, reload } = useApp(); const nav = useNavigate()
   const { data, error, retry } = useData<{ code: string; status: string }>('create_invite')
+  const personal = isPersonal(me?.profile?.start_path)
   const partner = me?.private?.partner_name || 'your partner'
   const Partner = cap(partner)
   useEffect(() => { if (me?.couple?.status === 'active') nav('/paired'); if (me?.couple?.status === 'requested') nav('/invite/confirm') }, [me?.couple?.status]) // eslint-disable-line
@@ -343,22 +361,23 @@ export function Invite() {
   }
   return (
     <Screen>
-      <Top title={me?.private?.partner_name ? `Invite ${partner}` : 'Invite your partner'} back="/" />
+      <Top title={me?.private?.partner_name ? `Invite ${partner}` : personal ? 'Invite someone' : 'Invite your partner'} back={personal ? '/settings' : '/'} right={personal ? <QuickExitButton /> : undefined} />
       <Body>
         <div className="card soft a-pop center" style={{ alignItems: 'center' }}>
           <p className="t-label">Your invite code</p>
           {error ? <ErrorBox onRetry={retry}>The code didn’t load. Nothing was sent.</ErrorBox>
-            : <p className="t-num" style={{ fontSize: 34, fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{data?.code ?? '— — —'}</p>}
+            : <p className="t-num" style={{ fontSize: '2.125rem', fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{data?.code ?? '— — —'}</p>}
           <p className="t-small">Works once. Expires in 7 days.</p>
         </div>
-        <SeesTable who={Partner} />
-        <p className="t-small">Nothing of yours is visible until {partner} accepts.</p>
+        <SeesTable who={personal && !me?.private?.partner_name ? 'they' : Partner} />
+        <p className="t-small">Nothing of yours is visible until {personal && !me?.private?.partner_name ? 'they join and you confirm it’s them' : `${partner} accepts`}.</p>
       </Body>
       <Bar>
         <Btn onClick={share} disabled={!data}>Share invite</Btn>
         <Btn kind="secondary" disabled={!data} onClick={async () => { await navigator.clipboard?.writeText(data!.code); toast('Code copied'); nav('/invite/sent') }}>Copy code</Btn>
         {be.mode === 'demo' && data && (be.demo as any).simulateJoin &&
           <Btn kind="link" onClick={async () => { await (be.demo as any).simulateJoin(data.code); await reload(); nav('/invite/confirm') }}>Preview: have {partner} join</Btn>}
+        {data && <Btn kind="link" onClick={async () => { await be.rpc('cancel_invite'); await reload(); toast('Invite taken back. That code no longer works.'); nav(personal ? '/dating' : '/') }}>Take back this invite</Btn>}
       </Bar>
     </Screen>
   )
@@ -376,7 +395,7 @@ export function InviteSent() {
       <Body>
         <div className="card soft center a-in" style={{ alignItems: 'center' }}>
           <p className="t-label">Invite code</p>
-          <p className="t-num" style={{ fontSize: 30, fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{code ?? '—'}</p>
+          <p className="t-num" style={{ fontSize: '1.875rem', fontWeight: 760, letterSpacing: '.08em', margin: 0 }}>{code ?? '—'}</p>
           <p className="t-small">Works once. Expires in 7 days.</p>
         </div>
         <div className="row a-in d2"><span className="well a-pulse" style={{ borderRadius: 22 }}><Icon name="clock" /></span>
@@ -429,7 +448,7 @@ export function JoinWelcome() {
             <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
               <p className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{cap(who)} invited you</p>
               <h1 style={{ margin: 0, font: '700 20px/1.2 inherit' }}>Before you say yes</h1>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you ask and {who} confirms it’s you. You can unpair at any time, and both histories stay intact.</p>
+              <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.45, opacity: .9 }}>Here’s what you and {who} will share. Nothing is shared until you ask and {who} confirms it’s you. You can unpair at any time, and both histories stay intact.</p>
             </div>
             <SeesTable who={who} joined />
           </>}

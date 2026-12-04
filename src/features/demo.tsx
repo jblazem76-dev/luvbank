@@ -1,11 +1,12 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/app'
 
 /** Preview helper: shows only in demo mode, lets you act as either person. */
 export function DemoBar() {
   const { be, me, reload } = useApp()
-  const nav = useNavigate()
-  if (be.mode !== 'demo' || !be.demo || !me?.profile) return null
+  const nav = useNavigate(); const loc = useLocation()
+  // Never on the Quick exit screen: it has to look like nothing.
+  if (be.mode !== 'demo' || !be.demo || !me?.profile || loc.pathname === '/leave') return null
   const other = be.demo.people.find(p => p.name !== me.profile!.name)
   return (
     <div className="demo-bar" role="region" aria-label="Preview controls">
