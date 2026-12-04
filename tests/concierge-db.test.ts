@@ -38,9 +38,24 @@ describe('Concierge · Rule 4 at the query layer', () => {
     const p = await rpc(db, alex, 'concierge_partner')
     expect(p.shared).toBe(true)
     expect(p.answers.surprise).toBe('Depends')
-    expect(p.hard_today).toBe(true)
-    expect(p.hard_days).toBeUndefined()
-    expect(JSON.stringify(p)).not.toContain('Mum')
+    expect(p.hard_today).toBe(false) // answers shared, hard days not: the giver learns nothing about hard days
+    await rpc(db, sam, 'concierge_share_hard_days', { p_on: true })
+    const q = await rpc(db, alex, 'concierge_partner')
+    expect(q.hard_today).toBe(true)
+    expect(q.hard_days).toBeUndefined()
+    expect(JSON.stringify(q)).not.toContain('Mum')
+  })
+
+  it('hard days can be shared on their own, without any receiving answers', async () => {
+    const { alex, sam } = await pairedCouple(db)
+    await rpc(db, sam, 'concierge_save_receiving', { p_answers: { surprise: 'Depends', missed: 'Candles' }, p_shared: false })
+    await rpc(db, sam, 'concierge_add_hard_day', { p_day: new Date().toISOString().slice(0, 10).replace(/^\d{4}/, '2019'), p_note: 'Dad' })
+    expect((await rpc(db, alex, 'concierge_partner')).hard_today).toBe(false)
+    await rpc(db, sam, 'concierge_share_hard_days', { p_on: true })
+    const p = await rpc(db, alex, 'concierge_partner')
+    expect(p).toEqual({ shared: false, hard_today: true })
+    await rpc(db, sam, 'concierge_share_hard_days', { p_on: false })
+    expect((await rpc(db, alex, 'concierge_partner')).hard_today).toBe(false)
   })
 
   it('a seller sees totals for its own items, never who or why, and nobody can write to the catalog directly', async () => {

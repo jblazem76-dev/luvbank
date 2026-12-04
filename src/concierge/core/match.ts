@@ -8,7 +8,7 @@ export const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-$
 
 /** The recipient shared that today is hard. The giver's side only ever learns "today", never the list of dates. */
 export function isHardDay(s: Signals, _today?: Date) {
-  return !!s.partner?.shared && !!s.partner.hard_today
+  return !!s.partner?.hard_today
 }
 
 /** A dislike note often carries a wish: "she'd rather we do something together". Only the part before the turn is a dislike. */

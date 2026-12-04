@@ -233,3 +233,10 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - Clay is no longer used for form errors or delete buttons. It stays on the over-ceiling line, which is the accountability case.
 - Accessibility: sheets have a visible Close and open on the sheet itself, Notebook delete confirm focuses Keep, ceilings save with Enter and say "Not saved yet", Ask focuses the message box after consent, /privacy/partner works.
 - Open question for Joey: should a hard day be shareable on its own, without sharing receiving answers? Today it rides on the one sharing switch.
+
+## Hard days shared on their own (Joey, 4 Dec 2026)
+
+- Joey decided yes: a person can let their partner know "today is a hard day" without sharing any receiving answers.
+- Two switches on "How you like to receive", both off by default: "Share these answers" and "Let [partner] know when today is a hard day".
+- Migration 0011 adds `share_hard_days`. Anyone already sharing keeps hard days on, so nobody's partner silently stops being told.
+- The giver still only ever learns "today", never the dates, the reason or the note.

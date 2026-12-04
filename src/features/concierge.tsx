@@ -350,28 +350,30 @@ export function ConciergeReceive() {
   const rec = useTable<any>('concierge_receiving'); const hardT = useTable<any>('concierge_hard_days', { order: 'day' })
   const hard = { ...hardT, rows: hardT.rows ? hardT.rows.map(h => ({ ...h, day: ymd(h.day) })) : null }
   const giver = me?.partner?.name ?? 'your partner'
-  const [a, setA] = useState<Answers>({}); const [shared, setShared] = useState(false); const [loaded, setLoaded] = useState(false)
+  const [a, setA] = useState<Answers>({}); const [shared, setShared] = useState(false); const [hardShared, setHardShared] = useState(false); const [loaded, setLoaded] = useState(false)
   const [addHard, setAddHard] = useState(false); const [hd, setHd] = useState(''); const [hn, setHn] = useState('')
-  useEffect(() => { const r = rec.rows?.[0]; if (rec.rows && !loaded) { setLoaded(true); if (r) { setA(r.answers ?? {}); setShared(r.shared) } } }, [rec.rows]) // eslint-disable-line
+  useEffect(() => { const r = rec.rows?.[0]; if (rec.rows && !loaded) { setLoaded(true); if (r) { setA(r.answers ?? {}); setShared(r.shared); setHardShared(!!r.share_hard_days) } } }, [rec.rows]) // eslint-disable-line
   return (
     <Screen>
       <PrivateTop title="How you like to receive" back />
       <Body>
-        <p className="t-body sec" style={{ marginTop: 6 }}>{giver} wants to get better at giving to you. Answer what you like. Nothing is shared unless you turn sharing on.</p>
+        <p className="t-body sec" style={{ marginTop: 6 }}>{giver} wants to get better at giving to you. Answer what you like. Nothing is shared unless you turn it on.</p>
         <Switch checked={shared} onChange={async v => { setShared(v); if (!(await run('concierge_save_receiving', { p_answers: null, p_shared: v }))) setShared(!v); else toast(v ? `Sharing is on. ${giver} can see your saved answers.` : `Sharing is off. ${giver} sees nothing from here on.`) }}
-          label={`Share with ${giver}`} meta={shared ? `On. ${giver} sees your saved answers below, including what you write, and on a hard day only that it’s a hard day. Never your notes or why.` : `Off. ${giver} sees nothing from this page.`} />
+          label={`Share these answers with ${giver}`} meta={shared ? `On. ${giver} sees your saved answers below, including what you write. Never your hard days unless you turn that on below.` : `Off. ${giver} sees none of your answers.`} />
         {rec.error && <ErrorBox onRetry={rec.retry}>Your answers didn’t load.</ErrorBox>}
         {PACK.receiving.questions.map(q => <Seg key={q.id} label={q.prompt} options={q.options} value={a[q.id]} onChange={v => setA({ ...a, [q.id]: v })} />)}
         {PACK.receiving.text.map(t => <Field key={t.id} id={`r-${t.id}`} label={<>{t.prompt} <span className="sec" style={{ fontWeight: 400 }}>(optional)</span></>}>
           <textarea id={`r-${t.id}`} className="textarea" style={{ minHeight: 72 }} autoComplete="off" value={a[t.id] ?? ''} onChange={e => setA({ ...a, [t.id]: e.target.value })} placeholder={t.placeholder} /></Field>)}
         <div className="card soft"><span className="t-h3">Hard days</span>
-          <span className="t-small">The anniversary of a loss, a tough season. On these days {giver} sees ideas for being there, not things to buy. Even with sharing on, {giver} only learns that today is a hard day, on the day, never which days or why.</span>
+          <span className="t-small">The anniversary of a loss, a tough season. On these days {giver} sees ideas for being there, not things to buy. This is its own switch, separate from your answers. When it’s on, {giver} only learns that today is a hard day, on the day. Never which days, never why, never your notes.</span>
+          <Switch checked={hardShared} name={`Let ${giver} know when today is a hard day`} onChange={async v => { setHardShared(v); if (!(await run('concierge_share_hard_days', { p_on: v }))) setHardShared(!v); else toast(v ? `On. On a hard day, ${giver} sees only that it’s a hard day.` : `Off. ${giver} won’t know about hard days.`) }}
+            label={`Let ${giver} know when today is a hard day`} meta={hardShared ? `On. Only “today is a hard day”, on the day.` : `Off. ${giver} won’t know. Your hard days still stay here for you.`} />
           {(hard.rows ?? []).map(h => <div key={h.id} className="kv" style={{ alignItems: 'center' }}><span>{new Date(h.day + 'T00:00:00').toLocaleDateString([], { day: 'numeric', month: 'long' })}{h.note ? <span className="t-small"> · {h.note}</span> : null}</span>
             <button className="btn btn-link" style={{ minHeight: 44 }} aria-label="Remove this hard day" onClick={async () => { if (await run('concierge_delete_hard_day', { p_id: h.id })) hard.retry() }}>Remove</button></div>)}
           {addHard ? <>
             <Field label="Date" id="hd"><input id="hd" type="date" className="input" value={hd} onChange={e => setHd(e.target.value)} /></Field>
             <Field label="A note for you (never shared)" id="hn"><input id="hn" className="input" autoComplete="off" value={hn} onChange={e => setHn(e.target.value)} /></Field>
-            <div className="btn-row"><Btn kind="secondary" onClick={() => setAddHard(false)}>Cancel</Btn><Btn disabled={!hd} busy={busy} onClick={async () => { if (await run('concierge_add_hard_day', { p_day: hd, p_note: hn })) { hardT.retry(); setAddHard(false); setHd(''); setHn(''); toast(shared ? `Added. On that day, ${giver} sees only that it’s a hard day.` : 'Added. Only you can see it.') } }}>Add</Btn></div>
+            <div className="btn-row"><Btn kind="secondary" onClick={() => setAddHard(false)}>Cancel</Btn><Btn disabled={!hd} busy={busy} onClick={async () => { if (await run('concierge_add_hard_day', { p_day: hd, p_note: hn })) { hardT.retry(); setAddHard(false); setHd(''); setHn(''); toast(hardShared ? `Added. On that day, ${giver} sees only that it’s a hard day.` : 'Added. Only you can see it.') } }}>Add</Btn></div>
           </> : <Btn kind="secondary" style={{ alignSelf: 'flex-start', width: 'auto', minHeight: 44 }} onClick={() => setAddHard(true)}>Add a hard day</Btn>}
         </div>
         {error && <ErrorBox>{error} Your answers are still here.</ErrorBox>}

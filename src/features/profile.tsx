@@ -197,7 +197,7 @@ export function WhatPartnerSees() {
         <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>{P} never sees</p>{no.map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}</div>
         <div className="card" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>Concierge</p>
           <div className="kv"><span>Your answers about receiving</span><b style={{ textAlign: 'right' }}>Only if you share them</b></div>
-          <div className="kv"><span>Your hard days</span><b style={{ textAlign: 'right' }}>Only “today is a hard day”. Never dates or notes</b></div>
+          <div className="kv"><span>Your hard days</span><b style={{ textAlign: 'right' }}>Only “today is a hard day”, and only if you turn that on. Never dates or notes</b></div>
           <div className="kv"><span>Your Concierge notebook, plans and chats</span><b style={{ textAlign: 'right' }}>Never</b></div></div>
         <Row title="What you’ve shared about receiving" meta="See it, change it or stop sharing" to="/concierge/receive" />
         <p className="t-label">You choose</p>
