@@ -1,4 +1,4 @@
-// Starter library: each accountant speaks only to its owner. The full ~40 × 8 set is still to be written (decisions.md).
+// Starter library: each accountant speaks only to its owner, in the owner's chosen style. The AI accountant (spec §9) builds on this.
 export const ACCOUNTANTS = {
   fox:   { name: 'Fox',   style: 'Sharp, witty, gently direct' },
   bear:  { name: 'Bear',  style: 'Steady, protective, warm' },
@@ -22,7 +22,23 @@ export const SIGNATURE: Record<AccountantKey, string> = {
   pine: '“Slow and steady. I’ll help you see the long view.”',
 }
 
-type Ctx = { partner: string; week: number; partnerTop: string; pendingNamed?: boolean; namedByMe?: boolean; stage?: string }
+import type { Style } from './chapters'
+export type Tails = Record<Style, string>
+
+/** The person's style shapes every accountant line: same content, different voice. Safety lines never take a tail. */
+export function styled(base: string, style: Style | undefined, tails?: Tails): string {
+  return tails ? `${base} ${tails[style ?? 'practical']}` : base
+}
+
+type Ctx = { partner: string; week: number; partnerTop: string; pendingNamed?: boolean; namedByMe?: boolean; stage?: string; style?: Style }
+
+const TAILS: Record<'week' | 'quiet' | 'named' | 'mine' | 'recovering', (c: Ctx) => Tails> = {
+  week: c => ({ practical: `Next: one more bit of ${c.partnerTop} before Sunday.`, reflective: `What did ${c.partner} seem to enjoy most this week?`, encouraging: 'That’s a good week. Keep it going.' }),
+  quiet: c => ({ practical: `Today: one thing for ${c.partner}, under five minutes.`, reflective: 'What’s been taking up the room this week?', encouraging: 'A quiet week isn’t a failing one. One small thing restarts it.' }),
+  named: () => ({ practical: 'Open it and pick one of the three replies today.', reflective: 'What part of it might be true, even if not all of it?', encouraging: 'Answering is the hard part, and it’s smaller than it feels.' }),
+  mine: c => ({ practical: 'Give it a day before you follow up.', reflective: `What would a good answer from ${c.partner} sound like?`, encouraging: 'Saying it was the hard part. It’s done.' }),
+  recovering: c => ({ practical: 'Pick the oldest open withdrawal and repair that one first.', reflective: `Which repair would mean the most to ${c.partner} right now?`, encouraging: 'Recovering is a stage, not a sentence. You’re in it together.' }),
+}
 
 const LINES: Record<AccountantKey, Record<string, (c: Ctx) => string>> = {
   fox: {
@@ -77,8 +93,8 @@ const LINES: Record<AccountantKey, Record<string, (c: Ctx) => string>> = {
 
 export function accountantLine(who: string, c: Ctx): string {
   const set = LINES[(who in LINES ? who : 'owl') as AccountantKey]
-  if (c.pendingNamed) return set.named(c)
-  if (c.namedByMe) return set.mine(c)
-  if (c.stage === 'Recovering') return set.recovering(c)
-  return set.week(c)
+  if (c.pendingNamed) return styled(set.named(c), c.style, TAILS.named(c))
+  if (c.namedByMe) return styled(set.mine(c), c.style, TAILS.mine(c))
+  if (c.stage === 'Recovering') return styled(set.recovering(c), c.style, TAILS.recovering(c))
+  return styled(set.week(c), c.style, (c.week ? TAILS.week : TAILS.quiet)(c))
 }

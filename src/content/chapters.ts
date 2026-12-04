@@ -17,9 +17,9 @@ export const ENGAGED_OPENS: [string, string, string][] = [
 
 export type Style = 'practical' | 'reflective' | 'encouraging'
 export const STYLES: { value: Style; title: string; meta: string }[] = [
-  { value: 'practical', title: 'Short and practical', meta: 'One line, one thing to do. “Pick one thing for the weekend. Book it by Thursday.”' },
-  { value: 'reflective', title: 'Reflective', meta: 'Questions to think about, and room to write.' },
-  { value: 'encouraging', title: 'Encouraging', meta: 'Warm and steady. “You’re showing up. That counts.”' },
+  { value: 'practical', title: 'Short and practical', meta: 'Short, with one thing to do. “Quiet week. Today: one thing for them, under five minutes.”' },
+  { value: 'reflective', title: 'Reflective', meta: 'A question to think about. “What’s been taking up the room this week?”' },
+  { value: 'encouraging', title: 'Encouraging', meta: 'Warm and steady. “A quiet week isn’t a failing one. One small thing restarts it.”' },
 ]
 
 export const FIT = ['Kind', 'Curious', 'Clear about intentions', 'Asked about me', 'Rushed things', 'Talked over me', 'Made me laugh', 'Respected my pace']

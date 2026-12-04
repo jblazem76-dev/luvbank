@@ -4,6 +4,7 @@ import { useApp, useAction, useTable } from '../lib/app'
 import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton, CrisisCard } from './care'
 import { riskIn, type Risk } from '../lib/crisis'
+import { styled, type Tails } from '../content/accountants'
 import { lockOn, resetNote } from './lock'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
@@ -79,8 +80,9 @@ export function Mic({ onText }: { onText: (t: string) => void }) {
 }
 const addTo = (set: (f: (s: string) => string) => void) => (t: string) => set(s => (s ? s + ' ' : '') + t)
 
-function Owl({ label = 'privately', children }: { label?: string; children: React.ReactNode }) {
+function Owl({ label = 'privately', children, tails }: { label?: string; children: React.ReactNode; tails?: Tails }) {
   const { me } = useApp()
+  if (tails && typeof children === 'string') children = styled(children, me?.profile?.talk_style as Style | undefined, tails)
   return <div className="card soft a-in d4" style={{ flexDirection: 'row', alignItems: 'center' }}><Character who={me?.profile?.accountant ?? 'owl'} size={48} />
     <span><span className="t-label" style={{ color: 'var(--accent)', display: 'block' }}>{label}</span><span style={{ fontSize: '0.875rem' }}>{children}</span></span></div>
 }
@@ -173,7 +175,7 @@ export function StyleStep({ onDone, back, cta = 'Continue', step, quick, title }
       {step && <Steps step={step[0]} of={step[1]} />}
       <Body>
         {title ? <h2 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How should LuvBank talk to you?</h2> : <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>How should LuvBank talk to you?</h1>}
-        <p className="t-body sec">Pick the one that sounds like you. It helps us suggest an accountant who fits you. Change it any time.</p>
+        <p className="t-body sec">Pick the one that sounds like you. Your accountant writes to you this way, and it helps us suggest one who fits. Change it any time.</p>
         <Choices value={v} onChange={setV} options={STYLES} legend="Style" />
         <div className="card soft"><span className="t-h3">Prefer talking to typing?</span><span className="t-small">Where your phone supports it, you can tap “Say it instead” anywhere you write.</span></div>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -373,7 +375,11 @@ export function PeaceMonitor() {
             {rushed.length > 0 && unsettled.some(u => rushed.includes(u)) && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>The dates that felt rushed are the ones that left you unsettled.</p></div>}
             {notMe > 0 && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>{notMe === 1 ? 'Once' : `${notMe} times`}, you didn’t feel like yourself. It’s worth noticing who you were with.</p></div>}
             {!unsettled.length && <div className="card"><p className="t-body" style={{ fontSize: '0.875rem' }}>None of your recent dates left you unsettled.</p></div>}</>}
-          <Owl>{pc.risk === 'harm' ? 'You deserve to feel safe. That matters more than any list or any pace. If it helps, tell someone you trust what happened.' : pc.risk ? 'That sounded heavy. You don’t have to carry it alone, and you don’t have to decide anything about dating today.' : pc.crossed.length ? 'Trust the list you wrote when you were calm.' : unsettled.length ? 'Unsettled dates are information, not failure. Want to slow your pace for a couple of weeks?' : pc.pattern ? 'You seem steady. Your list is doing its job.' : 'Good start. Keep debriefing while it’s fresh.'}</Owl></>}
+          {pc.risk ? <Owl>{pc.risk === 'harm' ? 'You deserve to feel safe. That matters more than any list or any pace. If it helps, tell someone you trust what happened.' : 'That sounded heavy. You don’t have to carry it alone, and you don’t have to decide anything about dating today.'}</Owl>
+            : pc.crossed.length ? <Owl tails={{ practical: 'Before your next date with them, reread it.', reflective: 'What made you write those down in the first place?', encouraging: 'Holding to it is how you look after yourself.' }}>Trust the list you wrote when you were calm.</Owl>
+            : unsettled.length ? <Owl tails={{ practical: 'Try one date a week for the next two weeks.', reflective: 'What do the unsettled ones have in common?', encouraging: 'Noticing it now is a good sign.' }}>Unsettled dates are information, not failure. Want to slow your pace for a couple of weeks?</Owl>
+            : pc.pattern ? <Owl tails={{ practical: 'Keep debriefing within a day.', reflective: 'What’s helping you stay steady?', encouraging: 'This is what looking after yourself looks like.' }}>You seem steady. Your list is doing its job.</Owl>
+            : <Owl tails={{ practical: 'Write the next debrief the same night.', reflective: 'What do you want to notice next time?', encouraging: 'You’ve started. That’s the hardest part.' }}>Good start. Keep debriefing while it’s fresh.</Owl>}</>}
       </Body>
       <Bar><Btn to="/dating">Back to dating</Btn><Btn kind="link" to="/journal">Write in my journal</Btn></Bar>
     </Screen>
@@ -499,7 +505,7 @@ export function WhereGoing() {
         <p className="t-body sec">For when you’ve been seeing someone a while and you’re not sure where you stand. Not knowing is hard. Asking is allowed.</p>
         {qs.map(([k, q]) => <Seg key={k} label={q} options={['Yes', 'Not yet', 'Not sure']} value={a[k]} onChange={v => setA({ ...a, [k]: v })} />)}
         <div className="card soft a-in d3"><span className="t-label" style={{ color: 'var(--accent)' }}>A way to ask</span><span className="t-body" style={{ fontSize: '0.9375rem' }}>“{ask}”</span><span className="t-small">Clear, warm, and not an ultimatum.</span></div>
-        {Object.keys(a).length === 3 && <Owl>{unsure >= 2 ? 'There’s a lot you don’t know yet. Clarity is a fair thing to want, and a fair thing to ask for.' : 'You know more than you think. If one thing’s open, that’s the one to ask about.'}</Owl>}
+        {Object.keys(a).length === 3 && <Owl tails={{ practical: 'Pick the one you most need to know and ask it this week.', reflective: 'Which answer would change what you do next?', encouraging: 'Asking is allowed, and you can do it kindly.' }}>{unsure >= 2 ? 'There’s a lot you don’t know yet. Clarity is a fair thing to want, and a fair thing to ask for.' : 'You know more than you think. If one thing’s open, that’s the one to ask about.'}</Owl>}
       </Body>
       <Bar><a className="btn btn-primary" href={`sms:?&body=${encodeURIComponent(ask)}`}>Text it</a><Link className="btn btn-link" to="/playbook/where" state={{ from: '/dating/where' }}>Read the two-minute guide</Link></Bar>
     </Screen>
@@ -584,7 +590,7 @@ export function NextChapter() {
           {READINESS.filter(q => q.group === g).map(q => <Seg key={q.key} label={q.q} options={['Yes', 'Not yet', 'Not sure']} value={ans[q.key]} onChange={v => setAns({ ...ans, [q.key]: v })} />)}</div>)}
         <Field label="Name the fear" id="f" hint="Only you see this."><textarea id="f" className="textarea" autoComplete="off" autoCorrect="off" value={fear} onChange={e => setFear(e.target.value)} placeholder="What if we turn into my parents?" /></Field>
         <Mic onText={addTo(setFear)} />
-        {Object.keys(ans).length >= 4 && <Owl>{person && stepNerves ? 'Sure about the person and nervous about the step is very common. That’s usually nerves, not a warning.' : ans.person && ans.person !== 'Yes' ? 'Doubts about the person deserve more time than nerves about a step. Talking it through with someone you trust can help.' : open.length ? `The open ones: ${open.map(q => q.q.toLowerCase()).join('; ')}. Those are the talks to have.` : 'You’ve answered yes across the board. Nerves can still show up, and that’s fine.'}</Owl>}
+        {Object.keys(ans).length >= 4 && <Owl tails={{ practical: 'Pick one open question and talk it through this week.', reflective: 'What would make you feel ready, not just sure?', encouraging: 'Thinking it through like this is already a good sign.' }}>{person && stepNerves ? 'Sure about the person and nervous about the step is very common. That’s usually nerves, not a warning.' : ans.person && ans.person !== 'Yes' ? 'Doubts about the person deserve more time than nerves about a step. Talking it through with someone you trust can help.' : open.length ? `The open ones: ${open.map(q => q.q.toLowerCase()).join('; ')}. Those are the talks to have.` : 'You’ve answered yes across the board. Nerves can still show up, and that’s fine.'}</Owl>}
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} onClick={async () => { if (await run('save_next_chapter', { p: { step, answers: ans, fear } })) toast('Saved. Only you can see it.') }}>Save</Btn>

@@ -113,7 +113,7 @@ export function HomeScreen() {
               <span className="t-label" style={{ color: 'var(--accent)' }}>{(me?.profile?.accountant ?? 'owl').replace(/^./, (c: string) => c.toUpperCase())} · privately</span>
               <span style={{ fontSize: '0.875rem', lineHeight: 1.4 }}>{accountantLine(me?.profile?.accountant ?? 'owl', {
                 partner, week: d.week_confirmed, partnerTop: LANGS[topAct].short, stage: d.stage,
-                pendingNamed: d.decisions.some((x: any) => x.type === 'withdrawal'), namedByMe: d.open_named.length > 0 })}</span>
+                pendingNamed: d.decisions.some((x: any) => x.type === 'withdrawal'), namedByMe: d.open_named.length > 0, style: me?.profile?.talk_style })}</span>
             </span>
           </section>
           <BuddyRow b={d.buddy} me={me?.profile?.id} partner={partner} />
