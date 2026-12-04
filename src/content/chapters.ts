@@ -2,7 +2,7 @@
 export type Chapter = 'single' | 'dating' | 'together' | 'engaged' | 'married'
 export const CHAPTERS: { key: Chapter; name: string; desc: string }[] = [
   { key: 'single', name: 'Single', desc: 'Know what you want. Weekly check-ins, a journal, and the Playbook.' },
-  { key: 'dating', name: 'Dating', desc: 'Your list, date notes, the peace check, and safety check-ins. All private.' },
+  { key: 'dating', name: 'Dating', desc: 'Date notes, the peace check, and safety check-ins. All private.' },
   { key: 'together', name: 'Together', desc: 'The shared record opens: deposits, repairs, games, the Vault for two.' },
   { key: 'engaged', name: 'Engaged', desc: 'Next Chapter tools, the money talk, vows in private, premarital talks.' },
   { key: 'married', name: 'Married', desc: 'Anniversary rituals, the year in review, family planning add-ons.' },
@@ -46,10 +46,10 @@ export const PROPOSAL_ITEMS: [string, string][] = [
 export type Read = { id: string; title: string; meta: string; body: string[]; try: string; for: Chapter[] }
 const COUPLE: Chapter[] = ['together', 'engaged', 'married']
 export const PLAYBOOK: Read[] = [
-  { id: 'apologise', for: ['dating', ...COUPLE], title: 'Apologize in three sentences', meta: 'What happened, what you own, what changes',
+  { id: 'apologise', for: COUPLE, title: 'Apologize in three sentences', meta: 'What happened, what you own, what changes',
     body: ['Say what happened, plainly. “I snapped at you when you asked about dinner.”', 'Own your part without a “but”. “That wasn’t fair to you.”', 'Say what you’ll do differently. “Next time I’ll tell you I need ten minutes.”'],
     try: 'Use it for something small this week, so it’s familiar when it matters.' },
-  { id: 'upset', for: ['dating', 'together', 'engaged', 'married'], title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
+  { id: 'upset', for: COUPLE, title: 'When they’re upset and you don’t know why', meta: 'Ask, then listen to the end',
     body: ['Don’t guess, and don’t fix yet. Ask: “Do you want me to listen, or help?”', 'Let them finish. Then say back what you heard in one sentence.', 'Ask: “Is there more?” There usually is.'],
     try: 'Next time, wait until they’ve finished before you say anything about a solution.' },
   { id: 'where', for: ['dating'], title: 'Ask where this is going, without an ultimatum', meta: 'Clear and warm',

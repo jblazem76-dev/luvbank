@@ -221,15 +221,15 @@ export function Privacy() {
   const [research, setResearch] = useState<boolean>(me?.private?.research ?? false)
   const personal = !f.joined && isPersonal(me?.profile?.start_path)
   const lines = personal ? [
-    'Your list, date notes, journal and check-ins are encrypted and only for you.',
+    (me?.profile?.start_path === 'single' ? 'Your list, journal and Sunday resets are encrypted and only for you.' : 'Your list, date notes, journal and check-ins are encrypted and only for you.'),
     'If you pair with someone later, none of it is shared. Not even that it exists.',
     'You can export or delete everything, any time.',
-    'We never sell your data. Any ads or sponsors are clearly labelled, and never use what you write.',
+    'We never sell your data. Any ads or sponsors are clearly labeled, and never use what you write.',
   ] : [
     f.joined ? `Your entries are encrypted. Only you and ${partner} can read them.` : 'Your entries are encrypted. Only you and the partner you invite can read them.',
     `${cap(partner)} never sees your drafts or your accountant’s notes. Game answers show only after you’ve both finished.`,
     'You can export or delete everything, any time.',
-    'We never sell your data. Any ads or sponsors are clearly labelled, and never use what you write.',
+    'We never sell your data. Any ads or sponsors are clearly labeled, and never use what you write.',
   ]
   return (
     <Screen>
@@ -341,7 +341,7 @@ export function Invite() {
       <Body>
         <h2 className="t-h1">Ready to share LuvBank with someone?</h2>
         <p className="t-body sec">You’ll get a code to send them. Nothing is made until you ask for it, and you can take it back.</p>
-        <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>Your list, date notes and journal never move over. Once you pair, they see the shared record, your profile and your love language, and only after you confirm it’s them.</p></div>
+        <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>Your list, notes and journal never move over. Once you pair, they see the shared record, your profile and your love language, and only after you confirm it’s them.</p></div>
       </Body>
       <Bar><Btn onClick={() => setGo(true)}>Make an invite code</Btn><Btn kind="link" to="/dating">Not now</Btn></Bar>
     </Screen>)
@@ -567,18 +567,18 @@ export function InviteConfirm() {
           <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
             <Avatar name={data.name || '?'} size={72} tone="soft" />
             <p className="t-label">Someone used your code</p>
-            <h1 className="t-h1" style={{ margin: 0 }}>Is this {data.name || 'your partner'}?</h1>
+            <h1 className="t-h1" style={{ margin: 0 }}>{data.name ? `Is this ${data.name}?` : 'Is this the person you invited?'}</h1>{!data.name && <p className="t-small">They haven’t added a name yet. Check with the person you sent your code to before you say yes.</p>}
             <p className="t-small">Joined {new Date(data.at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}</p>
           </div>
           {expected && data.name && expected.trim().toLowerCase() !== data.name.trim().toLowerCase() &&
             <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>You called your partner “{expected}”. This person’s name is “{data.name}”. If you’re not sure, check with your partner before you confirm.</p></div>}
-          <p className="t-small">Nothing of yours has been shared yet. If this isn’t your partner, they’re removed and your old code stops working.</p>
+          <p className="t-small">Nothing of yours has been shared yet. If it isn’t them, they’re removed and your old code stops working.</p>
         </>}
         {err && <ErrorBox title="Nothing changed">{err}</ErrorBox>}
       </Body>
       {data && <Bar>
         <Btn busy={busy} onClick={async () => { if (await run('accept_join') !== null) { await reload(); nav('/paired', { replace: true }) } }}>Yes, it’s {data.name || 'them'}</Btn>
-        <Btn kind="secondary" busy={busy} onClick={async () => { if (await run('decline_join') !== null) { await reload(); toast('Removed. You have a new code.'); nav('/invite', { replace: true }) } }}>That’s not my partner</Btn>
+        <Btn kind="secondary" busy={busy} onClick={async () => { if (await run('decline_join') !== null) { await reload(); toast('Removed. Your old code no longer works, and you have a new one.'); nav('/invite', { replace: true }) } }}>{data.name ? `That’s not ${data.name}` : 'That’s not them'}</Btn>
       </Bar>}
     </Screen>
   )

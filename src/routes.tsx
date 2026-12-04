@@ -9,7 +9,7 @@ import { QuietExit, SafetyHub, PrivateResources, PauseRequest, PauseView, GoingS
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
-import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick, ForCouples } from './features/chapters'
+import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick, ForCouples, ForDating } from './features/chapters'
 import { LockSettings } from './features/lock'
 import { Gifts } from './features/gifts'
 import { AccountantPick } from './features/onboarding'
@@ -31,19 +31,19 @@ export const routes: [string, ReactNode][] = [
   ['/profile', <ForCouples><Profile /></ForCouples>], ['/settings', <Settings />], ['/settings/what-partner-sees', <ForCouples><WhatPartnerSees /></ForCouples>], ['/settings/accountant', <AccountantPick fromSettings />],
   ['/notifications', <ForCouples><Notifications /></ForCouples>], ['/notifications/settings', <NotifSettings />],
   ['/goals', <ForCouples><Goals /></ForCouples>], ['/buddy/new', <ForCouples><BuddyNew /></ForCouples>], ['/buddy/pending', <ForCouples><BuddyPending /></ForCouples>], ['/buddy/ask', <ForCouples><BuddyAsk /></ForCouples>], ['/buddy', <ForCouples><Buddy /></ForCouples>],
-  ['/graduation', <ForCouples><Graduation /></ForCouples>], ['/unpair', <ForCouples><Unpair /></ForCouples>], ['/unpaired', <Unpaired />],
+  ['/graduation', <ForCouples><Graduation /></ForCouples>], ['/unpair', <ForCouples><Unpair /></ForCouples>], ['/unpaired', <ForCouples><Unpaired /></ForCouples>],
   ['/leave', <QuietExit />], ['/privacy', <PrivacyPolicy />], ['/safety', <SafetyHub />], ['/safety/resources', <PrivateResources />],
   ['/pause', <ForCouples><PauseRequest /></ForCouples>], ['/pause/:id', <ForCouples><PauseView /></ForCouples>], ['/going-slower', <ForCouples><GoingSlower /></ForCouples>],
-  ['/life', <LifeList />], ['/life/new', <LifeEvent />], ['/life/hard', <LifeHard />], ['/life/celebrate', <LifeCelebrate />],
-  ['/cards', <ForCouples><NudgeCards /></ForCouples>], ['/cards/:kind', <ForCouples><NudgeCompose /></ForCouples>], ['/nudge/:id', <NudgeReceived />],
+  ['/life', <ForCouples><LifeList /></ForCouples>], ['/life/new', <ForCouples><LifeEvent /></ForCouples>], ['/life/hard', <ForCouples><LifeHard /></ForCouples>], ['/life/celebrate', <ForCouples><LifeCelebrate /></ForCouples>],
+  ['/cards', <ForCouples><NudgeCards /></ForCouples>], ['/cards/:kind', <ForCouples><NudgeCompose /></ForCouples>], ['/nudge/:id', <ForCouples><NudgeReceived /></ForCouples>],
   ['/still-waiting', <ForCouples><StillWaiting /></ForCouples>], ['/check-in', <ForCouples><CheckIn /></ForCouples>], ['/unresolved', <ForCouples><Unresolved /></ForCouples>], ['/digest', <ForCouples><Digest /></ForCouples>],
   ['/games', <ForCouples><Games /></ForCouples>], ['/games/state_of_us/history', <ForCouples><StateHistory /></ForCouples>], ['/games/weather/month', <ForCouples><WeatherMonth /></ForCouples>],
   ['/games/card/:game', <ForCouples><BuildCard /></ForCouples>], ['/games/kit/send', <ForCouples><KitSend /></ForCouples>], ['/games/:key', <ForCouples><GameRoute /></ForCouples>],
   ['/vault', <ForCouples><Vault /></ForCouples>], ['/vault/:key', <ForCouples><VaultAddon /></ForCouples>], ['/vault/:key/settings', <ForCouples><VaultSettings /></ForCouples>],
   ['/solo', <ForCouples><Solo /></ForCouples>],
-  ['/chapters', <ChapterMap />], ['/chapters/engaged', <EngagedUnlock />], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />], ['/settings/export', <ExportScreen />], ['/settings/delete', <DeleteAccount />],
-  ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <DateLog />], ['/dating/peace', <PeaceMonitor />], ['/dating/safety', <SafetyCheck />],
-  ['/dating/where', <WhereGoing />], ['/dating/official', <MakeItOfficial />], ['/dating/:id', <DateDebrief />],
-  ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <NextChapter />], ['/proposal', <ForCouples><ProposalPlanner /></ForCouples>],
+  ['/chapters', <ChapterMap />], ['/chapters/engaged', <ForCouples><EngagedUnlock /></ForCouples>], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />], ['/settings/export', <ExportScreen />], ['/settings/delete', <DeleteAccount />],
+  ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <ForDating><DateLog /></ForDating>], ['/dating/peace', <ForDating><PeaceMonitor /></ForDating>], ['/dating/safety', <ForDating><SafetyCheck /></ForDating>],
+  ['/dating/where', <ForDating><WhereGoing /></ForDating>], ['/dating/official', <ForDating><MakeItOfficial /></ForDating>], ['/dating/:id', <ForDating><DateDebrief /></ForDating>],
+  ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <ForCouples><NextChapter /></ForCouples>], ['/proposal', <ForCouples><ProposalPlanner /></ForCouples>],
   ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <ForCouples><Gifts /></ForCouples>],
 ]

@@ -73,6 +73,7 @@ export function LogInEmail() {
           {err && <ErrorBox title="You’re not logged in">{err}</ErrorBox>}
           <Btn type="submit" busy={busy}>{busy ? 'Logging in…' : 'Log in'}</Btn>
         </form>
+        <Link to="/signup" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>New here? Sign up</Link>
       </Body>
     </Screen>
   )
@@ -201,11 +202,13 @@ export function SignUp() {
 
 export function LogIn() {
   const { be } = useApp()
+  const [reason] = useState(() => { try { const r = sessionStorage.getItem('lb-signout-reason'); sessionStorage.removeItem('lb-signout-reason'); return r } catch { return null } })
   return (
     <Screen>
       <Top back="/signup" />
       <Body>
         <h1 className="t-h1 a-in">Welcome back</h1>
+        {reason === 'lock' && <div className="card soft" role="alert"><p className="t-small" style={{ color: 'var(--text)' }}>You were signed out after five wrong app lock codes. Sign in, then enter your code.</p></div>}
         <PhoneEntry returning />
         {be.mode === 'demo' && <DemoPeople />}
       </Body>

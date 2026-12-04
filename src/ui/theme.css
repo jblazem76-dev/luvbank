@@ -197,3 +197,8 @@ a { color: var(--accent); }
 /* A selected chip reads as selected in both themes: filled, not just outlined. */
 button.chip[aria-checked="true"], button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 html[data-locked] .demo-bar { display: none; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.row > .chip, .row > :last-child:not(.grow):not(.well) { flex: none; }
+.row .t-h3, .row .t-small { overflow-wrap: anywhere; }
+@media (max-height: 520px) { .screen { overflow-y: auto; } .screen > .body { flex: none; overflow: visible; } .bar { position: static; } }

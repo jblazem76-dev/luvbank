@@ -114,3 +114,12 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - Couple-only pages (history, cards, repair, profile and the rest) say they're for couples when someone on a personal path opens them by address.
 - Rows no longer shrink and overlap at large text sizes.
 - Clay is back to accountability only: the 911 card, Delete my account and the "never sees" lists no longer use it.
+
+## Round 6 fixes (synthetic test round 6)
+
+- **The owner hears about attempts on the lock.** A correct unlock says how many wrong codes were tried since last time, and whether someone asked for a reset. A reset that finishes leaves a note in App lock settings saying when it was asked for. Changing the code asks for the current one.
+- **Known limit:** the lock lives in this phone's browser storage. On the live app, a private tab or cleared site data, plus a texted sign-in code to the same phone, would skip it. The fix is to keep the lock's hash on the server with the account. That needs Joey's decision, because it makes the lock follow the account to every device.
+- Help lines (911, 988) are on the lock screen and on an overdue check-in.
+- Single users can't open dating or couple screens by address (life events, next chapter, log a date, make it official); each one points to "Change where you are" or says it's for couples.
+- Dating home splits planned dates into "Coming up" so past dates stay visible. Make it official always asks who, including "Someone else".
+- The lock keypad fits at 200% zoom, and on short screens the whole page scrolls instead of only the middle.

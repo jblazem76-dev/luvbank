@@ -131,7 +131,11 @@ export function ExportScreen() {
     try {
       const [mine, meNow, rec] = await Promise.all([be.rpc('export_mine'), be.rpc('get_me'), paired ? be.rpc('get_record') : Promise.resolve(null)])
       const m: any = { ...(meNow as any) }; if (!paired) { delete m.couple; delete m.partner }
-      const out = { exported_at: new Date().toISOString(), me: m, ...(mine as any), ...(paired ? { shared_record: rec } : {}) }
+      const own: any = { ...(mine as any) }
+      // Leave out empty sections, and couple-only settings for someone who isn't paired.
+      for (const k of Object.keys(own)) if (Array.isArray(own[k]) && !own[k].length) delete own[k]
+      if (!paired) { for (const k of ['score_display', 'partner_name']) { if (m.profile) delete m.profile[k]; if (m.private) delete m.private[k] } }
+      const out = { exported_at: new Date().toISOString(), me: m, ...own, ...(paired ? { shared_record: rec } : {}) }
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `luvbank-${new Date().toISOString().slice(0, 10)}.json`; a.click()
       toast('Downloaded. Keep it somewhere only you can open.')
@@ -164,7 +168,7 @@ export function DeleteAccount() {
           {error && <ErrorBox title="Not deleted">{error}</ErrorBox>}
         </>}
       </Body>
-      {!paired && <Bar><Btn busy={busy} disabled={!sure} onClick={async () => { const uid = (user as any)?.id; if (await run('delete_my_account') !== null) { clearLock(uid); await signOutClean(be); await reload(); nav('/signup', { replace: true }); toast('Your account and your notes are deleted.') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
+      {!paired && <Bar><Btn busy={busy} disabled={!sure} onClick={async () => { const uid = (user as any)?.id; if (await run('delete_my_account') !== null) { clearLock(uid); await signOutClean(be); try { localStorage.removeItem('lb-returning') } catch { /* fine */ } await reload(); nav('/signup', { replace: true }); toast('Your account and your notes are deleted.') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
     </Screen>
   )
 }
@@ -480,9 +484,9 @@ export function PrivacyPolicy() {
       <Top back title="Privacy, in full" right={me && isPersonal(me.profile?.start_path) && me.couple?.status !== 'active' ? <QuickExitButton /> : undefined} />
       <Body>
         {[['What we store', 'Your account and settings. If you’re paired: what you and your partner log and confirm. If you’re single or dating: your list, date notes, journal and Sunday resets. Entries are encrypted.'],
-          ['Who can read it', 'Your list, date notes, journal, drafts, accountant notes, hopes and unfinished game answers are readable only by you, before and after you pair. Once you pair, confirmed entries are shared with the partner you pair with. This is enforced by the database itself, not just the app.'],
+          ['Who can read it', 'Your list, any date notes, journal, drafts, accountant notes, hopes and unfinished game answers are readable only by you, before and after you pair. Once you pair, confirmed entries are shared with the partner you pair with. This is enforced by the database itself, not just the app.'],
           ['Safety check-ins', 'We store the friend’s name, the place and the time only while a check-in is on. Ending it deletes them. We never contact your friend.'],
-          ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labelled and never use what you write. Partners who make game packs never see your answers.'],
+          ['What we never do', 'We never sell your data. Ads or sponsors, if any, are clearly labeled and never use what you write. Companies that make game packs never see your answers.'],
           ['Your controls', 'Export everything from Settings. Unpair any time; both histories stay intact. Delete your account from Settings; a paired account unpairs first.'],
           ['Buddies', 'A buddy sees your stage only, and only if you both said yes.']]
           .map(([h, t]) => <div key={h} className="card"><p className="t-h3">{h}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{t}</p></div>)}

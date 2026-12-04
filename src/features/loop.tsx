@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { QuickExitButton } from './care'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, ACT_DONE, DIDNT_LAND, EFFORTS, EFFORT_LABEL, LANGS, NAMED_KINDS, REPLIES, quoteIt, when, type Lang } from '../content/copy'
@@ -208,7 +209,7 @@ export function LogWithdrawal() {
   const keep = async () => { await run('save_draft', { p_kind: 'withdrawal', p_payload: { kind, words } }); toast('Kept as a draft. Only you can see it.'); nav('/') }
   return (
     <Screen>
-      <Top close="/" title="Name what happened" right={<Btn kind="link" to="/leave" style={{ fontSize: '0.8125rem', minHeight: 44 }}>Leave quickly</Btn>} />
+      <Top close="/" title="Name what happened" right={<QuickExitButton />} />
       <Body>
         <p className="t-body sec">Naming it is how repair starts. Say what happened, not who {partner} is.</p>
         <Choices legend="What happened?" value={kind} onChange={setKind} options={NAMED_KINDS.map(k => ({ ...k }))} />
@@ -252,7 +253,7 @@ export function Reply() {
   if (w?.reply_kind) return <ReplyDone kind={w.reply_kind} />
   return (
     <Screen>
-      <Top close="/" right={<Btn kind="link" to="/leave" style={{ fontSize: '0.8125rem' }}>Leave quickly</Btn>} />
+      <Top close="/" right={<QuickExitButton />} />
       <Body>
         {error ? <ErrorBox onRetry={retry} /> : !w ? <Skeleton h={200} /> : <>
           <h1 className="t-h1 a-in">{partner} named something</h1>
