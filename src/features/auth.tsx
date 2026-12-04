@@ -182,11 +182,14 @@ function PhoneEntry({ returning }: { returning?: boolean }) {
 }
 
 export function SignUp() {
+  const [deleted] = useState(() => { try { return sessionStorage.getItem('lb-deleted') === '1' } catch { return false } })
+  useEffect(() => () => { try { sessionStorage.removeItem('lb-deleted') } catch { /* fine */ } }, [])
   return (
     <Screen>
       <Pattern />
       <Body>
         <div className="a-in d2" style={{ marginTop: 6 }}><Wordmark h={20} /></div>
+        {deleted && <div className="card soft" role="alert"><p className="t-small" style={{ color: 'var(--text)' }}>Your account and your notes are deleted.</p></div>}
         <h1 className="t-h1 a-in d3">A private record of how you show up</h1>
         <p className="t-small a-in d4">For couples, for dating, and for life on your own. Anything you share only counts once the other person says it did.</p>
         <PhoneEntry />

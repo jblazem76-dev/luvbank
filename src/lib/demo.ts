@@ -81,7 +81,8 @@ export async function createDemo(): Promise<Backend> {
       const r = await call(db, uid(), fn, args)
       if (!/^(get_|game_state|game_list|peek_|export_)/.test(fn)) {
         // relaxedDurability writes to IndexedDB later; flush now so a reload straight after can't lose the change.
-        try { await (db as any).syncToFs?.(false) } catch { /* in-memory fallback: nothing to flush */ }
+        // PGlite's own syncToFs() returns early when relaxedDurability is on, so call the file system's flush directly.
+        try { await (db as any).fs?.syncToFs?.(false) } catch { /* in-memory fallback: nothing to flush */ }
         if (fn !== 'create_invite') fire()   // create_invite is read on screen; firing would refetch it in a loop
       }
       return r

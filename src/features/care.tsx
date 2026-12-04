@@ -15,7 +15,7 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
   return (
     <div className="card a-in">
       <p className="t-h3">{l.name}</p><p className="t-body" style={{ fontSize: '0.875rem' }}>{l.how}</p><p className="t-small">{l.more}</p>
-      <div className="btn-row"><a className="btn btn-primary" href={l.call}><Icon name="phone" size={18} />Call</a><a className="btn btn-secondary" href={l.text}>Text</a></div>
+      <div className="btn-row"><a className="btn btn-primary" href={l.call} aria-label={`Call the ${l.name}`}><Icon name="phone" size={18} />Call</a><a className="btn btn-secondary" href={l.text} aria-label={`Text the ${l.name}`}>Text</a></div>
     </div>
   )
 }
@@ -45,6 +45,23 @@ export function SafetyHub() {
         <p className="t-small">Quick exit sits at the top of this screen and every private screen. One tap shows a plain notes screen. With app lock on, going back asks for your code. Without it, close the app and open it again to come back.</p>
       </Body>
     </Screen>
+  )
+}
+
+/** Shown in place, under words that suggest someone may be at risk. Nothing is sent or changed. */
+export function CrisisCard({ risk }: { risk: 'self' | 'harm' | null }) {
+  if (!risk) return null
+  return (
+    <div className="card a-in" role="note" aria-label="Help, if you want it">
+      <p className="t-h3">If things are this heavy, you don’t have to carry it alone</p>
+      <p className="t-small" style={{ color: 'var(--text)' }}>Only you can see this. What you wrote stays private and unchanged.</p>
+      <div className="btn-row">
+        {risk === 'self'
+          ? <><a className="btn btn-primary" href="tel:988" aria-label="Call 988, the Suicide and Crisis Lifeline">Call 988</a><a className="btn btn-secondary" href="sms:988" aria-label="Text 988, the Suicide and Crisis Lifeline">Text 988</a></>
+          : <><a className="btn btn-primary" href="tel:18007997233" aria-label="Call the National Domestic Violence Hotline">Call the hotline</a><a className="btn btn-secondary" href="sms:88788?body=START" aria-label="Text the National Domestic Violence Hotline">Text START</a></>}
+      </div>
+      <p className="t-small">In danger right now? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a> · <Link to="/safety" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>More help lines</Link></p>
+    </div>
   )
 }
 

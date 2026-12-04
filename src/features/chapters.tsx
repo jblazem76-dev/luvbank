@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useTable } from '../lib/app'
 import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
-import { QuickExitButton } from './care'
+import { QuickExitButton, CrisisCard } from './care'
+import { riskIn, type Risk } from '../lib/crisis'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -48,7 +49,7 @@ export function peace(rows: any[] | null | undefined) {
 }
 
 function Seg<T extends string>({ options, value, onChange, label }: { options: T[]; value: T | null | undefined; onChange: (v: T) => void; label: string }) {
-  return <div className="list" style={{ gap: 8 }}><p className="legend">{label}</p>
+  return <div className="list" style={{ gap: 8 }}><p className="legend" aria-hidden="true">{label}</p>
     <div className="seg" role="radiogroup" aria-label={label} onKeyDown={e => {
       const i = options.indexOf(value as T), d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
       if (!d) return; e.preventDefault(); const n = options[(Math.max(i, 0) + d + options.length) % options.length]; onChange(n)
@@ -253,13 +254,13 @@ export function LookingFor() {
       <PrivateTop title={single ? 'What matters to me' : 'What I’m looking for'} back="/dating" />
       <Body>
         <p className="t-body sec">Write it while you’re calm, so it’s there when you’re not. Only you see this.</p>
-        <Field label="Values that matter to me" id="v"><textarea id="v" className="textarea" value={v} onChange={e => setV(e.target.value)} placeholder="Kind to strangers. Curious. Honest even when it’s awkward." /></Field>
+        <Field label="Values that matter to me" id="v"><textarea id="v" className="textarea" autoComplete="off" autoCorrect="off" value={v} onChange={e => setV(e.target.value)} placeholder="Kind to strangers. Curious. Honest even when it’s awkward." /></Field>
         <Mic onText={addTo(setV)} />
         <div className="list" style={{ gap: 8 }}><p className="legend">{single ? 'What I won’t settle for' : 'My non-negotiables'}</p>
           {nn.map((x, i) => <input key={i} className="input" value={x} aria-label={`Non-negotiable ${i + 1}`} placeholder={(single ? ['People who keep their word', 'Time for the things I love', 'Being treated with respect'] : ['Honest about what they want', 'Doesn’t make me guess where I stand', 'Treats my friends well'])[i] ?? 'Another one'}
             onChange={e => { const c = [...nn]; c[i] = e.target.value; if (i === c.length - 1 && e.target.value && c.length < 6) c.push(''); setNn(c) }} />)}</div>
         {!single && <Seg label="My pace" options={['Slow', 'Steady', 'Ready']} value={pace} onChange={setPace} />}
-        <Field label="What I’m not repeating" id="r" hint={single ? 'Only you see this.' : 'Only you see this. Your date debriefs can check against it.'}><textarea id="r" className="textarea" value={rep} onChange={e => setRep(e.target.value)} placeholder={single ? 'Saying yes to everything and running on empty.' : 'Staying because the beginning felt good.'} /></Field>
+        <Field label="What I’m not repeating" id="r" hint={single ? 'Only you see this.' : 'Only you see this. Your date debriefs can check against it.'}><textarea id="r" className="textarea" autoComplete="off" autoCorrect="off" value={rep} onChange={e => setRep(e.target.value)} placeholder={single ? 'Saying yes to everything and running on empty.' : 'Staying because the beginning felt good.'} /></Field>
         <p className="t-small">We’ll ask you to look at this again each month.</p>
         {error && <ErrorBox title="Your list didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
@@ -312,7 +313,7 @@ export function DateDebrief() {
   if (!d) return <Screen><Top back="/dating" /><Body><ErrorBox title="That date isn’t in your notes">Go back to dating.</ErrorBox></Body></Screen>
   return (
     <Screen>
-      <PrivateTop title={`After ${d.who}`} back="/dating" />
+      <PrivateTop title={planned(d) ? `Your date with ${d.who}` : `After ${d.who}`} back="/dating" />
       <Body>
         {planned(d) && <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>{d.plan_when === 'tonight' ? 'This date is tonight.' : `This date is planned for ${d.plan_when}.`} Come back after it happens, or write now if it already did.</p>
           <Link to={`/dating/safety?who=${encodeURIComponent(d.who)}`} style={{ color: 'var(--accent)', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>Set a safety check-in for this date</Link></div>}
@@ -325,8 +326,9 @@ export function DateDebrief() {
         <div className="list" style={{ gap: 8 }}><p className="legend">Anything else you noticed?</p>
           <div className="chips">{FIT.map(x => { const on = fit.includes(x); return <button key={x} className="chip" role="checkbox" aria-checked={on} style={{ minHeight: 44, padding: '0 14px', cursor: 'pointer', border: on ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setFit(on ? fit.filter(y => y !== x) : [...fit, x])}>{x}</button> })}</div></div>
         <Seg label="See them again?" options={['Yes', 'Maybe', 'No']} value={again} onChange={setAgain} />
-        <Field label="Anything else" id="n"><textarea id="n" className="textarea" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+        <Field label="Anything else" id="n"><textarea id="n" className="textarea" autoComplete="off" autoCorrect="off" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
         <Mic onText={addTo(setNotes)} />
+        <CrisisCard risk={riskIn(notes)} />
         {error && <ErrorBox title="Your notes didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
       <Bar><Btn busy={busy} disabled={!feel} onClick={async () => { if (await run('debrief_date', { p_id: d.id, p: { feel, myself, fit, again, notes, list_check: check } })) { toast('Saved. Only you can see it.'); nav('/dating/peace') } }}>Save my notes</Btn>
@@ -385,9 +387,11 @@ export function SafetyCheck() {
     if (d <= new Date()) { d.setDate(d.getDate() + 1); tomorrow = true }
     return { d, tomorrow, passed: tomorrow && d.getTime() - Date.now() > 12 * 3600e3 }
   })()
+  // The date's name belongs to one check-in: given by the link that started it, stored against that check-in, cleared when it ends.
   const qWho = new URLSearchParams(useLocation().search).get('who')
-  const who = qWho ?? (() => { try { return sessionStorage.getItem('lb-checkin-who') } catch { return null } })()
-  useEffect(() => { if (qWho) try { sessionStorage.setItem('lb-checkin-who', qWho) } catch { /* fine */ } }, [qWho])
+  const whoFor = (id?: string) => { try { return id ? JSON.parse(localStorage.getItem('lb-checkin-who') ?? '{}')[id] ?? null : null } catch { return null } }
+  const setWhoFor = (id: string, v: string | null) => { try { const m = JSON.parse(localStorage.getItem('lb-checkin-who') ?? '{}'); if (v) m[id] = v; else delete m[id]; localStorage.setItem('lb-checkin-who', JSON.stringify(m)) } catch { /* fine */ } }
+  const who = active ? whoFor(active.id) : qWho
   const plan = (p: string, d: Date) => `Heads up: I’m on a date${who ? ` with ${who}` : ''} at ${p}. I’ll text you by ${clock(d)}. If you don’t hear from me, please check on me.`
   const [, tick] = useState(0); useEffect(() => { const i = setInterval(() => tick(x => x + 1), 30_000); return () => clearInterval(i) }, [])
   if (ended) return (
@@ -409,17 +413,17 @@ export function SafetyCheck() {
           <div className="card a-rise" style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'var(--on-brand)' }}>
             <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{late ? 'Past your check-in time' : 'Check-in is on'}</span>
             <span className="t-h2">Check in with {active.contact_name} by {clock(d)}</span>
-            <span style={{ fontSize: '0.875rem', opacity: .9 }}>{active.place}</span></div>
+            <span style={{ fontSize: '0.875rem', opacity: .9 }}>{active.place}{who ? ` · with ${who}` : ''}</span></div>
           {late && <div className="card a-pop" role="alert"><span className="t-h3">Your time has passed</span><span className="t-small" style={{ color: 'var(--text)' }}>If you’re OK, end the check-in and text {active.contact_name}. If you need longer, add 30 minutes and text the new time.</span>
             <span className="t-small" style={{ color: 'var(--text)' }}>Not safe? <a href="tel:911" style={{ color: 'var(--accent)', display: 'inline-block', minHeight: 44, minWidth: 44, padding: '0 6px', lineHeight: '44px' }}>Call 911</a></span></div>}
           <div className="card soft"><p className="t-body" style={{ fontSize: '0.875rem' }}>LuvBank doesn’t contact {active.contact_name}. {active.contact_name} knows your plan from your text, so remember to text them when you’re done.</p>
-            <a className="btn btn-secondary" href={sms(plan(active.place, d))}><Icon name="send" size={18} />Text {active.contact_name} my plan again</a></div>
+            {!late && <a className="btn btn-secondary" href={sms(plan(active.place, d))}><Icon name="send" size={18} />Text {active.contact_name} my plan again</a>}</div>
           {moved && <div className="card a-pop"><span className="t-h3">New time: {clock(moved)}</span><span className="t-small" role="alert">{active.contact_name} still has the old time.</span>
             <a className="btn btn-primary" href={sms(`Running a bit later. I’ll text you by ${clock(moved)} instead.`)}><Icon name="send" size={18} />Text {active.contact_name} the new time</a></div>}
           {error && <ErrorBox>{error}</ErrorBox>}
         </Body>
-        <Bar><Btn busy={busy} onClick={async () => { const n = active.contact_name; if (await run('end_checkin', { p_id: active.id, p_status: 'ok' })) { t.retry(); setEnded(n) } }}>I’m OK · end the check-in</Btn>
-          <Btn kind="link" busy={busy} onClick={async () => { const nd = new Date(Math.max(d.getTime(), Date.now()) + 30 * 60e3); if (await run('start_checkin', { p_contact: active.contact_name, p_place: active.place, p_due: nd.toISOString() })) { setMoved(nd); t.retry() } }}>Add 30 minutes</Btn></Bar>
+        <Bar><Btn busy={busy} onClick={async () => { const n = active.contact_name; if (await run('end_checkin', { p_id: active.id, p_status: 'ok' })) { setWhoFor(active.id, null); t.retry(); setEnded(n) } }}>I’m OK · end the check-in</Btn>
+          <Btn kind="link" busy={busy} onClick={async () => { const nd = new Date(Math.max(d.getTime(), Date.now()) + 30 * 60e3); const w = whoFor(active.id); const r: any = await run('start_checkin', { p_contact: active.contact_name, p_place: active.place, p_due: nd.toISOString() }); if (r) { if (r.id && w) setWhoFor(r.id, w); setWhoFor(active.id, null); setMoved(nd); t.retry() } }}>Add 30 minutes</Btn></Bar>
       </Screen>)
   }
   return (
@@ -429,13 +433,14 @@ export function SafetyCheck() {
         <p className="t-body sec">Pick a friend and a time, then text them your plan from your phone. If you go quiet past that time, they know to check on you.</p>
         <div className="card soft"><p className="t-small" style={{ color: 'var(--text)' }}>LuvBank doesn’t text your friend. You send the plan yourself in the next step, so your friend always has it.</p></div>
         <Field label="Your safety contact" id="c" hint="Ask them first. They only see what you text them."><input id="c" className="input" value={contact} onChange={e => setContact(e.target.value)} placeholder="Priya" /></Field>
+        {qWho && <p className="t-small">Your text will say you’re meeting {qWho}.</p>}
         <Field label="Where" id="p"><input id="p" className="input" value={place} onChange={e => setPlace(e.target.value)} placeholder="Lupe’s, Greenville Ave" /></Field>
         <Field label="Check in by" id="t" hint={pick && !pick.passed ? `${pick.tomorrow ? 'Tomorrow' : 'Today'} at ${clock(pick.d)}` : undefined}><input id="t" type="time" className="input" value={time} onChange={e => setTime(e.target.value)} /></Field>
         {pick?.passed && <ErrorBox title="That time has already passed">Pick a time later today.</ErrorBox>}
         <p className="t-small">When you end the check-in, the place and your friend’s name are deleted.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!contact.trim() || !place.trim() || !pick || pick.passed} onClick={async () => { if (pick && await run('start_checkin', { p_contact: contact, p_place: place, p_due: pick.d.toISOString() })) { t.retry(); location.href = sms(plan(place, pick.d)) } }}>Start and text {contact.trim() || 'my friend'}</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!contact.trim() || !place.trim() || !pick || pick.passed} onClick={async () => { if (pick) { const r: any = await run('start_checkin', { p_contact: contact, p_place: place, p_due: pick.d.toISOString() }); if (r) { if (r.id && qWho) setWhoFor(r.id, qWho); t.retry(); location.href = sms(plan(place, pick.d)) } } }}>Start and text {contact.trim() || 'my friend'}</Btn></Bar>
     </Screen>
   )
 }
@@ -443,7 +448,7 @@ export function SafetyCheck() {
 /* ───────── journal ───────── */
 export function Journal() {
   const t = useTable<any>('journal', { order: 'created_at', desc: true, limit: 40 })
-  const [off, setOff] = useState(0); const p = prompt(off); const [delId, setDelId] = useState<string | null>(null)
+  const [off, setOff] = useState(0); const p = prompt(off); const [delId, setDelId] = useState<string | null>(null); const [kept, setKept] = useState<Risk>(null)
   const [w, setW] = useState(() => { try { return localStorage.getItem('lb-draft:journal') ?? '' } catch { return '' } })
   useEffect(() => { try { w ? localStorage.setItem('lb-draft:journal', w) : localStorage.removeItem('lb-draft:journal') } catch { /* fine */ } }, [w])
   const { run, busy, error } = useAction()
@@ -453,15 +458,16 @@ export function Journal() {
       <Body>
         <div className="card soft a-in"><span className="t-label" style={{ color: 'var(--accent)' }}>Today’s prompt</span><span className="t-h3">{p}</span>
           <button className="btn btn-link" style={{ alignSelf: 'flex-start', width: 'auto', padding: 0, minHeight: 44 }} onClick={() => setOff(off + 1)}>Another prompt</button></div>
-        <Field label="Write" id="j" hint="Private. Never shared."><textarea id="j" className="textarea" style={{ minHeight: 140 }} value={w} onChange={e => setW(e.target.value)} /></Field>
+        <Field label="Write" id="j" hint="Private. Never shared."><textarea id="j" className="textarea" autoComplete="off" autoCorrect="off" style={{ minHeight: 140 }} value={w} onChange={e => setW(e.target.value)} /></Field>
         <Mic onText={addTo(setW)} />
+        <CrisisCard risk={riskIn(w) ?? kept} />
         {error && <ErrorBox title="Your entry didn’t save">Your words are still here. {error}</ErrorBox>}
         <p className="t-label" style={{ marginTop: 6 }}>Earlier</p>
         {t.rows === null && !t.error ? <Skeleton h={80} /> : !(t.rows ?? []).length ? <p className="t-small">Your entries show here, newest first.</p> :
           t.rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: '0.9375rem', whiteSpace: 'pre-wrap' }}>{e.body}</span>
             <button className="btn btn-link" aria-label={delId === e.id ? `Tap again to delete the entry from ${new Date(e.created_at).toLocaleDateString([], { month: 'long', day: 'numeric' })} for good` : `Delete the entry from ${new Date(e.created_at).toLocaleString([], { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}`} style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={async () => { if (delId !== e.id) { setDelId(e.id); return } if (await run('delete_journal', { p_id: e.id })) { setDelId(null); t.retry(); toast('Deleted for good.') } }}>{delId === e.id ? 'Tap again to delete for good' : 'Delete'}</button></div>)}
       </Body>
-      <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: w.trim() })) { setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: w.trim() })) { setKept(riskIn(w)); setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>
     </Screen>
   )
 }
@@ -505,7 +511,7 @@ export function MakeItOfficial() {
           <Avatar name={me?.profile?.name} size={84} />{best && <><span className="a-beat" style={{ color: 'var(--accent)' }}><Icon name="hands" size={30} /></span><Avatar name={who} size={84} tone="soft" /></>}</div>
         {best && <p className="t-small center">You and {who}</p>}
         <h1 className="t-h1 a-in d2">Ready to make it official?</h1>
-        {names.length > 0 && <div className="list" style={{ gap: 8 }}><p className="legend">Who with?</p><div className="chips">{[...names.slice(0, 6), 'Someone else'].map(n => <button key={n} className="chip" role="radio" aria-checked={chosen === n} style={{ minHeight: 44, padding: '0 14px', cursor: 'pointer', border: chosen === n ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setChosen(n)}>{n}</button>)}</div></div>}
+        {names.length > 0 && <div className="list" style={{ gap: 8 }}><p className="legend">Who with?</p><div className="chips">{[...names.slice(0, 6), 'Someone else'].map(n => <button key={n} className="chip" role="radio" aria-checked={chosen === n} style={{ textTransform: 'none', minHeight: 44, padding: '0 14px', cursor: 'pointer', border: chosen === n ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setChosen(n)}>{n}</button>)}</div></div>}
         <p className="t-body sec">Invite {best ? who : 'the person you’re seeing'} and LuvBank becomes yours together: one shared record, games for two, and the Vault for couples.</p>
         <div className="card a-in d3" style={{ gap: 0 }}><p className="t-label" style={{ marginBottom: 6 }}>What happens</p>
           {[['They join with a code you send', 'Their choice'], ['You confirm it’s really them', 'Your yes'], ['Your dating notes and journal', 'Stay yours'], ['Your list', 'Stays yours'], ['The shared record', 'Starts fresh']].map(([k, v]) => <div key={k} className="kv"><span>{k}</span><b style={{ color: 'var(--accent)' }}>{v}</b></div>)}</div>
@@ -532,8 +538,9 @@ export function WeeklyReset() {
         <p className="t-body sec">{r ? 'Done this week. Change anything you like.' : 'Two minutes. Skip a week and nothing happens.'}</p>
         <Seg label="Your week" options={['Heavy', 'Okay', 'Good', 'Great']} value={wk} onChange={setWk} />
         <Seg label="Energy and sleep" options={['Low', 'Fine', 'Strong']} value={en} onChange={setEn} />
-        <Field label="One thing you’re proud of" id="p"><textarea id="p" className="textarea" style={{ minHeight: 70 }} value={proud} onChange={e => setProud(e.target.value)} /></Field>
-        <Field label="One intention for next week" id="i"><textarea id="i" className="textarea" style={{ minHeight: 70 }} value={int} onChange={e => setInt(e.target.value)} /></Field>
+        <Field label="One thing you’re proud of" id="p"><textarea id="p" className="textarea" autoComplete="off" autoCorrect="off" style={{ minHeight: 70 }} value={proud} onChange={e => setProud(e.target.value)} /></Field>
+        <Field label="One intention for next week" id="i"><textarea id="i" className="textarea" autoComplete="off" autoCorrect="off" style={{ minHeight: 70 }} value={int} onChange={e => setInt(e.target.value)} /></Field>
+        <CrisisCard risk={riskIn(`${proud} ${int}`)} />
         {partner && wk === 'Heavy' && <Switch checked={share} onChange={setShare} label={`Let ${partner} know my week was heavy`} meta={`${partner} sees only “heavy week”, never your words.`} />}
         {error && <ErrorBox title="It didn’t save">Your words are still here. {error}</ErrorBox>}
       </Body>
@@ -558,7 +565,7 @@ export function NextChapter() {
         <div className="list" style={{ gap: 8 }}><p className="legend">The step</p><div className="chips">{STEPS.map(s => <button key={s} className={`chip ${step === s ? 'accent' : ''}`} role="radio" aria-checked={step === s} style={{ minHeight: 44, padding: '0 14px', cursor: 'pointer', border: step === s ? '1.5px solid var(--accent)' : '1px solid var(--line)' }} onClick={() => setStep(s)}>{s}</button>)}</div></div>
         {['Practical', 'Between us', 'Me'].map(g => <div key={g} className="list" style={{ gap: 12 }}><p className="t-label">{g}</p>
           {READINESS.filter(q => q.group === g).map(q => <Seg key={q.key} label={q.q} options={['Yes', 'Not yet', 'Not sure']} value={ans[q.key]} onChange={v => setAns({ ...ans, [q.key]: v })} />)}</div>)}
-        <Field label="Name the fear" id="f" hint="Only you see this."><textarea id="f" className="textarea" value={fear} onChange={e => setFear(e.target.value)} placeholder="What if we turn into my parents?" /></Field>
+        <Field label="Name the fear" id="f" hint="Only you see this."><textarea id="f" className="textarea" autoComplete="off" autoCorrect="off" value={fear} onChange={e => setFear(e.target.value)} placeholder="What if we turn into my parents?" /></Field>
         <Mic onText={addTo(setFear)} />
         {Object.keys(ans).length >= 4 && <Owl>{person && stepNerves ? 'Sure about the person and nervous about the step is very common. That’s usually nerves, not a warning.' : ans.person && ans.person !== 'Yes' ? 'Doubts about the person deserve more time than nerves about a step. Talking it through with someone you trust can help.' : open.length ? `The open ones: ${open.map(q => q.q.toLowerCase()).join('; ')}. Those are the talks to have.` : 'You’ve answered yes across the board. Nerves can still show up, and that’s fine.'}</Owl>}
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -588,7 +595,7 @@ export function ProposalPlanner() {
           <span style={{ fontSize: '0.875rem', opacity: .9 }}>It doesn’t appear on Home, in the record or in notifications.</span></div>
         <div className="list">{PROPOSAL_ITEMS.map(([k, l]) => { const on = done.includes(k); return <Choice key={k} multi checked={on} title={l} onClick={() => { const d = on ? done.filter(x => x !== k) : [...done, k]; setDone(d); save(d) }} /> })}</div>
         <Field label="The place" id="pl"><input id="pl" className="input" value={place} onChange={e => setPlace(e.target.value)} onBlur={() => save()} placeholder="The overlook where we met" /></Field>
-        <Field label="Notes" id="nt"><textarea id="nt" className="textarea" value={notes} onChange={e => setNotes(e.target.value)} onBlur={() => save()} /></Field>
+        <Field label="Notes" id="nt"><textarea id="nt" className="textarea" autoComplete="off" autoCorrect="off" value={notes} onChange={e => setNotes(e.target.value)} onBlur={() => save()} /></Field>
         <Row icon="book" title="Find a ring size without asking" meta="Playbook · two minutes" to="/playbook/ringsize" />
         <p className="t-small">No countdown and no nudges. This moves at your pace.</p>
       </Body>
@@ -651,7 +658,7 @@ export function PlaybookRead() {
   const { id } = useParams(); const r = PLAYBOOK.find(x => x.id === id)
   const from = (useLocation().state as any)?.from ?? '/playbook'
   const { me } = useApp(); const priv = isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active'
-  if (!r) return <Screen><Top back="/playbook" /><Body><ErrorBox title="That read isn’t here">Go back to the Playbook.</ErrorBox></Body></Screen>
+  if (!r) return <Screen>{priv ? <PrivateTop back="/playbook" /> : <Top back="/playbook" />}<Body><Empty title="That read isn’t here" action={<Btn to="/playbook">Back to the Playbook</Btn>}>It may have moved. The Playbook has the current reads.</Empty></Body></Screen>
   return (
     <Screen>
       {priv ? <PrivateTop back={from} /> : <Top back={from} />}

@@ -138,3 +138,11 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **A finished reset stays on show for a week** in Settings and App lock, so the owner sees it rather than only whoever finished it. Known limit: the owner isn't told outside the app. That needs a text or email alert, which waits on A2P registration and an email sender.
 - Narrow screens (200% zoom) give rows their full width and wrap button pairs, so names no longer stack one letter per line.
 - Choice groups move with the arrow keys. Planned dates can start a safety check-in. Single users don't see the couple home flash before their own space.
+
+## Round 8 fixes (synthetic test round 8)
+
+- **Help when words suggest someone is at risk.** The journal, Sunday reset, date notes and naming-a-withdrawal screens now show the 988 or domestic violence hotline card, plus 911, under words like "I want to die" or "I'm scared of him". The check runs only on the phone (`src/lib/crisis.ts`). Nothing is sent, logged or changed, and nothing is blocked. The /safety/resources screen existed but nothing ever opened it.
+- **The preview really saves at once now.** PGlite's `syncToFs()` returns early when relaxed durability is on, so the earlier flush did nothing. The preview now flushes the file system directly. Four quick-reload runs lost no journal entries.
+- **A check-in's date name belongs to that check-in.** It's stored against the check-in, carried over by "Add 30 minutes" and cleared when it ends. The active check-in shows who it's with, and the form says the text will name them.
+- **Lock:** easy codes (a run, a repeat, repeated pairs) are refused. Export asks for the code, like Delete. The lock screen says when the code was set after a reset, so the owner knows why their old code fails.
+- Single users no longer see "Ready to pair with someone?" in Settings. Choice lists move with arrow keys and are one tab stop. Hotline buttons name their hotline for screen readers.

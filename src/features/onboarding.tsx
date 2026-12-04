@@ -563,7 +563,7 @@ export function InviteConfirm() {
     <Screen>
       <Top back="/" title="Confirm who joined" right={isPersonal(me?.profile?.start_path) ? <QuickExitButton /> : undefined} />
       <Body>
-        {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting">Your invite is still open.</Empty> : <>
+        {loading ? <div className="skel" style={{ height: 160 }} /> : error ? <ErrorBox onRetry={retry}>We couldn’t load who joined. Nothing has been shared.</ErrorBox> : !data ? <Empty title="No one is waiting" action={<Btn kind="secondary" to="/invite">Go to your invite</Btn>}>{me?.couple?.code ? 'Your invite is still open.' : 'There’s no open invite. Make one when you’re ready.'}</Empty> : <>
           <div className="card a-rise center" style={{ alignItems: 'center', gap: 10 }}>
             {data.name ? <Avatar name={data.name} size={72} tone="soft" /> : <span className="well" aria-hidden="true" style={{ width: 72, height: 72, borderRadius: 36 }}><Icon name="people" size={32} /></span>}
             <p className="t-label">Someone used your code</p>

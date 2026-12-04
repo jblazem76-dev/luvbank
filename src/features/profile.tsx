@@ -103,10 +103,10 @@ export function Settings() {
         {paired && <Row icon="star" title="Mark a life event" meta="Make the app gentler, or celebrate" to="/life" />}
         {paired && <Row icon="pause" title="Take some space" meta="Pause the app together" to="/pause" />}
         {paired && <Row icon="spark" title="Going slower" meta="More room for repair, fewer prompts" to="/going-slower" />}
-        <h2 className="t-label" style={{ marginTop: 10 }}>{paired || !personal ? 'Relationship' : 'Pairing'}</h2>
+        <h2 className="t-label" style={{ marginTop: 10 }}>{paired || !personal ? 'Relationship' : 'Where you are'}</h2>
         {!paired && <Row icon="map" title="Where you are" meta={PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? 'Not set'} to="/settings/path" />}
         {paired ? <Row title={`Unpair from ${partner}`} meta="Both histories stay intact." to="/unpair" />
-          : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your notes stay yours.'} to="/invite" />}
+          : me?.profile?.start_path === 'single' ? null : <Row title={isPersonal(me?.profile?.start_path) ? 'Ready to pair with someone?' : 'Invite your partner'} meta={me?.couple?.code ? `Your code: ${me.couple.code}` : 'Share a code. Your notes stay yours.'} to="/invite" />}
         <h2 className="t-label" style={{ marginTop: 10 }}>Growing</h2>
         <Row icon="map" title="Your chapters" meta="What’s open now, and what opens next" to="/chapters" />
         <Row icon="sun" title="Sunday reset" meta={resetDone ? 'Done this week' : 'Two minutes, once a week'} to="/reset" />
@@ -125,6 +125,8 @@ export function Settings() {
 /** Export: warn first, then download. Private notes come from export_mine; the shared record only while paired. */
 export function ExportScreen() {
   const { me, be } = useApp(); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const [ok, setOk] = useState(!lockOn())
+  if (!ok) return <Screen><Top back="/settings" title="Export everything" right={<QuickExitButton />} /><Body><ConfirmCode onOk={() => setOk(true)}><h2 className="t-h1">Enter your app lock code</h2><p className="t-small">So nobody else holding your phone can download your notes.</p></ConfirmCode></Body></Screen>
   const paired = me?.couple?.status === 'active'
   const go = async () => {
     setBusy(true); setErr('')
@@ -171,7 +173,7 @@ export function DeleteAccount() {
           {error && <ErrorBox title="Not deleted">{error}</ErrorBox>}
         </>}
       </Body>
-      {!paired && <Bar><Btn busy={busy} disabled={!sure} onClick={async () => { const uid = (user as any)?.id; if (await run('delete_my_account') !== null) { clearLock(uid); await signOutClean(be); try { localStorage.removeItem('lb-returning') } catch { /* fine */ } await reload(); nav('/signup', { replace: true }); toast('Your account and your notes are deleted.') } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
+      {!paired && <Bar><Btn busy={busy} disabled={!sure} onClick={async () => { const uid = (user as any)?.id; if (await run('delete_my_account') !== null) { clearLock(uid); await signOutClean(be); try { localStorage.removeItem('lb-returning'); sessionStorage.setItem('lb-deleted', '1') } catch { /* fine */ } await reload(); nav('/signup', { replace: true }) } }}>Delete my account</Btn><Btn kind="link" to="/settings">Keep my account</Btn></Bar>}
     </Screen>
   )
 }
@@ -473,7 +475,7 @@ export function Unpaired() {
       </Body>
       <Bar>
         <Btn onClick={async () => { await run('update_profile', { p: { start_path: 'solo' } }); await reload(); nav('/solo') }}>Continue in Solo mode</Btn>
-        <Btn kind="secondary" onClick={async () => { const r = await be.rpc('get_record'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'luvbank-history.json'; a.click() }}>Export my history</Btn>
+        <Btn kind="secondary" onClick={async () => { const r = await be.rpc('get_record'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'notes-history.json'; a.click() }}>Export my history</Btn>
         <Btn kind="link" to="/history">Close</Btn>
       </Bar>
     </Screen>

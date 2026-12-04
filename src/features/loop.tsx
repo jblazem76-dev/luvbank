@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { QuickExitButton } from './care'
+import { QuickExitButton, CrisisCard } from './care'
+import { riskIn } from '../lib/crisis'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, ACT_DONE, DIDNT_LAND, EFFORTS, EFFORT_LABEL, LANGS, NAMED_KINDS, REPLIES, quoteIt, when, type Lang } from '../content/copy'
@@ -215,6 +216,7 @@ export function LogWithdrawal() {
         <Choices legend="What happened?" value={kind} onChange={setKind} options={NAMED_KINDS.map(k => ({ ...k }))} />
         <Field label="In your own words" id="w" hint={`${partner} will see this.`}>
           <textarea id="w" className="textarea" value={words} onChange={e => setWords(e.target.value)} placeholder="What happened, in one or two sentences" maxLength={600} /></Field>
+        <CrisisCard risk={riskIn(words)} />
         {error && <SendFailed partner={partner} what="Nothing was sent" />}
       </Body>
       <Bar>

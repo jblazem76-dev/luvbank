@@ -109,9 +109,9 @@ export function Row({ icon, title, meta, to, onClick, right, className = '' }:
   return <div className={`row ${className}`}>{inner}</div>
 }
 
-export function Choice({ checked, onClick, title, meta, multi }: { checked: boolean; onClick: () => void; title: ReactNode; meta?: ReactNode; multi?: boolean }) {
+export function Choice({ checked, onClick, title, meta, multi, tabIndex }: { checked: boolean; onClick: () => void; title: ReactNode; meta?: ReactNode; multi?: boolean; tabIndex?: number }) {
   return (
-    <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={checked} className="choice" onClick={onClick}>
+    <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={checked} className="choice" onClick={onClick} tabIndex={tabIndex}>
       <span className={`dot ${multi ? 'box' : ''}`} />
       <span className="grow"><span className="t-h3">{title}</span>{meta && <span className="t-small">{meta}</span>}</span>
     </button>
@@ -120,9 +120,14 @@ export function Choice({ checked, onClick, title, meta, multi }: { checked: bool
 
 export function Choices<T extends string>({ options, value, onChange, legend }: { options: { value: T; title: ReactNode; meta?: ReactNode }[]; value: T | null; onChange: (v: T) => void; legend?: string }) {
   return (
-    <div role="radiogroup" aria-label={legend} className="list">
-      {legend && <p className="legend">{legend}</p>}
-      {options.map(o => <Choice key={o.value} checked={value === o.value} onClick={() => onChange(o.value)} title={o.title} meta={o.meta} />)}
+    <div role="radiogroup" aria-label={legend} className="list" onKeyDown={e => {
+      const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+      if (!d) return; e.preventDefault()
+      const i = options.findIndex(o => o.value === value), n = options[(Math.max(i, 0) + d + options.length) % options.length]
+      onChange(n.value); (e.currentTarget.querySelectorAll('[role="radio"]')[options.indexOf(n)] as HTMLElement)?.focus()
+    }}>
+      {legend && <p className="legend" aria-hidden="true">{legend}</p>}
+      {options.map((o, i) => <Choice key={o.value} checked={value === o.value} onClick={() => onChange(o.value)} title={o.title} meta={o.meta} tabIndex={value === o.value || (value == null && i === 0) ? 0 : -1} />)}
     </div>
   )
 }
