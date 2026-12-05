@@ -15,6 +15,7 @@ import { LockSettings } from './features/lock'
 import { ConciergeHome, ConciergeIntake, ConciergeReady, ConciergeInvite, ConciergeReceive, ConciergeSoon, ConciergeIdeas, ConciergeNotebook, ConciergeItem, ConciergePlan, ConciergeAfter, ConciergeAsk, ConciergeSettings, ConciergeSees, Days } from './features/concierge'
 import { Partners } from './features/partners'
 import { ForConcierge } from './features/concierge'
+import { ConciergeFinds, ConciergeGuide } from './features/guides'
 import { AccountantPick } from './features/onboarding'
 import './features/plus'
 
@@ -53,6 +54,6 @@ export const routes: [string, ReactNode][] = [
   ['/concierge/invite', <ForConcierge><ConciergeInvite /></ForConcierge>], ['/concierge/receive', <ForConcierge><ConciergeReceive /></ForConcierge>], ['/concierge/soon', <ForConcierge><ConciergeSoon /></ForConcierge>],
   ['/concierge/ideas', <ForConcierge><ConciergeIdeas /></ForConcierge>], ['/concierge/notebook', <ForConcierge><ConciergeNotebook /></ForConcierge>], ['/concierge/item/:id', <ForConcierge><ConciergeItem /></ForConcierge>],
   ['/concierge/plan', <ForConcierge><ConciergePlan /></ForConcierge>], ['/concierge/plan/:id', <ForConcierge><ConciergePlan /></ForConcierge>], ['/concierge/after', <ForConcierge><ConciergeAfter /></ForConcierge>], ['/concierge/after/:id', <ForConcierge><ConciergeAfter /></ForConcierge>],
-  ['/concierge/ask', <ForConcierge><ConciergeAsk /></ForConcierge>], ['/concierge/settings', <ForConcierge><ConciergeSettings /></ForConcierge>], ['/concierge/sees', <ForConcierge><ConciergeSees /></ForConcierge>], ['/concierge/days', <ForCouples><Days /></ForCouples>],
+  ['/concierge/find', <ForConcierge><ConciergeFinds /></ForConcierge>], ['/concierge/find/:id', <ForConcierge><ConciergeGuide /></ForConcierge>], ['/concierge/ask', <ForConcierge><ConciergeAsk /></ForConcierge>], ['/concierge/settings', <ForConcierge><ConciergeSettings /></ForConcierge>], ['/concierge/sees', <ForConcierge><ConciergeSees /></ForConcierge>], ['/concierge/days', <ForCouples><Days /></ForCouples>],
   ['/partners', <Partners />],
 ]

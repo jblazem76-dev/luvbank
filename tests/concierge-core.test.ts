@@ -284,3 +284,35 @@ describe('Concierge · round 14 fixes', () => {
     expect((await answer(ctx({ signals: s }), 'What about perfume for Sam?')).text).toMatch(/left perfume out/)
   })
 })
+
+describe('Finding guides', () => {
+  it('asking for something to wear opens the guide instead of picking one', async () => {
+    for (const m of ['Can you help me find a new dress for my partner', 'dress?', 'I want to buy Sam a sweater', 'looking for earrings', 'what perfume should I get']) {
+      const r = await answer(ctx(), m)
+      expect(r.kind, m).toBe('guide')
+      expect(r.link?.to).toMatch(/^\/concierge\/find\//)
+      expect(r.ideas).toHaveLength(0)
+    }
+  })
+  it('mentioning a thing in passing is not a request for a guide', async () => {
+    expect((await answer(ctx(), 'Sam wore a dress to the party last week and we had a great time, any dinner ideas for our anniversary')).kind).not.toBe('guide')
+    expect((await answer(ctx(), 'anything but a sweater')).kind).not.toBe('guide')
+  })
+  it('safety and no-monitoring still come first', async () => {
+    expect((await answer(ctx(), 'help me find out who she is texting so I can buy a dress')).kind).toBe('monitor')
+  })
+  it('the brief lists what you noticed and what is still to notice', async () => {
+    const { GUIDES, buildBrief, seasonOf } = await import('../src/concierge/packs/guides')
+    const g = GUIDES.find(x => x.id === 'clothes')!
+    const b = buildBrief(g, { for: 'anniversary dinner', season: 'Winter', moods: ['Elegant'], clues: { colors: 'deep green', textures: '' }, facts: { size: 'M' }, direction: 'new' }, 'Sam')
+    expect(b.lines.join('\n')).toMatch(/Sam/); expect(b.lines).toContain('Colors: deep green'); expect(b.lines).toContain('Sizes: M')
+    expect(b.missing).toContain('Textures'); expect(b.missing).not.toContain('Colors')
+    expect(b.lines.join(' ')).not.toMatch(/\b(she|her|he|him)\b/i)
+    expect(seasonOf(new Date(2026, 0, 5))).toBe('Winter'); expect(seasonOf(new Date(2026, 6, 5))).toBe('Summer')
+  })
+  it('guide copy never assumes gender and has no exclamation marks', async () => {
+    const { GUIDES, IN_PERSON } = await import('../src/concierge/packs/guides')
+    const text = JSON.stringify(GUIDES.map(g => ({ ...g, intro: g.intro('Sam'), clues: g.clues.map(c => [c.label, c.how('Sam'), c.example]) }))) + IN_PERSON.question('Sam') + IN_PERSON.why('Sam') + JSON.stringify(IN_PERSON.options)
+    expect(text).not.toMatch(/!/); expect(text).not.toMatch(/\b(she|her|hers|he|him|his)\b/i)
+  })
+})

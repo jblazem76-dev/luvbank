@@ -1,3 +1,4 @@
+import { findGuide } from './guides'
 // LuvBank's pack for the Concierge engine: gifts, dates and help for a partner (spec §10).
 import type { Answers, Pack, Reflection } from '../core'
 
@@ -92,7 +93,9 @@ export const GIFTS: Pack = {
   noteTags: [
     { value: 'likes', label: 'Likes' }, { value: 'dislikes', label: 'Dislikes' }, { value: 'needs', label: 'Needs' },
     { value: 'running_low', label: 'Running low' }, { value: 'wishes', label: 'Wishes' }, { value: 'stress', label: 'Stress' },
+    { value: 'taste', label: 'Their taste' }, { value: 'fit', label: 'Sizes and fit' },
   ],
+  findGuide,
   acts: [
     { id: 'chores', title: 'Take the Saturday chores so they can sleep in', why: 'Log it after, and they confirm it like anything else.', fits: ['acts', 'stress'], cost: 'Your time' },
     { id: 'coffee', title: 'Make their coffee or tea every morning for a week', why: 'Small and often adds up.', fits: ['acts', 'time'], cost: 'Little or nothing' },

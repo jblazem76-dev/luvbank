@@ -52,6 +52,9 @@ export async function answer(ctx: HelperCtx, message: string, provider?: HelperP
   if (ceiling <= 0) return actsOnly(pack.helper.zero, 'acts')
   if (HELP.test(msg)) return actsOnly(pack.helper.acts(ctx.recipient), 'acts')
   if (occ.value === 'hard_week') return actsOnly(pack.helper.hardWeek(ctx.recipient), 'acts')
+  // Personal things (clothes, jewelry, scent, home): help them find it, don't pick it.
+  const guide = pack.findGuide?.(msg)
+  if (guide && !NOT.test(msg) && !BUT.test(msg)) return { text: guide.intro(ctx.recipient), ideas: [], kind: 'guide', ceiling, link: { to: `/concierge/find/${guide.id}`, label: `Find ${guide.thing} together` } }
   if (CREDIT.test(msg)) {
     const r = match(pack, ctx.items, ctx.signals, ceiling * 100, ctx.today, { actsFirst: true })
     return { text: pack.helper.credit, ideas: topIdeas(r, 2, 2), kind: 'credit', ceiling }

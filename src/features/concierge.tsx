@@ -182,6 +182,7 @@ export function ConciergeHome() {
           <p className="t-small center">A bought gift never scores more than something you did yourself. Price never moves your score.</p>
           <div className="list" style={{ marginTop: 4 }}>
             <Row icon="book" title="Your notebook" meta="What you’ve noticed" to="/concierge/notebook" />
+            <Row icon="eye" title="Finding guides" meta="Clothes, jewelry, scent, home: find what feels like them" to="/concierge/find" />
             <Row icon="cal" title="Days and reminders" meta={`${upcoming.length} ${upcoming.length === 1 ? 'day' : 'days'} · reminders ${aheadWords(c.p.remind_days)} ahead`} to="/concierge/days" />
             <Row icon="check" title="How did it go?" meta="After a day, tell Wren what landed" to="/concierge/after" />
             <Row icon="people" title="Talking about giving" meta="Five cards for two. Answer, guess theirs, then reveal." to="/games/giving" />

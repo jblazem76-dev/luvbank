@@ -268,3 +268,11 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 
 ## Quick exit returns to the same screen (4 Dec 2026)
 - Quick exit remembers the screen it was pressed on, for this tab only. "Edit" on the notes screen goes back there, through the app lock if one is set. Back still shows the notes screen. Signing out forgets it.
+
+## Finding guides (5 Dec 2026)
+- For personal things, Wren helps you find it instead of picking it. Seven guides: clothes, jewelry, scent, home, experiences, books and music, hobbies and gear (`src/concierge/packs/guides.ts`).
+- Each guide: what it's for and the season, how they should feel (mood), clues from their life (colors, patterns, textures, motifs, what they feel good in, and per-guide clues like metal or smells), more of what they love or something new, sizes and fit, and **would it mean more if you went to get it yourself**. It ends in a brief to show a shop or search with, plus what's still to notice.
+- Asking Wren for one of these ("help me find a new dress") opens the guide. Mentioning one in passing doesn't.
+- **First time is thorough, then quicker.** What you noticed saves to the notebook as "Their taste" and "Sizes and fit" (migration 0014). Once Wren knows at least half a guide's clues, it offers a 5-step quick version.
+- **Telling them what you noticed:** for couples, the brief offers to log a deposit ("I chose this because I've been paying attention to what you love"). It counts only once the partner confirms.
+- Food is one color clue among several; what they wear and keep around them counts for more. Copy never assumes gender.

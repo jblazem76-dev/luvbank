@@ -57,6 +57,8 @@ export interface Pack {
   taskTails: Record<Style, string>
   noticeBoundary: string
   noteTags: Option[]
+  /** Personal things Wren helps you find rather than picks (clothes, jewelry, scent, home). */
+  findGuide?: (msg: string) => { id: string; thing: string; intro: (recipient: string) => string } | undefined
   acts: Act[]
   hardDay: { title: string; meta: string }[]
   /** Words that should never be matched as signals ("this", "that", ...). */
@@ -109,7 +111,7 @@ export type HelperCtx = {
   /** The open plan being talked about, if any. */
   plan?: { title: string; ceiling?: number; items: { key: string; title: string; price_cents: number }[] }
 }
-export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
+export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday' | 'guide'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 
 /** An AI provider plugs in here later. Until then the rule-based helper answers. Either way, the policy checks in helper.ts run first. */
 export interface HelperProvider { reply(ctx: HelperCtx, message: string, history: { role: 'me' | 'wren'; body: string }[]): Promise<HelperReply> }
