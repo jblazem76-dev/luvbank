@@ -59,6 +59,6 @@ export async function signOutClean(be: Backend) {
   await be.auth.signOut()
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith('lb-draft:') || k === 'lb-join-code' || k === 'lb-q36') localStorage.removeItem(k)
-    sessionStorage.removeItem('lb-phone'); sessionStorage.removeItem('lb-where'); sessionStorage.removeItem('lb-exited'); sessionStorage.removeItem('lb-code-sent')
+    sessionStorage.removeItem('lb-phone'); sessionStorage.removeItem('lb-where'); sessionStorage.removeItem('lb-exited'); sessionStorage.removeItem('lb-exit-from'); sessionStorage.removeItem('lb-code-sent')
   } catch { /* storage blocked: nothing to clear */ }
 }

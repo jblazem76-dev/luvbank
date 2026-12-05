@@ -67,7 +67,7 @@ let unlocked = false
 export function relock() { unlocked = false; window.dispatchEvent(new Event('lb:lock')) }
 /** Removes this account's lock (when it's turned off, reset, or the account is deleted). */
 export function clearLock(uid = current) { unlocked = false; remove(uid) }
-const markExited = () => { try { sessionStorage.setItem('lb-exited', '1') } catch { /* fine */ } }
+const markExited = () => { try { sessionStorage.setItem('lb-exited', '1'); if (location.pathname !== '/leave') sessionStorage.setItem('lb-exit-from', location.pathname + location.search) } catch { /* fine */ } }
 function ExitLink({ lock }: { lock?: boolean }) {
   return <Link to="/leave" onClick={() => { markExited(); if (lock) relock() }} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: '0.875rem' }} replace><Icon name="exit" size={16} />Quick exit</Link>
 }

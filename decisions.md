@@ -265,3 +265,6 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 ## Concierge open to everyone, for testing (4 Dec 2026)
 - `src/lib/flags.ts` → `CONCIERGE_FOR_EVERYONE = true`. Every account can open the Concierge, from the LuvVault. Single, dating and starting-again accounts get a LuvVault row on their space, a Vault showing only the Concierge, and this note on the Concierge: "The Concierge is made for couples. It won’t be available to single people when LuvBank opens to the public."
 - **Before launch:** set it to `false`. The Concierge and the Vault go back to couples-only, and the notes disappear.
+
+## Quick exit returns to the same screen (4 Dec 2026)
+- Quick exit remembers the screen it was pressed on, for this tab only. "Edit" on the notes screen goes back there, through the app lock if one is set. Back still shows the notes screen. Signing out forgets it.

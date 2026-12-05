@@ -21,7 +21,9 @@ function LineCard({ k }: { k: keyof typeof LINES }) {
 }
 /** Locks the app (when a code is set) and shows a plain notes screen. Without a code, Back keeps showing
  *  the notes screen until the app is closed and opened again. */
-export function quickExit() { try { sessionStorage.setItem('lb-exited', '1') } catch { /* fine */ } relock() }
+export function quickExit() { markExit(); relock() }
+/** Remembers the screen someone left from, so the way back returns them there. Kept for this tab only. */
+export function markExit() { try { sessionStorage.setItem('lb-exited', '1'); if (location.pathname !== '/leave') sessionStorage.setItem('lb-exit-from', location.pathname + location.search) } catch { /* fine */ } }
 export function QuickExitButton() {
   return <Link to="/leave" onClick={quickExit} className="btn btn-secondary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', fontSize: '0.875rem' }} replace><Icon name="exit" size={16} />Quick exit</Link>
 }
@@ -99,7 +101,7 @@ export function QuietExit() {
     <div className="screen" style={{ background: '#FFFFFF', color: '#1C1A22' }}>
       {/* The way back looks like any notes app's Edit button. With app lock on, it asks for the code first. */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 12px 0' }}>
-        <button type="button" onClick={() => { try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ } location.replace('/') }}
+        <button type="button" onClick={() => { let to = '/'; try { sessionStorage.removeItem('lb-exited'); const f = sessionStorage.getItem('lb-exit-from'); sessionStorage.removeItem('lb-exit-from'); if (f && f.startsWith('/') && !f.startsWith('//') && f !== '/leave') to = f } catch { /* fine */ } location.replace(to) }}
           style={{ minHeight: 44, minWidth: 44, padding: '0 8px', border: 0, background: 'none', color: '#007AFF', font: '400 17px system-ui, sans-serif', cursor: 'pointer' }}>Edit</button>
       </div>
       <div style={{ padding: '0 20px 12px' }}><h1 style={{ margin: 0, font: '700 30px/1.1 system-ui, sans-serif' }}>Notes</h1><p style={{ margin: '4px 0 0', color: '#8A8A8E', font: '400 13px system-ui' }}>2 notes</p></div>
