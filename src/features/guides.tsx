@@ -5,6 +5,8 @@ import { GUIDES, IN_PERSON, SEASONS, seasonOf, buildBrief, type GuideAnswers } f
 import { PrivateTop } from './chapters'
 import { TestingNote } from './concierge'
 import { loadDraft, saveDraft } from '../lib/seal'
+import { usePersonalKey, useOpened } from './privatekey'
+import { sealMine } from '../lib/personal'
 import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Empty, Choices, Steps, toast } from '../ui/kit'
 
 const recipientOf = (me: any) => me?.partner?.name ?? 'your partner'
@@ -39,7 +41,9 @@ const LAST = 6
 export function ConciergeGuide() {
   const { id = '' } = useParams(); const { me } = useApp(); const r = recipientOf(me)
   const g = GUIDES.find(x => x.id === id)
-  const notes = useTable<any>('concierge_notes', { order: 'created_at', desc: true })
+  const notesT = useTable<any>('concierge_notes', { order: 'created_at', desc: true })
+  const pk = usePersonalKey(); const opened = useOpened(notesT.rows, 'body', pk.uid, pk.state === 'ready')
+  const notes = { ...notesT, rows: opened ? opened.filter(n => !n.locked) : null }
   const { run, busy, error } = useAction()
   const key = `guide:${id}`
   const [a, setA] = useState<GuideAnswers>({})
@@ -84,11 +88,13 @@ export function ConciergeGuide() {
   if (!g) return <Screen><PrivateTop back="/concierge/find" /><Body><Empty title="That guide isn’t here" action={<Btn to="/concierge/find">See the guides</Btn>}>Pick one from the list.</Empty></Body></Screen>
 
   const saveToNotebook = async () => {
+    // Notes are sealed with the private key. Without it on this phone, set it up in the notebook first.
+    if (pk.state !== 'ready') { toast('Lock your private pages in the notebook first, then come back. Your answers are kept.'); nav('/concierge/notebook'); return }
     const have = new Set((notes.rows ?? []).map(n => `${n.tag}|${n.body}`))
     const todo: [string, string][] = []
     for (const c of g.clues) { const v = a.clues?.[c.key]?.trim(); if (v && !have.has(`taste|${c.label}: ${v}`)) todo.push([`${c.label}: ${v}`, 'taste']) }
     for (const f of g.facts) { const v = a.facts?.[f.key]?.trim(); if (v && !have.has(`fit|${f.label}: ${v}`)) todo.push([`${f.label}: ${v}`, 'fit']) }
-    for (const [body, tag] of todo) if (await run('concierge_add_note', { p_body: body.slice(0, 600), p_tag: tag }) === null) return
+    for (const [body, tag] of todo) if (await run('concierge_add_note', { p_body: await sealMine(pk.uid, body.slice(0, 600)), p_tag: tag }) === null) return
     notes.retry(); setSaved(true)
     toast(todo.length ? `Saved ${todo.length} ${todo.length === 1 ? 'note' : 'notes'} to your notebook. Only you can see them.` : 'Your notebook already has all of this.')
   }

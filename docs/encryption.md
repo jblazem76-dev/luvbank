@@ -27,7 +27,9 @@ Keys never leave a device in readable form. WebCrypto keys are created as non-ex
 
 **Stage 1 (built):** unsent drafts and journal drafts on the phone are sealed with this phone's key, and the key is forgotten on log out. Before this, drafts sat in browser storage as plain text. Code: `src/lib/seal.ts`, `src/lib/drafts.ts`, tests in `tests/seal.test.ts`.
 
-**Stage 2: things only one person ever reads.** These are the rule 4 items:
+**Stage 2 (journal and notebook built, migration 0017):** a personal key is made on the phone and a copy is stored locked with a 12-word recovery code (PBKDF2-SHA256, 600,000 rounds, then AES-GCM). The first time someone opens the journal or notebook, they lock their pages and check two of the words. On a new phone, they type the 12 words. If they've lost them, they can start fresh, and older pages stay locked and show as locked. The export opens sealed text on the phone. Still to move over: accountant messages, game answers, and teen reflections once that track is built. Code: `src/lib/personal.ts`, `src/features/privatekey.tsx`, tests in `tests/personal.test.ts`.
+
+**Stage 2, the full scope: things only one person ever reads.** These are the rule 4 items:
 
 - the journal
 - the notebook (concierge notes)

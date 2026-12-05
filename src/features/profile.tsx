@@ -1,3 +1,5 @@
+import { openMine } from '../lib/personal'
+import { isSealed } from '../lib/seal'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
@@ -138,6 +140,15 @@ export function ExportScreen() {
       const [mine, meNow, rec] = await Promise.all([be.rpc('export_mine'), be.rpc('get_me'), paired || history ? be.rpc('get_record') : Promise.resolve(null)])
       const m: any = { ...(meNow as any) }; if (!paired) { delete m.couple; delete m.partner }
       const own: any = { ...(mine as any) }
+      // Private pages are sealed. Open them on this phone so the export is readable; ones it can't open are marked.
+      const uid = me?.profile?.id ?? ''
+      const openAll = async (x: any): Promise<any> => {
+        if (typeof x === 'string') return isSealed(x) ? ((await openMine(uid, x)) ?? '[locked with an earlier recovery code]') : x
+        if (Array.isArray(x)) return Promise.all(x.map(openAll))
+        if (x && typeof x === 'object') { const o: any = {}; for (const k of Object.keys(x)) o[k] = await openAll(x[k]); return o }
+        return x
+      }
+      for (const k of Object.keys(own)) own[k] = await openAll(own[k])
       // Leave out empty sections, and couple-only settings for someone who isn't paired.
       for (const k of Object.keys(own)) if (Array.isArray(own[k]) && !own[k].length) delete own[k]
       if (!paired) { for (const k of ['score_display', 'partner_name', 'read_status']) { if (m.profile) delete m.profile[k]; if (m.private) delete m.private[k] } for (const r of own.weekly_resets ?? []) delete r.share_heavy }

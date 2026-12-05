@@ -51,6 +51,20 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
   }))
 }
 
+/** Read, keep or remove a key on this phone by name. Keys are kept as non-extractable WebCrypto keys. */
+export async function getKey(name: string): Promise<CryptoKey | null> {
+  if (typeof indexedDB === 'undefined') return null
+  try { return (await tx<CryptoKey | undefined>('readonly', s => s.get(name))) ?? null } catch { return null }
+}
+export async function putKey(name: string, k: CryptoKey): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return false
+  try { await tx('readwrite', s => s.put(k, name)); return true } catch { return false }
+}
+export async function dropKey(name: string): Promise<void> {
+  if (typeof indexedDB === 'undefined') return
+  try { await tx('readwrite', s => s.delete(name)) } catch { /* nothing kept */ }
+}
+
 let memo: Promise<CryptoKey | null> | null = null
 /** This phone's key, made the first time. Null when the browser can't keep one (private mode, blocked storage). */
 export function deviceKey(): Promise<CryptoKey | null> {

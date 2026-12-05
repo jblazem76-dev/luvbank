@@ -10,6 +10,8 @@ import { PrivateTop, ForCouples } from './chapters'
 import { isPersonal } from '../content/chapters'
 import { CONCIERGE_FOR_EVERYONE } from '../lib/flags'
 import { CrisisCard } from './care'
+import { KeyGate, usePersonalKey, useOpened } from './privatekey'
+import { sealMine } from '../lib/personal'
 import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choices, Switch, Steps, Sheet, toast } from '../ui/kit'
 
 const PACK = GIFTS
@@ -72,7 +74,10 @@ const ymd = (d: unknown) => typeof d === 'string' ? d.slice(0, 10) : d instanceo
 function useConcierge() {
   const { me } = useApp()
   const prof = useTable<any>('concierge_profile')
-  const notes = useTable<any>('concierge_notes', { order: 'created_at', desc: true })
+  const notesT = useTable<any>('concierge_notes', { order: 'created_at', desc: true })
+  const pk = usePersonalKey(); const opened = useOpened(notesT.rows, 'body', pk.uid, pk.state === 'ready')
+  // Notes are sealed on this phone. Ones it can't open (an earlier recovery code) are left out of ideas.
+  const notes = { ...notesT, rows: opened ? opened.filter(n => !n.locked) : null }
   const given = useTable<any>('concierge_given', { order: 'given_on', desc: true })
   const feedback = useTable<any>('concierge_feedback')
   const saved = useTable<any>('concierge_saved')
@@ -95,7 +100,7 @@ function useConcierge() {
   const loading = prof.rows === null || itemsT.rows === null
   const error = prof.error || itemsT.error
   const actsFirst = p?.answers?.spend === 'tight' || p?.answers?.feel === 'do' || partner.data?.answers?.kind === 'use'
-  return { me, p, prof, notes, given, feedback, saved, moments, plans, items, signals, ceilings, partner, loading, error, settled, actsFirst,
+  return { me, uid: pk.uid, p, prof, notes, given, feedback, saved, moments, plans, items, signals, ceilings, partner, loading, error, settled, actsFirst,
     retry: () => { prof.retry(); itemsT.retry(); sellers.retry(); notes.retry() }, recipient: me?.partner?.name ?? 'your partner' }
 }
 
@@ -492,12 +497,14 @@ export function ConciergeNotebook() {
       <PrivateTop title="Your notebook" back />
       <Body>
         <Note>Only you can read this. Wren uses it for ideas.</Note>
+        <KeyGate>
         <div className="card">
           <Field label="What did you notice?" id="nb"><textarea id="nb" className="textarea" autoComplete="off" autoCorrect="off" value={body} onChange={e => setBody(e.target.value)} placeholder={`${c.recipient} put the blue scarf back twice at the market.`} /></Field>
           <TagGroup label="What kind of thing" options={PACK.noteTags} value={tag} onChange={setTag} />
           {error && <ErrorBox>{error} Your words are still here.</ErrorBox>}
-          <Btn disabled={!body.trim()} busy={busy} onClick={async () => { if (await run('concierge_add_note', { p_body: body, p_tag: tag })) { setBody(''); c.notes.retry(); toast('Noted. Only you can see it.'); document.getElementById('nb')?.focus() } }}>Save</Btn>
+          <Btn disabled={!body.trim()} busy={busy} onClick={async () => { if (await run('concierge_add_note', { p_body: await sealMine(c.uid, body.trim()), p_tag: tag })) { setBody(''); c.notes.retry(); toast('Noted. Only you can see it.'); document.getElementById('nb')?.focus() } }}>Save</Btn>
         </div>
+        </KeyGate>
         <CrisisCard risk={risk} />
         <p className="t-label">Lately</p>
         {c.notes.error && <ErrorBox onRetry={c.notes.retry}>Your notebook didn’t load. Nothing is lost.</ErrorBox>}

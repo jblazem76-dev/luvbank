@@ -8,6 +8,8 @@ import { riskIn, type Risk } from '../lib/crisis'
 import { styled, type Tails } from '../content/accountants'
 import { lockOn, resetNote } from './lock'
 import { useSealedDraft } from '../lib/drafts'
+import { KeyGate, usePersonalKey, useOpened } from './privatekey'
+import { sealMine } from '../lib/personal'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -484,6 +486,7 @@ export function SafetyCheck() {
 /* ───────── journal ───────── */
 export function Journal() {
   const t = useTable<any>('journal', { order: 'created_at', desc: true, limit: 40 })
+  const k = usePersonalKey(); const rows = useOpened(t.rows, 'body', k.uid, k.state === 'ready')
   const [off, setOff] = useState(0); const p = prompt(off); const [delId, setDelId] = useState<string | null>(null); const [kept, setKept] = useState<Risk>(null)
   const [w, setW] = useSealedDraft('journal')
   const { run, busy, error } = useAction()
@@ -491,19 +494,21 @@ export function Journal() {
     <Screen>
       <PrivateTop title="Journal" back />
       <Body>
+        <KeyGate>
         <div className="card soft a-in"><span className="t-label" style={{ color: 'var(--accent)' }}>Today’s prompt</span><span className="t-h3">{p}</span>
           <button className="btn btn-link" style={{ alignSelf: 'flex-start', width: 'auto', padding: 0, minHeight: 44 }} onClick={() => setOff(off + 1)}>Another prompt</button></div>
         <Field label="Write" id="j" hint="Private. Never shared."><textarea id="j" className="textarea" autoComplete="off" autoCorrect="off" style={{ minHeight: 140 }} value={w} onChange={e => setW(e.target.value)} /></Field>
         <Mic onText={addTo(setW)} />
         <CrisisCard risk={riskIn(w) ?? kept} />
         {error && <ErrorBox title="Your entry didn’t save">Your words are still here. {error}</ErrorBox>}
-        {!riskIn(w) && !kept && <CrisisCard risk={(t.rows ?? []).slice(0, 5).map(e => riskIn(e.body)).find(Boolean) ?? null} />}
+        {!riskIn(w) && !kept && <CrisisCard risk={(rows ?? []).slice(0, 5).map(e => riskIn(e.body)).find(Boolean) ?? null} />}
         <p className="t-label" style={{ marginTop: 6 }}>Earlier</p>
-        {t.rows === null && !t.error ? <Skeleton h={80} /> : !(t.rows ?? []).length ? <p className="t-small">Your entries show here, newest first.</p> :
-          t.rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: '0.9375rem', whiteSpace: 'pre-wrap' }}>{e.body}</span>
+        {rows === null && !t.error ? <Skeleton h={80} /> : !(rows ?? []).length ? <p className="t-small">Your entries show here, newest first.</p> :
+          rows!.map(e => <div key={e.id} className="card"><span className="t-small">{new Date(e.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}{e.prompt ? ` · ${e.prompt}` : ''}</span><span className="t-body" style={{ fontSize: '0.9375rem', whiteSpace: 'pre-wrap' }}>{e.locked ? 'Locked with an earlier recovery code.' : e.body}</span>
             <button className="btn btn-link" aria-label={delId === e.id ? 'Tap again to delete this entry for good' : `Delete the entry from ${new Date(e.created_at).toLocaleDateString([], { month: 'long', day: 'numeric' })} that starts “${String(e.body).slice(0, 30)}”`} style={{ width: 'auto', alignSelf: 'flex-start', minHeight: 44, padding: 0 }} onClick={async () => { if (delId !== e.id) { setDelId(e.id); return } if (await run('delete_journal', { p_id: e.id })) { setDelId(null); t.retry(); toast('Deleted for good.') } }}>{delId === e.id ? 'Tap again to delete for good' : 'Delete'}</button></div>)}
+        </KeyGate>
       </Body>
-      <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: w.trim() })) { setKept(riskIn(w)); setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>
+      {k.state === 'ready' && <Bar><Btn busy={busy} disabled={!w.trim()} onClick={async () => { if (await run('add_journal', { p_prompt: p, p_body: await sealMine(k.uid, w.trim()) })) { setKept(riskIn(w)); setW(''); t.retry(); toast('Saved. Only you can see it.') } }}>Save</Btn></Bar>}
     </Screen>
   )
 }
