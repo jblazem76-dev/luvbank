@@ -1,3 +1,4 @@
+import { REVIEW_LINKS } from '../lib/flags'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/app'
@@ -199,6 +200,7 @@ export function SignUp() {
         <button className="btn btn-link" onClick={() => { try { sessionStorage.setItem('lb-business', '1') } catch { /* fine */ } toast('Got it. Sign up with your phone or email, and you’ll go straight to listing your shop.'); window.scrollTo(0, 0) }}>I run a local business</button>
         <Btn kind="link" to="/signup/email">Use email instead</Btn>
         <Btn kind="link" to="/login">I already have an account · Log in</Btn>
+        {REVIEW_LINKS && <a className="btn btn-link" href="/faith/">Preview: LuvBank for churches</a>}
       </Bar>
     </Screen>
   )

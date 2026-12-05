@@ -6,3 +6,9 @@
  * that it won't be open to them at launch. Set to false to make it couples-only again.
  */
 export const CONCIERGE_FOR_EVERYONE = true
+
+/**
+ * REVIEW_LINKS: shows a "Preview: LuvBank for churches" link at the bottom of the sign-up page and in
+ * the preview bar, opening the clickable church review build at /faith. Set to false before launch.
+ */
+export const REVIEW_LINKS = true

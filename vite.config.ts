@@ -17,7 +17,7 @@ export default defineConfig({
           { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { maximumFileSizeToCacheInBytes: 12 * 1024 * 1024, globPatterns: ['**/*.{js,css,html,svg,webp,png,ttf,wasm,data}'], navigateFallback: '/index.html' },
+      workbox: { maximumFileSizeToCacheInBytes: 12 * 1024 * 1024, globPatterns: ['**/*.{js,css,html,svg,webp,png,ttf,wasm,data}'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/faith/], globIgnores: ['faith/**'] },
     }),
   ],
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },

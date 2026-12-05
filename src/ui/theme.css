@@ -192,6 +192,7 @@ a { color: var(--accent); }
 :root:has(.demo-bar) { --demo-h: 34px; }
 .demo-bar { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 100; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 0 10px;
   background: var(--brand); color: var(--on-brand); font: 600 0.6875rem/1 'Bricolage Grotesque', sans-serif; letter-spacing: .04em; }
+.demo-bar a { border-radius: 999px; padding: 6px 12px; min-height: 26px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 0.6875rem; text-decoration: none; display: inline-flex; align-items: center; }
 .demo-bar button { border: 0; border-radius: 999px; padding: 6px 12px; min-height: 26px; background: var(--accent); color: var(--on-accent); font-weight: 700; cursor: pointer; font-size: 0.6875rem; }
 .wm-light { display: none; } [data-theme='light'] .wm-light { display: inline; } [data-theme='light'] .wm-dark { display: none; }
 
