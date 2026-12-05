@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useTable } from '../lib/app'
+import { CONCIERGE_FOR_EVERYONE } from '../lib/flags'
 import { CHAPTERS, ENGAGED_OPENS, MARRIED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton, CrisisCard } from './care'
 import { riskIn, type Risk } from '../lib/crisis'
@@ -256,6 +257,7 @@ export function DatingHome() {
         <Row icon="sun" title="Sunday reset" meta={resetDone ? 'Done this week' : 'Two minutes, once a week'} to="/reset" />
         <Row icon="book" title="Playbook" meta="Quick reads and this week’s mission" to="/playbook" />
         <Row icon="map" title="Your chapters" meta="Where you are, and what opens next" to="/chapters" />
+        {CONCIERGE_FOR_EVERYONE && <Row icon="star" title="LuvVault" meta="The Concierge is here while we test" to="/vault" right={<Chip>Testing</Chip>} />}
         <Row icon="gear" title="Settings" meta="Privacy, app lock, log out" to="/settings" />
       </Body>
       <Bar>

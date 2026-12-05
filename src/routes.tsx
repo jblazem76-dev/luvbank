@@ -14,6 +14,7 @@ import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief
 import { LockSettings } from './features/lock'
 import { ConciergeHome, ConciergeIntake, ConciergeReady, ConciergeInvite, ConciergeReceive, ConciergeSoon, ConciergeIdeas, ConciergeNotebook, ConciergeItem, ConciergePlan, ConciergeAfter, ConciergeAsk, ConciergeSettings, ConciergeSees, Days } from './features/concierge'
 import { Partners } from './features/partners'
+import { ForConcierge } from './features/concierge'
 import { AccountantPick } from './features/onboarding'
 import './features/plus'
 
@@ -41,17 +42,17 @@ export const routes: [string, ReactNode][] = [
   ['/still-waiting', <ForCouples><StillWaiting /></ForCouples>], ['/check-in', <ForCouples><CheckIn /></ForCouples>], ['/unresolved', <ForCouples><Unresolved /></ForCouples>], ['/digest', <ForCouples><Digest /></ForCouples>],
   ['/games', <ForCouples><Games /></ForCouples>], ['/games/state_of_us/history', <ForCouples><StateHistory /></ForCouples>], ['/games/weather/month', <ForCouples><WeatherMonth /></ForCouples>],
   ['/games/card/:game', <ForCouples><BuildCard /></ForCouples>], ['/games/kit/send', <ForCouples><KitSend /></ForCouples>], ['/games/:key', <ForCouples><GameRoute /></ForCouples>],
-  ['/vault', <ForCouples><Vault /></ForCouples>], ['/vault/:key', <ForCouples><VaultAddon /></ForCouples>], ['/vault/:key/settings', <ForCouples><VaultSettings /></ForCouples>],
+  ['/vault', <ForConcierge><Vault /></ForConcierge>], ['/vault/:key', <ForCouples><VaultAddon /></ForCouples>], ['/vault/:key/settings', <ForCouples><VaultSettings /></ForCouples>],
   ['/solo', <ForCouples><Solo /></ForCouples>],
   ['/chapters', <ChapterMap />], ['/chapters/engaged', <ForCouples><EngagedUnlock /></ForCouples>], ['/chapters/married', <ForCouples><MarriedUnlock /></ForCouples>], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />], ['/settings/export', <ExportScreen />], ['/settings/delete', <DeleteAccount />],
   ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <ForDating><DateLog /></ForDating>], ['/dating/peace', <ForDating><PeaceMonitor /></ForDating>], ['/dating/safety', <ForDating><SafetyCheck /></ForDating>],
   ['/dating/where', <ForDating><WhereGoing /></ForDating>], ['/dating/official', <ForDating><MakeItOfficial /></ForDating>], ['/dating/:id', <ForDating><DateDebrief /></ForDating>],
   ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <ForCouples><NextChapter /></ForCouples>], ['/proposal', <ForCouples><ProposalPlanner /></ForCouples>],
-  ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <ForCouples><ConciergeHome /></ForCouples>],
-  ['/concierge', <ForCouples><ConciergeHome /></ForCouples>], ['/concierge/start', <ForCouples><ConciergeIntake /></ForCouples>], ['/concierge/ready', <ForCouples><ConciergeReady /></ForCouples>],
-  ['/concierge/invite', <ForCouples><ConciergeInvite /></ForCouples>], ['/concierge/receive', <ForCouples><ConciergeReceive /></ForCouples>], ['/concierge/soon', <ForCouples><ConciergeSoon /></ForCouples>],
-  ['/concierge/ideas', <ForCouples><ConciergeIdeas /></ForCouples>], ['/concierge/notebook', <ForCouples><ConciergeNotebook /></ForCouples>], ['/concierge/item/:id', <ForCouples><ConciergeItem /></ForCouples>],
-  ['/concierge/plan', <ForCouples><ConciergePlan /></ForCouples>], ['/concierge/plan/:id', <ForCouples><ConciergePlan /></ForCouples>], ['/concierge/after', <ForCouples><ConciergeAfter /></ForCouples>], ['/concierge/after/:id', <ForCouples><ConciergeAfter /></ForCouples>],
-  ['/concierge/ask', <ForCouples><ConciergeAsk /></ForCouples>], ['/concierge/settings', <ForCouples><ConciergeSettings /></ForCouples>], ['/concierge/sees', <ForCouples><ConciergeSees /></ForCouples>], ['/concierge/days', <ForCouples><Days /></ForCouples>],
+  ['/playbook', <Playbook />], ['/playbook/:id', <PlaybookRead />], ['/join/waiting', <JoinWaiting />], ['/invite/confirm', <InviteConfirm />], ['/gifts', <ForConcierge><ConciergeHome /></ForConcierge>],
+  ['/concierge', <ForConcierge><ConciergeHome /></ForConcierge>], ['/concierge/start', <ForConcierge><ConciergeIntake /></ForConcierge>], ['/concierge/ready', <ForConcierge><ConciergeReady /></ForConcierge>],
+  ['/concierge/invite', <ForConcierge><ConciergeInvite /></ForConcierge>], ['/concierge/receive', <ForConcierge><ConciergeReceive /></ForConcierge>], ['/concierge/soon', <ForConcierge><ConciergeSoon /></ForConcierge>],
+  ['/concierge/ideas', <ForConcierge><ConciergeIdeas /></ForConcierge>], ['/concierge/notebook', <ForConcierge><ConciergeNotebook /></ForConcierge>], ['/concierge/item/:id', <ForConcierge><ConciergeItem /></ForConcierge>],
+  ['/concierge/plan', <ForConcierge><ConciergePlan /></ForConcierge>], ['/concierge/plan/:id', <ForConcierge><ConciergePlan /></ForConcierge>], ['/concierge/after', <ForConcierge><ConciergeAfter /></ForConcierge>], ['/concierge/after/:id', <ForConcierge><ConciergeAfter /></ForConcierge>],
+  ['/concierge/ask', <ForConcierge><ConciergeAsk /></ForConcierge>], ['/concierge/settings', <ForConcierge><ConciergeSettings /></ForConcierge>], ['/concierge/sees', <ForConcierge><ConciergeSees /></ForConcierge>], ['/concierge/days', <ForCouples><Days /></ForCouples>],
   ['/partners', <Partners />],
 ]

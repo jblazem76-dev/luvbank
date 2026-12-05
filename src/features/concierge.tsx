@@ -4,7 +4,9 @@ import { useApp, useAction, useData, useTable } from '../lib/app'
 import { riskIn } from '../lib/crisis'
 import { answer, match, taskFor, dollars, isHardDay, repeatOf, type Answers, type Ceilings, type Idea, type Item, type Signals, type Style } from '../concierge/core'
 import { GIFTS } from '../concierge/packs/gifts'
-import { PrivateTop } from './chapters'
+import { PrivateTop, ForCouples } from './chapters'
+import { isPersonal } from '../content/chapters'
+import { CONCIERGE_FOR_EVERYONE } from '../lib/flags'
 import { CrisisCard } from './care'
 import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choices, Switch, Steps, Sheet, toast } from '../ui/kit'
 
@@ -118,6 +120,18 @@ function IdeaCard({ idea, onOpen }: { idea: Idea; onOpen?: () => void }) {
 }
 
 /* ═════════════════════════ 1 · Home, or the welcome on a first visit ═════════════════════════ */
+/** Concierge screens: couples only, unless the testing switch opens them to everyone. */
+export function ForConcierge({ children }: { children: ReactNode }) {
+  return CONCIERGE_FOR_EVERYONE ? <>{children}</> : <ForCouples>{children}</ForCouples>
+}
+
+/** Said to single, dating and starting-again accounts while the Concierge is open for testing. */
+export function TestingNote() {
+  const { me } = useApp()
+  if (!CONCIERGE_FOR_EVERYONE || me?.couple?.status === 'active' || !isPersonal(me?.profile?.start_path)) return null
+  return <div className="card soft" role="note" style={{ gap: 4 }}><span className="t-label">Open for testing</span><span className="t-small" style={{ color: 'var(--text)' }}>The Concierge is made for couples. It won’t be available to single people when LuvBank opens to the public.</span></div>
+}
+
 export function ConciergeHome() {
   const c = useConcierge(); const { be, me } = useApp(); const { run } = useAction()
   const style = (me?.profile?.talk_style ?? 'practical') as Style
@@ -143,6 +157,7 @@ export function ConciergeHome() {
     <Screen>
       <PrivateTop title="Concierge" back settings={false} />
       <Body tight>
+        <TestingNote />
         {c.error && <ErrorBox onRetry={c.retry}>Ideas didn’t load. Your notebook and plans are safe.</ErrorBox>}
         {hard ? <HardDay recipient={c.recipient} /> : <>
           <Link to="/concierge/notebook" className="card soft" style={{ flexDirection: 'row', alignItems: 'center', textDecoration: 'none', color: 'var(--text)' }}>
@@ -205,6 +220,7 @@ function Welcome({ recipient, error, retry }: { recipient: string; error?: strin
     <Screen>
       <PrivateTop title="Concierge" back />
       <Body>
+        <TestingNote />
         <Wren size={64} />
         <h1 className="t-h1">I’m Wren. Let’s get good at giving to {recipient}.</h1>
         <p className="t-body sec">Not just gifts. Things to do, places to go, help when they need it. It starts with you: how you give, when, and why.</p>

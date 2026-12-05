@@ -3,6 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { VAULT, VAULT_CATS, VERSES, QUOTES, DEVOTIONAL, ADVENT, MONEY_QS, PARENT_QS, DATE_IDEAS, PREMARITAL, BOUNDARY_QS, dayIndex, type Addon } from '../content/vault'
 import { quoteIt, when } from '../content/copy'
+import { isPersonal } from '../content/chapters'
+import { PrivateTop } from './chapters'
+import { CONCIERGE_FOR_EVERYONE } from '../lib/flags'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, toast } from '../ui/kit'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -31,12 +34,27 @@ export function Vault() {
   const reached = useReached()
   const asked = live.filter(a => a.status === 'asked' && !a.consented.includes(me?.profile?.id))
   const mine = live.filter(a => a.status === 'active')
+  // While the Concierge is open for testing, single, dating and starting-again accounts see only it here.
+  if (me?.couple?.status !== 'active' && isPersonal(me?.profile?.start_path)) return (
+    <Screen>
+      <PrivateTop title="LuvVault" back="/dating" />
+      <Body tight>
+        <Row icon="gift" title="Concierge" meta="Gifts, plans and help for someone you love, from what you notice" to="/concierge" right={<Chip>Testing</Chip>} />
+        <p className="t-small">Open for testing. The Concierge is made for couples. It won’t be available to single people when LuvBank opens to the public.</p>
+        <p className="t-small">The rest of the Vault opens once you pair with someone.</p>
+      </Body>
+    </Screen>
+  )
   return (
     <Screen>
       <Top back="/" title="LuvVault" />
       <Body tight>
         <p className="t-body sec" style={{ fontSize: '0.875rem', order: -2 }}>Add-ons for the parts of your life the ledger doesn’t cover. Nothing in the Vault ever counts toward your score.</p>
         {error && <ErrorBox onRetry={retry}>Your Vault didn’t load. Nothing in it has changed.</ErrorBox>}
+        {(CONCIERGE_FOR_EVERYONE || me?.couple?.status === 'active') && <>
+          <Row icon="gift" title="Concierge" meta={me?.couple?.status === 'active' ? `Gifts, plans and help for ${partner}, from what you notice` : 'Gifts, plans and help for someone you love, from what you notice'} to="/concierge" right={CONCIERGE_FOR_EVERYONE && me?.couple?.status !== 'active' ? <Chip>Testing</Chip> : undefined} />
+          {CONCIERGE_FOR_EVERYONE && me?.couple?.status !== 'active' && isPersonal(me?.profile?.start_path) && <p className="t-small">Open for testing. The Concierge is made for couples. It won’t be available to single people when LuvBank opens to the public.</p>}
+        </>}
         {asked.map(a => <Row key={a.id} icon={VAULT[a.addon]?.icon ?? 'star'} title={`${partner} asked to open ${VAULT[a.addon]?.name}`} meta="Joint · it opens once you say yes" to={`/vault/${a.addon}`} right={<Chip tone="brand">Your answer</Chip>} />)}
         {rows === null && !error ? <Skeleton h={120} /> : mine.length > 0 && <>
           <p className="t-label" style={{ marginTop: 6 }}>Open</p>

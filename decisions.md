@@ -261,3 +261,7 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - A paired couple can now mark **Married** from Your chapters (from Together or Engaged). Before this, nothing in the app could reach the Married chapter.
 - A chapter still changes only when both say yes. If the person who invites picked Engaged or Married, their partner is asked to say yes as soon as they pair. Chapters never go backwards. Migration 0012.
 - **Change where you are** (Settings) now offers the same couple choices for anyone not yet paired: We're a couple (then Together, Engaged or Married) and Rebuilding us. Migration 0013 lets `set_path` accept them. Anyone already paired still changes chapter together, from Your chapters.
+
+## Concierge open to everyone, for testing (4 Dec 2026)
+- `src/lib/flags.ts` → `CONCIERGE_FOR_EVERYONE = true`. Every account can open the Concierge, from the LuvVault. Single, dating and starting-again accounts get a LuvVault row on their space, a Vault showing only the Concierge, and this note on the Concierge: "The Concierge is made for couples. It won’t be available to single people when LuvBank opens to the public."
+- **Before launch:** set it to `false`. The Concierge and the Vault go back to couples-only, and the notes disappear.
