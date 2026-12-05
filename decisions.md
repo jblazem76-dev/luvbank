@@ -291,3 +291,12 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - **Only meals you were part of.** No email or bank import: reading a partner's receipts would be checking up on them. No nutrition, calories or counts of what anyone ate.
 - **Venues:** make receipt codes by hand on their Local partners page, or from their register with a venue key through the `pos-receipt` function (only a hash of the key is stored). Codes expire after 30 days and can be saved once. Venues see totals (made, saved), never who saved one or what they chose.
 - The reading engine and English data are served from LuvBank (`public/ocr`), so no outside site sees that a receipt is being read. Migration 0016.
+
+## Church partners: promises in writing (5 Dec 2026)
+
+Joey approved these after round 16 testing (long-time members and a church trustee). They go into the agreement a church signs, and they show on the admin "What LuvBank promises" screen.
+
+- **Data.** The church owns its records. Members own their own LuvBank. Nothing is sold, no advertiser sees anything, and nothing is used to train outside AI models. Data is handled by Supabase (stored in the US), Vercel and Stripe.
+- **If LuvBank closes or is sold:** 90 days' notice, a full export, and any buyer must keep these promises.
+- **Price terms:** the yearly price is set before signing and locked for the first year. After that it can rise at most 5% a year, with 90 days' notice. There is a nonprofit rate for verified 501(c)(3)s. Cancel any time, and unused full months are refunded.
+- **Staff can't read members' entries.** A support case needs the member's yes and is logged. This must be made true in the build before any church signs. Today the service role and anyone with dashboard access can read entry text. Options: encrypt entry text with a key held outside the database, or encrypt it end to end on the device. Either way, put staff access behind an audited, member-approved path. Drafts held in the browser also need encrypting (see above).
