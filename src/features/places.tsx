@@ -30,12 +30,12 @@ export function cuesFor(p: Place, maxPrice: number, notes: { body: string }[]): 
 
 /** One photo per place, asked for only when its card is on screen, once per session. */
 function usePhoto(p: Place, show: boolean) {
-  const { be } = useApp(); const [uri, setUri] = useState<string | null>(null)
+  const { be } = useApp(); const [uri, setUri] = useState<string | null | undefined>(undefined)
   useEffect(() => {
     if (!show || !p.photo?.name || p.sample) return
     let live = true
     if (!photoUri.has(p.photo.name)) photoUri.set(p.photo.name, be.placePhoto(p.photo.name).catch(() => null))
-    photoUri.get(p.photo.name)!.then(u => live && setUri(u))
+    photoUri.get(p.photo.name)!.then(u => { if (live) setUri(u ?? null) })
     return () => { live = false }
   }, [show, p.photo?.name]) // eslint-disable-line
   return uri
@@ -53,7 +53,7 @@ function Photo({ p, tall = false }: { p: Place; tall?: boolean }) {
   return (
     <div ref={ref} style={{ position: 'relative', aspectRatio: tall ? '4 / 3' : '16 / 9', borderRadius: 14, overflow: 'hidden', background: 'linear-gradient(135deg, var(--raised), var(--surface))', display: 'grid', placeItems: 'center' }}>
       {uri ? <img src={uri} alt={`${p.name}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        : <span className="t-small" style={{ color: 'var(--sec)' }}>{p.sample ? 'Sample photo' : p.photo ? 'Loading photo' : 'No photo yet'}</span>}
+        : <span className="t-small" style={{ color: 'var(--sec)' }}>{p.sample ? 'Sample photo' : p.photo && uri === undefined ? 'Loading photo' : 'No photo for this place'}</span>}
       {uri && p.photo?.by && <span className="t-small" style={{ position: 'absolute', right: 8, bottom: 6, padding: '2px 8px', borderRadius: 8, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: '0.8125rem' }}>Photo: {p.photo.by}</span>}
     </div>
   )

@@ -48,9 +48,9 @@ Deno.serve(async req => {
   // so the app asks once per place per session. Returns a short-lived image address, never the key.
   if (typeof body.photo === 'string') {
     const name = clean(body.photo, 400)
-    if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(name)) return json({ error: 'That isn’t a photo.' }, 400)
-    const m = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=800&skipHttpRedirect=true`, { headers: { 'X-Goog-Api-Key': key } })
-    if (!m.ok) { console.error('photo', m.status); return json({ uri: null }) }
+    if (!/^places\/[^/\s]+\/photos\/[^/\s]+$/.test(name)) return json({ error: 'That isn’t a photo.' }, 400)
+    const m = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=800&skipHttpRedirect=true&key=${encodeURIComponent(key)}`)
+    if (!m.ok) { const why = (await m.text()).slice(0, 300); console.error('photo', m.status, why); return json({ uri: null, why: `Google said ${m.status}` }) }
     const d = await m.json()
     return json({ uri: typeof d.photoUri === 'string' ? d.photoUri : null })
   }
