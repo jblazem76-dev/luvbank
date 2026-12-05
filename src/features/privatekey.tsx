@@ -9,7 +9,7 @@ export function usePersonalKey() {
   const [state, setState] = useState<KeyState | null>(null)
   const [n, setN] = useState(0)
   useEffect(() => onKeyChange(() => setN(x => x + 1)), [])
-  useEffect(() => { let live = true; if (uid) keyState(be, uid).then(s => live && setState(s)).catch(() => live && setState('unavailable')); return () => { live = false } }, [be, uid, n])
+  useEffect(() => { let live = true; if (uid) keyState(be, uid).then(s => live && setState(s)).catch(() => live && setState('error')); return () => { live = false } }, [be, uid, n])
   return { state, uid, refresh: () => setN(x => x + 1) }
 }
 
@@ -31,6 +31,7 @@ export function KeyGate({ children }: { children: ReactNode }) {
   const k = usePersonalKey()
   if (k.state === null) return <Skeleton h={120} />
   if (k.state === 'ready') return <>{children}</>
+  if (k.state === 'error') return <ErrorBox title="Your private pages didn’t load" onRetry={k.refresh}>Nothing is lost. Check your connection and try again.</ErrorBox>
   if (k.state === 'unavailable') return <ErrorBox title="Private pages need a normal window">This browser can’t keep a private key, usually because of private browsing or blocked storage. Open LuvBank in a normal window to write here.</ErrorBox>
   return k.state === 'setup' ? <SetUpKey uid={k.uid} onDone={k.refresh} /> : <RestoreKey uid={k.uid} onDone={k.refresh} />
 }

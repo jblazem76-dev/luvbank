@@ -11,7 +11,7 @@ import type { Backend } from './backend'
 import { getKey, putKey, dropKey, sealWith, openWith, isSealed } from './seal'
 
 export const ITERS = 600_000
-export type KeyState = 'ready' | 'setup' | 'restore' | 'unavailable'
+export type KeyState = 'ready' | 'setup' | 'restore' | 'unavailable' | 'error'
 
 const slot = (uid: string) => `personal:${uid}`
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
