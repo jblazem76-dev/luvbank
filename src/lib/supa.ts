@@ -56,6 +56,10 @@ export function createLive(url: string, key: string): Backend {
       }
       return (data?.places ?? []) as any
     },
+    async placePhoto(name) {
+      const { data, error } = await sb.functions.invoke('wren-places', { body: { photo: name } })
+      return error ? null : (data?.uri ?? null)
+    },
     subscribe(cb) { listeners.add(cb); return () => { listeners.delete(cb) } },
   }
 }

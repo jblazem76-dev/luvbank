@@ -11,6 +11,7 @@ import { isPersonal } from '../content/chapters'
 import { CONCIERGE_FOR_EVERYONE } from '../lib/flags'
 import { CrisisCard } from './care'
 import { KeyGate, usePersonalKey, useOpened } from './privatekey'
+import { PlaceCard, cuesFor, placeCache } from './places'
 import { sealMine } from '../lib/personal'
 import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choices, Switch, Steps, Sheet, toast } from '../ui/kit'
 
@@ -574,6 +575,10 @@ export function ConciergePlan() {
   const moment = (c.moments.rows ?? []).find(m => m.id === (existing?.moment_id ?? sp.get('moment')))
   const [title, setTitle] = useState(''); const [items, setItems] = useState<PlanItem[]>([]); const [loaded, setLoaded] = useState(false); const [pick, setPick] = useState(false); const [own, setOwn] = useState('')
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  // "Plan it" from a place adds it to the plan once, to book.
+  const added = useRef(false)
+  useEffect(() => { const a = sp.get('add'); if (!loaded || !a || added.current) return; added.current = true
+    setItems(prev => prev.some(x => x.title === a) ? prev : [...prev, { key: 'place-' + Date.now(), title: a.slice(0, 120), price_cents: 0, status: 'to_book' }]) }, [loaded]) // eslint-disable-line
   useEffect(() => { if (loaded) return; if (existing) { setTitle(existing.title); setItems(existing.items ?? []); setLoaded(true) } else if (c.moments.rows && !id) { setTitle(moment ? `${moment.label}` : 'A plan'); setLoaded(true) } }, [existing, c.moments.rows]) // eslint-disable-line
   // The plan saves itself as you go, so leaving the screen never loses it. Changes made while a save is running are saved straight after it.
   const first = useRef(true); const saving = useRef(false); const again = useRef(false); const idRef = useRef<string | null>(id ?? null)
@@ -699,8 +704,7 @@ export function ConciergeAfter() {
 
 /* ═════════════════════════ 21 + 10 · Ask Wren ═════════════════════════ */
 /* ───────── real places, from Google Maps. Shown on screen, never saved. ───────── */
-const placeCache = new Map<string, Place[]>()
-function PlacesBlock({ q, area, onArea }: { q: { query: string; label: string; maxPrice: number }; area: string; onArea: () => void }) {
+function PlacesBlock({ q, area, onArea, notes }: { q: { query: string; label: string; maxPrice: number }; area: string; onArea: () => void; notes: { body: string }[] }) {
   const { be } = useApp(); const { run, busy } = useAction()
   const [typed, setTyped] = useState(''); const [editing, setEditing] = useState(!area)
   const [list, setList] = useState<Place[] | null>(null); const [err, setErr] = useState<string | null>(null)
@@ -717,20 +721,11 @@ function PlacesBlock({ q, area, onArea }: { q: { query: string; label: string; m
     <Field label="Where should Wren look?" id={id} hint="A town, neighborhood or zip code. Only you see it, and you can change it any time."><input id={id} className="input" value={typed} onChange={e => setTyped(e.target.value)} placeholder="East Dallas, or 75214" autoComplete="off" /></Field>
     <Btn type="submit" busy={busy} disabled={!typed.trim()}>Find places</Btn>
   </form>
-  const money = (n: number | null) => n ? '$'.repeat(n) : ''
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '92%', width: '100%' }}>
     {err && <ErrorBox onRetry={() => load(area)}>{err}</ErrorBox>}
     {!list && !err && <Skeleton h={120} />}
     {list?.length === 0 && <Empty title={`No ${q.label} found near ${area}`}>Try a nearby town, or ask for a different kind of place.</Empty>}
-    {list?.map(p => <div key={p.id} className="row" style={{ alignItems: 'flex-start' }}><span className="grow">
-      <span className="t-h3">{p.name}</span>
-      <span className="t-small">{[p.kind, money(p.price), p.rating ? `${p.rating.toFixed(1)} rating${p.ratings ? ` (${p.ratings.toLocaleString()})` : ''}` : '', p.open === true ? 'Open now' : p.open === false ? 'Closed now' : ''].filter(Boolean).join(' · ')}</span>
-      <span className="t-small">{p.address}</span>
-      {(p.maps || p.web) && <span style={{ display: 'flex', gap: 16 }}>
-        {p.maps && <a href={p.maps} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', color: 'var(--accent)' }} aria-label={`Open ${p.name} in Google Maps`}>Map and reviews</a>}
-        {p.web && <a href={p.web} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', color: 'var(--accent)' }} aria-label={`${p.name} website`}>Website</a>}
-      </span>}
-    </span></div>)}
+    {list?.map(p => <PlaceCard key={p.id} p={p} cues={cuesFor(p, q.maxPrice, notes)} area={area} />)}
     {list && <p className="t-small">{list.some(p => p.sample) ? 'Sample places: the preview doesn’t search Google.' : 'From Google Maps.'} Near {area}. <button type="button" className="btn btn-link" style={{ display: 'inline', width: 'auto', minHeight: 44, padding: 0 }} onClick={() => { setTyped(area); setEditing(true) }}>Change where</button></p>}
   </div>
 }
@@ -807,7 +802,7 @@ export function ConciergeAsk() {
         {(chats.rows ?? []).map(m => <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: m.role === 'me' ? 'flex-end' : 'flex-start' }}>
           <div className="t-body" style={{ padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: m.role === 'me' ? 'var(--accent)' : 'var(--raised)', color: m.role === 'me' ? 'var(--on-accent)' : 'var(--text)' }}>
             <span className="sr-only">{m.role === 'me' ? 'You said: ' : 'Wren said: '}</span>{m.role === 'wren' ? showShared(m.body, c.partner.data) : m.body}</div>
-          {(m.ideas ?? []).map((i: any, k: number) => i.places ? <PlacesBlock key={k} q={i.places} area={c.p?.area ?? ''} onArea={() => c.prof.retry()} /> : i.link ? <Link key={k} to={i.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{i.link.label}</Link> : i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)}{i.seller ? ` · ${i.seller}` : ''} · {showShared(i.why, c.partner.data)}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
+          {(m.ideas ?? []).map((i: any, k: number) => i.places ? <PlacesBlock key={k} q={i.places} area={c.p?.area ?? ''} onArea={() => c.prof.retry()} notes={c.notes.rows ?? []} /> : i.link ? <Link key={k} to={i.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{i.link.label}</Link> : i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)}{i.seller ? ` · ${i.seller}` : ''} · {showShared(i.why, c.partner.data)}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
             : <div key={k} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.act}</span>{i.cost && <span className="t-small">{i.cost}</span>}<span className="t-small">{i.why}</span></span></div>)}
         </div>)}
         {pending && !(chats.rows ?? []).some(m => m.role === 'me' && m.body === pending) && <div className="t-body" style={{ alignSelf: 'flex-end', padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: 'var(--accent)', color: 'var(--on-accent)' }}><span className="sr-only">You said: </span>{pending}</div>}

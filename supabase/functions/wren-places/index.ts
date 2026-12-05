@@ -11,7 +11,7 @@
 const FIELDS = [
   'places.id', 'places.displayName', 'places.formattedAddress', 'places.priceLevel', 'places.rating',
   'places.userRatingCount', 'places.googleMapsUri', 'places.websiteUri', 'places.primaryTypeDisplayName',
-  'places.currentOpeningHours.openNow',
+  'places.currentOpeningHours.openNow', 'places.photos',
 ].join(',')
 
 const PRICES = ['PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE']
@@ -43,6 +43,17 @@ Deno.serve(async req => {
 
   let body: any = {}
   try { body = await req.json() } catch { return json({ error: 'Send JSON.' }, 400) }
+
+  // One photo for a card, asked for only when the card is on screen. Google bills each one,
+  // so the app asks once per place per session. Returns a short-lived image address, never the key.
+  if (typeof body.photo === 'string') {
+    const name = clean(body.photo, 400)
+    if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(name)) return json({ error: 'That isn’t a photo.' }, 400)
+    const m = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=800&skipHttpRedirect=true`, { headers: { 'X-Goog-Api-Key': key } })
+    if (!m.ok) { console.error('photo', m.status); return json({ uri: null }) }
+    const d = await m.json()
+    return json({ uri: typeof d.photoUri === 'string' ? d.photoUri : null })
+  }
   const query = clean(body.query, 80), area = clean(body.area, 80)
   if (!query || !area) return json({ error: 'Say what kind of place, and where.' }, 400)
   const maxPrice = Math.max(1, Math.min(4, Number(body.maxPrice) || 4))
@@ -60,6 +71,7 @@ Deno.serve(async req => {
     id: p.id, name: p.displayName?.text ?? '', address: p.formattedAddress ?? '', kind: p.primaryTypeDisplayName?.text ?? '',
     price: p.priceLevel ? PRICES.indexOf(p.priceLevel) + 1 || null : null, rating: p.rating ?? null, ratings: p.userRatingCount ?? null,
     open: p.currentOpeningHours?.openNow ?? null, maps: p.googleMapsUri ?? '', web: p.websiteUri ?? '',
+    photo: p.photos?.[0]?.name ? { name: p.photos[0].name, by: (p.photos[0].authorAttributions ?? []).map((a: any) => a.displayName).filter(Boolean).join(', ') } : null,
   })).filter((p: any) => p.name)
   return json({ places })
 })

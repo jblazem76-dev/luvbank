@@ -116,8 +116,10 @@ export async function createDemo(): Promise<Backend> {
       const kind = /restaurant/i.test(q.query) ? 'restaurant' : q.query
       return ['The Corner Table', 'Willow & Rye', 'Harbor House'].slice(0, 3).map((n, i) => ({
         id: `sample-${i}`, name: `${n} (sample)`, address: `${100 + i * 12} Main St, ${q.area}`, kind: kind[0].toUpperCase() + kind.slice(1),
-        price: Math.min(q.maxPrice ?? 4, [2, 3, 2][i]), rating: [4.6, 4.4, 4.7][i], ratings: [812, 240, 1290][i], open: i !== 1, maps: '', web: '', sample: true }))
+        price: Math.min(q.maxPrice ?? 4, [2, 3, 2][i]), rating: [4.6, 4.4, 4.7][i], ratings: [812, 240, 1290][i], open: i !== 1, maps: '', web: '', sample: true,
+        photo: { name: `sample-${i}`, by: 'Sample' } }))
     },
+    async placePhoto() { return null },
     async rpc(fn, args = {}) {
       await new Promise(r => setTimeout(r, 120)) // feel like a network
       const r = await call(db, uid(), fn, args)
