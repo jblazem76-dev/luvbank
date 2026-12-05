@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useTable } from '../lib/app'
-import { CHAPTERS, ENGAGED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
+import { CHAPTERS, ENGAGED_OPENS, MARRIED_OPENS, STYLES, FIT, prompt, STEPS, READINESS, PROPOSAL_ITEMS, PLAYBOOK, readsFor, mission, PATHS, isPersonal, type Chapter, type Style } from '../content/chapters'
 import { QuickExitButton, CrisisCard } from './care'
 import { riskIn, type Risk } from '../lib/crisis'
 import { styled, type Tails } from '../content/accountants'
@@ -16,7 +16,7 @@ export function useChapter(): Chapter {
   const { me } = useApp()
   if (me?.couple?.status === 'active') return (me.couple.chapter ?? 'together') as Chapter
   const p = me?.profile?.start_path
-  return p === 'dating' || p === 'again' ? 'dating' : p === 'single' ? 'single' : 'together'
+  return p === 'dating' || p === 'again' ? 'dating' : p === 'single' ? 'single' : p === 'engaged' || p === 'married' ? p : 'together'
 }
 
 /** Quick exit and Settings, for the header of every private screen. */
@@ -112,7 +112,7 @@ export function ChapterMap() {
       {isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? <PrivateTop title="Your chapters" back="/dating" /> : <Top title="Your chapters" back="/" />}
       <Body>
         <p className="t-body sec">{isPersonal(me?.profile?.start_path) && me?.couple?.status !== 'active' ? 'Not a ladder. Stay where you are as long as you like, or move any direction. Each chapter just opens different tools.' : 'LuvBank grows with you. Each chapter opens new tools, the way a bank opens new accounts as your life changes. Nothing is ever taken away.'}</p>
-        {ask && me?.couple?.chapter_ask_by !== me?.profile?.id && <Link to="/chapters/engaged" className="card a-pop" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
+        {ask && me?.couple?.chapter_ask_by !== me?.profile?.id && <Link to={`/chapters/${ask}`} className="card a-pop" style={{ textDecoration: 'none', color: 'var(--on-brand)', background: 'var(--brand)', borderColor: 'var(--brand)' }}>
           <span className="t-label" style={{ color: 'var(--on-brand)', opacity: .8 }}>{me?.partner?.name} marked a new chapter</span><span className="t-h2">Say yes to {ask}?</span></Link>}
         <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {CHAPTERS.map((c, i) => {
@@ -131,12 +131,13 @@ export function ChapterMap() {
               </li>)
           })}
         </ol>
-        {me?.couple?.status !== 'active' && <Row icon="map" title={`Where you are: ${PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? 'Not set'}`} meta="Change it any time. Nothing you wrote is lost." to="/settings/path" />}
+        {me?.couple?.status !== 'active' && <Row icon="map" title={`Where you are: ${PATHS.find(x => x.value === me?.profile?.start_path)?.title ?? CHAPTERS.find(x => x.key === me?.profile?.start_path)?.name ?? 'Not set'}`} meta="Change it any time. Nothing you wrote is lost." to="/settings/path" />}
         <Owl>Each chapter keeps its own history. What you wrote while single or dating stays yours.</Owl>
       </Body>
       <Bar>
         {ch === 'together' && <Btn to="/chapters/engaged">We got engaged</Btn>}
-        {(ch === 'together' || ch === 'engaged') && <Btn kind={ch === 'together' ? 'link' : 'primary'} to="/next-chapter">Thinking about a big step</Btn>}
+        {(ch === 'together' || ch === 'engaged') && <Btn kind={ch === 'together' ? 'secondary' : 'primary'} to="/chapters/married">We got married</Btn>}
+        {(ch === 'together' || ch === 'engaged') && <Btn kind="link" to="/next-chapter">Thinking about a big step</Btn>}
         {(ch === 'single' || ch === 'dating') && <Btn to="/dating">Go to {ch === 'dating' ? 'dating' : 'my space'}</Btn>}
       </Bar>
     </Screen>
@@ -627,28 +628,33 @@ export function ProposalPlanner() {
   )
 }
 
-/* ───────── engaged ───────── */
-export function EngagedUnlock() {
+/* ───────── engaged / married ───────── */
+const RANKS = { together: 0, engaged: 1, married: 2 } as const
+export function EngagedUnlock() { return <ChapterUnlock which="engaged" /> }
+export function MarriedUnlock() { return <ChapterUnlock which="married" /> }
+function ChapterUnlock({ which }: { which: 'engaged' | 'married' }) {
   const { me, reload } = useApp(); const nav = useNavigate(); const { run, busy, error } = useAction()
   const c = me?.couple; const partner = me?.partner?.name ?? 'your partner'
-  const engaged = c?.chapter === 'engaged' || c?.chapter === 'married'
-  const asked = c?.chapter_ask === 'engaged'; const iAsked = asked && c?.chapter_ask_by === me?.profile?.id
+  const there = RANKS[(c?.chapter ?? 'together') as keyof typeof RANKS] >= RANKS[which]
+  const asked = c?.chapter_ask === which; const iAsked = asked && c?.chapter_ask_by === me?.profile?.id
+  const opens = which === 'engaged' ? ENGAGED_OPENS : MARRIED_OPENS
+  const word = which === 'engaged' ? 'engaged' : 'married'
   if (c?.status !== 'active') return <Screen><Top back="/chapters" /><Body><Empty title="This opens for couples" action={<Btn to="/invite">Invite your partner</Btn>}>Pair with your partner first. Then you can mark a new chapter together.</Empty></Body></Screen>
   return (
     <Screen>
       <Top back="/chapters" />
       <Body>
-        <span className="a-pop" style={{ width: 84, height: 84, borderRadius: 42, background: 'var(--brand)', display: 'grid', placeItems: 'center', color: 'var(--on-brand)', flex: 'none' }}><Icon name="ring" size={40} /></span>
-        <h1 className="t-h1 a-in d2">{engaged ? 'A new chapter: engaged' : asked && !iAsked ? `${partner} says you got engaged` : 'Did you get engaged?'}</h1>
-        <p className="t-body sec">{engaged ? 'You both said yes in the app too. These tools are now open in your Vault.' : iAsked ? `Waiting for ${partner} to say yes in the app too. Then these open for you both.` : 'When you both say yes here, these open in your Vault.'}</p>
-        <div className="list">{ENGAGED_OPENS.map(([i, t, d], k) => <div key={t} className="row a-in" style={{ animationDelay: `${200 + k * 70}ms` }}><span className="well"><Icon name={i as IconName} /></span><span className="grow"><span className="t-h3">{t}</span><span className="t-small">{d}</span></span>{engaged && <Chip tone="accent">New</Chip>}</div>)}</div>
+        <span className="a-pop" style={{ width: 84, height: 84, borderRadius: 42, background: 'var(--brand)', display: 'grid', placeItems: 'center', color: 'var(--on-brand)', flex: 'none' }}><Icon name={which === 'engaged' ? 'ring' : 'star'} size={40} /></span>
+        <h1 className="t-h1 a-in d2">{there ? `A new chapter: ${word}` : asked && !iAsked ? `${partner} says you’re ${word}` : which === 'engaged' ? 'Did you get engaged?' : 'Are you married?'}</h1>
+        <p className="t-body sec">{there ? 'You both said yes in the app too. These tools are now open in your Vault.' : iAsked ? `Waiting for ${partner} to say yes in the app too. Then these open for you both.` : 'When you both say yes here, these open in your Vault.'}</p>
+        <div className="list">{opens.map(([i, t, d], k) => <div key={t} className="row a-in" style={{ animationDelay: `${200 + k * 70}ms` }}><span className="well"><Icon name={i as IconName} /></span><span className="grow"><span className="t-h3">{t}</span><span className="t-small">{d}</span></span>{there && <Chip tone="accent">New</Chip>}</div>)}</div>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
       <Bar>
-        {engaged ? <Btn to="/vault">Open the Vault</Btn>
-          : asked && !iAsked ? <><Btn busy={busy} onClick={async () => { if (await run('answer_chapter', { p_yes: true })) { await reload(); toast('Congratulations to you both.') } }}>Yes, we’re engaged</Btn><Btn kind="link" busy={busy} onClick={async () => { await run('answer_chapter', { p_yes: false }); await reload(); nav('/chapters') }}>Not yet</Btn></>
+        {there ? <Btn to="/vault">Open the Vault</Btn>
+          : asked && !iAsked ? <><Btn busy={busy} onClick={async () => { if (await run('answer_chapter', { p_yes: true })) { await reload(); toast('Congratulations to you both.') } }}>Yes, we’re {word}</Btn><Btn kind="link" busy={busy} onClick={async () => { await run('answer_chapter', { p_yes: false }); await reload(); nav('/chapters') }}>Not yet</Btn></>
           : iAsked ? <Btn kind="secondary" to="/">Back home</Btn>
-          : <Btn busy={busy} onClick={async () => { if (await run('ask_chapter', { p_chapter: 'engaged' })) { await reload(); toast(`Sent. It opens once ${partner} says yes.`) } }}>Yes, we got engaged</Btn>}
+          : <Btn busy={busy} onClick={async () => { if (await run('ask_chapter', { p_chapter: which })) { await reload(); toast(`Sent. It opens once ${partner} says yes.`) } }}>{which === 'engaged' ? 'Yes, we got engaged' : 'Yes, we’re married'}</Btn>}
       </Bar>
     </Screen>
   )

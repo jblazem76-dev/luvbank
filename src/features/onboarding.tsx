@@ -17,10 +17,12 @@ function useFlow() {
   return { joined, total: order.length, stepOf, next, url: (k: string) => joined ? `/setup/${k}` : `/start/${k}` }
 }
 
+const COUPLE_KINDS = ['together', 'engaged', 'married']
 export function StartPath() {
   const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
   const { run, busy, error } = useAction()
-  const [v, setV] = useState<string | null>(me?.profile?.start_path ?? null)
+  const sp = me?.profile?.start_path ?? null
+  const [v, setV] = useState<string | null>(sp && COUPLE_KINDS.includes(sp) ? 'couple' : sp)
   return (
     <Screen>
       <div style={{ height: 14 }} />
@@ -30,14 +32,45 @@ export function StartPath() {
         <p className="t-body sec a-in d2">There’s no wrong answer, and you can change it as life does.</p>
         <Choices legend="Where you are" value={v} onChange={setV} options={[
           ...PATHS.slice(0, 3),
-          { value: 'together', title: 'Together', meta: 'We’re a couple, and we’re both in from the start.' },
+          { value: 'couple', title: 'We’re a couple', meta: 'We’re both on LuvBank and share one record. Next, you’ll say whether you’re dating, engaged or married.' },
           PATHS[3],
           { value: 'rebuilding', title: 'Rebuilding us', meta: 'We’re a couple going slower after something hard, with more room for repair.' },
         ]} />
         <p className="t-small">Only you see which one you picked.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!v} onClick={async () => { if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('style')) }}>Continue</Btn></Bar>
+      <Bar><Btn busy={busy} disabled={!v} onClick={async () => {
+        if (v === 'couple') { nav('/start/couple'); return }
+        if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('style'))
+      }}>Continue</Btn></Bar>
+    </Screen>
+  )
+}
+
+export function StartCouple() {
+  const { me } = useApp(); const nav = useNavigate(); const f = useFlow()
+  const { run, busy, error } = useAction()
+  const sp = me?.profile?.start_path ?? null
+  const [v, setV] = useState<string | null>(sp && COUPLE_KINDS.includes(sp) ? sp : null)
+  return (
+    <Screen>
+      <div style={{ height: 14 }} />
+      <Steps step={1} of={f.total} />
+      <Body>
+        <h1 className="t-h1 a-in d1" style={{ marginTop: 12 }}>What kind of couple are you?</h1>
+        <p className="t-body sec a-in d2">This picks the tools that open for you. Your partner says yes in the app too before anything changes for both of you.</p>
+        <Choices legend="Your chapter" value={v} onChange={setV} options={[
+          { value: 'together', title: 'Together', meta: 'Dating or committed, and not engaged or married. The shared record, repairs, games and the Vault for two.' },
+          { value: 'engaged', title: 'Engaged', meta: 'Everything in Together, plus premarital talks, the money talk, vows in private and wedding planning.' },
+          { value: 'married', title: 'Married', meta: 'Everything in Engaged, plus anniversary rituals.' },
+        ]} />
+        <p className="t-small">You can move to the next chapter later, together.</p>
+        {error && <ErrorBox>{error}</ErrorBox>}
+      </Body>
+      <Bar>
+        <Btn busy={busy} disabled={!v} onClick={async () => { if (await run('save_onboarding', { p: { start_path: v } }) !== null) nav(f.url('style')) }}>Continue</Btn>
+        <Btn kind="link" to="/start/path">Back</Btn>
+      </Bar>
     </Screen>
   )
 }

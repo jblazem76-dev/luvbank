@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { SignUp, LogIn, SignUpEmail, LogInEmail, PhoneCode, Forgot, JoinCode } from './features/auth'
-import { StartPath, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm, StyleOnb } from './features/onboarding'
+import { StartPath, StartCouple, Names, Receive, Give, Hopes, Privacy, Invite, InviteSent, Paired, JoinWelcome, PairedB, PushOptIn, JoinWaiting, InviteConfirm, StyleOnb } from './features/onboarding'
 import { HomeScreen, ScoreSetting } from './features/home'
 import { LogDeposit, AfterLog, ConfirmScreen, Confirmed, DidntLand, DidntLandSent, LogWithdrawal, WithdrawalSent, Reply, ReplyWords, ReplyLater, ReplySent, RepairScreen, RepairSent, RepairReceived } from './features/loop'
 import { History, EntryDetail, Trend, Stats } from './features/record'
@@ -10,7 +10,7 @@ import { QuietExit, SafetyHub, PrivateResources, PauseRequest, PauseView, GoingS
 import { Games, GameRoute, BuildCard, KitSend, StateHistory, WeatherMonth } from './features/games'
 import { Vault, VaultAddon, VaultSettings } from './features/vault'
 import { Solo } from './features/solo'
-import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, Playbook, PlaybookRead, PathPick, ForCouples, ForDating } from './features/chapters'
+import { ChapterMap, StyleSettings, DatingHome, LookingFor, DateLog, DateDebrief, PeaceMonitor, SafetyCheck, Journal, WhereGoing, MakeItOfficial, WeeklyReset, NextChapter, ProposalPlanner, EngagedUnlock, MarriedUnlock, Playbook, PlaybookRead, PathPick, ForCouples, ForDating } from './features/chapters'
 import { LockSettings } from './features/lock'
 import { ConciergeHome, ConciergeIntake, ConciergeReady, ConciergeInvite, ConciergeReceive, ConciergeSoon, ConciergeIdeas, ConciergeNotebook, ConciergeItem, ConciergePlan, ConciergeAfter, ConciergeAsk, ConciergeSettings, ConciergeSees, Days } from './features/concierge'
 import { Partners } from './features/partners'
@@ -19,7 +19,7 @@ import './features/plus'
 
 export const routes: [string, ReactNode][] = [
   ['/signup', <SignUp />], ['/login', <LogIn />], ['/signup/email', <SignUpEmail />], ['/login/email', <LogInEmail />], ['/code', <PhoneCode />], ['/forgot', <Forgot />], ['/join', <JoinCode />], ['/join/welcome', <JoinWelcome />],
-  ['/start', <StartPath />], ['/start/path', <StartPath />], ['/start/style', <StyleOnb />], ['/start/names', <Names />], ['/start/receive', <Receive />], ['/start/give', <Give />],
+  ['/start', <StartPath />], ['/start/path', <StartPath />], ['/start/couple', <StartCouple />], ['/start/style', <StyleOnb />], ['/start/names', <Names />], ['/start/receive', <Receive />], ['/start/give', <Give />],
   ['/start/hopes', <Hopes />], ['/start/privacy', <Privacy />], ['/start/accountant', <AccountantPick />],
   ['/setup/style', <StyleOnb />], ['/setup/receive', <Receive />], ['/setup/give', <Give />], ['/setup/hopes', <Hopes />], ['/setup/privacy', <Privacy />], ['/setup/accountant', <AccountantPick />],
   ['/invite', <Invite />], ['/invite/sent', <InviteSent />], ['/paired', <ForCouples><Paired /></ForCouples>], ['/paired-b', <ForCouples><PairedB /></ForCouples>], ['/notifications/opt-in', <PushOptIn />],
@@ -43,7 +43,7 @@ export const routes: [string, ReactNode][] = [
   ['/games/card/:game', <ForCouples><BuildCard /></ForCouples>], ['/games/kit/send', <ForCouples><KitSend /></ForCouples>], ['/games/:key', <ForCouples><GameRoute /></ForCouples>],
   ['/vault', <ForCouples><Vault /></ForCouples>], ['/vault/:key', <ForCouples><VaultAddon /></ForCouples>], ['/vault/:key/settings', <ForCouples><VaultSettings /></ForCouples>],
   ['/solo', <ForCouples><Solo /></ForCouples>],
-  ['/chapters', <ChapterMap />], ['/chapters/engaged', <ForCouples><EngagedUnlock /></ForCouples>], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />], ['/settings/export', <ExportScreen />], ['/settings/delete', <DeleteAccount />],
+  ['/chapters', <ChapterMap />], ['/chapters/engaged', <ForCouples><EngagedUnlock /></ForCouples>], ['/chapters/married', <ForCouples><MarriedUnlock /></ForCouples>], ['/settings/style', <StyleSettings />], ['/settings/path', <PathPick />], ['/settings/lock', <LockSettings />], ['/settings/export', <ExportScreen />], ['/settings/delete', <DeleteAccount />],
   ['/dating', <DatingHome />], ['/dating/list', <LookingFor />], ['/dating/new', <ForDating><DateLog /></ForDating>], ['/dating/peace', <ForDating><PeaceMonitor /></ForDating>], ['/dating/safety', <ForDating><SafetyCheck /></ForDating>],
   ['/dating/where', <ForDating><WhereGoing /></ForDating>], ['/dating/official', <ForDating><MakeItOfficial /></ForDating>], ['/dating/:id', <ForDating><DateDebrief /></ForDating>],
   ['/journal', <Journal />], ['/reset', <WeeklyReset />], ['/next-chapter', <ForCouples><NextChapter /></ForCouples>], ['/proposal', <ForCouples><ProposalPlanner /></ForCouples>],

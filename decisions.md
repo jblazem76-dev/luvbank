@@ -255,3 +255,8 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - Shops: focus lands where you'd expect after add, edit, delete, keep and approval; the delete confirm is announced and focuses "Keep it"; the web address error waits until you leave the box and Apply stays reachable; listing kind uses arrow keys.
 - Toasts announce through an always-present live region. "Not saved yet" is announced. Ideas page drops the price line on a hard day. "Delete everything" says it includes receiving answers and hard days.
 - Not changed: anyone already sharing answers had hard days switched on by migration 0011 (decided earlier, so no partner silently stopped being told). Simone would rather it started off.
+
+## Married and engaged at setup (4 Dec 2026)
+- "Where are you right now?" now has **We're a couple**. The next screen asks **Together, Engaged or Married**, and defines each. Together means a couple, dating or committed, who are not engaged or married.
+- A paired couple can now mark **Married** from Your chapters (from Together or Engaged). Before this, nothing in the app could reach the Married chapter.
+- A chapter still changes only when both say yes. If the person who invites picked Engaged or Married, their partner is asked to say yes as soon as they pair. Chapters never go backwards. Migration 0012.

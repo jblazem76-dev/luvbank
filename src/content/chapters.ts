@@ -3,9 +3,13 @@ export type Chapter = 'single' | 'dating' | 'together' | 'engaged' | 'married'
 export const CHAPTERS: { key: Chapter; name: string; desc: string }[] = [
   { key: 'single', name: 'Single', desc: 'Know what you want. Weekly check-ins, a journal, and the Playbook.' },
   { key: 'dating', name: 'Dating', desc: 'Date notes, the peace check, and safety check-ins. All private.' },
-  { key: 'together', name: 'Together', desc: 'The shared record opens: deposits, repairs, games, the Vault for two.' },
+  { key: 'together', name: 'Together', desc: 'A couple, dating or committed, both on LuvBank. The shared record opens: deposits, repairs, games, the Vault for two.' },
   { key: 'engaged', name: 'Engaged', desc: 'Next Chapter tools, the money talk, vows in private, premarital talks.' },
   { key: 'married', name: 'Married', desc: 'Anniversary rituals, the year in review, family planning add-ons.' },
+]
+export const MARRIED_OPENS: [string, string, string][] = [
+  ['star', 'Anniversary rituals', 'Your year in the record, the moments you both confirmed, and one question for the year ahead.'],
+  ['word', 'Everything from engaged stays open', 'Money Talks, family and boundaries, and the rest, for as long as you want them.'],
 ]
 export const ENGAGED_OPENS: [string, string, string][] = [
   ['word', 'Premarital conversations', 'Twelve talks to have before the day, private then revealed.'],
