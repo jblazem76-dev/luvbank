@@ -25,9 +25,13 @@ describe('Paths · starting again, and changing your path', () => {
     }
   })
 
-  it('set_path refuses couple paths and refuses anyone who is paired', async () => {
+  it('someone not yet paired can move to a couple chapter; anyone paired is refused', async () => {
     const u = await single('single')
-    await expect(rpc(db, u, 'set_path', { p_path: 'together' })).rejects.toThrow()
+    for (const p of ['together', 'engaged', 'married', 'rebuilding']) {
+      await rpc(db, u, 'set_path', { p_path: p })
+      expect((await as(db, u, 'select start_path from profiles where id = auth.uid()'))[0].start_path).toBe(p)
+    }
+    await expect(rpc(db, u, 'set_path', { p_path: 'nonsense' })).rejects.toThrow()
     const { alex } = await pairedCouple(db)
     await expect(rpc(db, alex, 'set_path', { p_path: 'single' })).rejects.toThrow()
   })

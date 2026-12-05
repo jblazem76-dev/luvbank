@@ -260,3 +260,4 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - "Where are you right now?" now has **We're a couple**. The next screen asks **Together, Engaged or Married**, and defines each. Together means a couple, dating or committed, who are not engaged or married.
 - A paired couple can now mark **Married** from Your chapters (from Together or Engaged). Before this, nothing in the app could reach the Married chapter.
 - A chapter still changes only when both say yes. If the person who invites picked Engaged or Married, their partner is asked to say yes as soon as they pair. Chapters never go backwards. Migration 0012.
+- **Change where you are** (Settings) now offers the same couple choices for anyone not yet paired: We're a couple (then Together, Engaged or Married) and Rebuilding us. Migration 0013 lets `set_path` accept them. Anyone already paired still changes chapter together, from Your chapters.

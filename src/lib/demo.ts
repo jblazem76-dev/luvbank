@@ -16,8 +16,9 @@ import m9 from '../../db/migrations/0009_concierge_round11.sql?raw'
 import m10 from '../../db/migrations/0010_concierge_round12.sql?raw'
 import m11 from '../../db/migrations/0011_concierge_hard_days_alone.sql?raw'
 import m12 from '../../db/migrations/0012_married_and_engaged.sql?raw'
+import m13 from '../../db/migrations/0013_change_to_couple.sql?raw'
 
-const VERSION = 'v12'
+const VERSION = 'v13'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -47,7 +48,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9); await db.exec(m10); await db.exec(m11); await db.exec(m12)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9); await db.exec(m10); await db.exec(m11); await db.exec(m12); await db.exec(m13)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }

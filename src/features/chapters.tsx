@@ -147,20 +147,35 @@ export function ChapterMap() {
 /* ───────── change where you are ───────── */
 export function PathPick() {
   const { me, reload } = useApp(); const nav = useNavigate(); const { run, busy, error } = useAction()
-  const [v, setV] = useState<string | null>(me?.profile?.start_path ?? null)
+  const cur = me?.profile?.start_path ?? null
+  const COUPLE = ['together', 'engaged', 'married']
+  const [v, setV] = useState<string | null>(cur && COUPLE.includes(cur) ? 'couple' : cur)
+  const [kind, setKind] = useState<string | null>(cur && COUPLE.includes(cur) ? cur : null)
   const paired = me?.couple?.status === 'active'
   if (paired) return <Screen><Top back title="Where you are" /><Body><Empty title="You’re paired" action={<Btn to="/chapters">Your chapters</Btn>}>As a couple, a new chapter is something you both say yes to.</Empty></Body></Screen>
+  const pick = v === 'couple' ? kind : v
   return (
     <Screen>
       <PrivateTop back="/settings" title="Where you are" />
       <Body>
         <p className="t-body sec">Life moves. Change this whenever it does. Everything you wrote stays exactly as it is.</p>
-        <Choices value={v} onChange={setV} options={PATHS} legend="Where you are now" />
+        <Choices value={v} onChange={setV} legend="Where you are now" options={[
+          ...PATHS.slice(0, 3),
+          { value: 'couple', title: 'We’re a couple', meta: 'We’ll both be on LuvBank and share one record. Then say whether you’re dating, engaged or married.' },
+          PATHS[3],
+          { value: 'rebuilding', title: 'Rebuilding us', meta: 'We’re a couple going slower after something hard, with more room for repair.' },
+        ]} />
+        {v === 'couple' && <Choices value={kind} onChange={setKind} legend="What kind of couple are you?" options={[
+          { value: 'together', title: 'Together', meta: 'Dating or committed, and not engaged or married.' },
+          { value: 'engaged', title: 'Engaged', meta: 'Everything in Together, plus premarital talks, the money talk, vows in private and wedding planning.' },
+          { value: 'married', title: 'Married', meta: 'Everything in Engaged, plus anniversary rituals.' },
+        ]} />}
+        {(v === 'couple' || v === 'rebuilding') && <p className="t-small">The shared record opens once your partner joins. You can invite them from Home.</p>}
         <p className="t-small">Only you see which one you picked.</p>
         {error && <ErrorBox title="That didn’t change">{error}</ErrorBox>}
       </Body>
-      <Bar><Btn busy={busy} disabled={!v || v === me?.profile?.start_path} onClick={async () => {
-        if (await run('set_path', { p_path: v })) { await reload(); toast('Updated. Everything you wrote is still here.'); nav(isPersonal(v) ? '/dating' : '/solo') }
+      <Bar><Btn busy={busy} disabled={!pick || pick === cur} onClick={async () => {
+        if (await run('set_path', { p_path: pick })) { await reload(); toast('Updated. Everything you wrote is still here.'); nav(isPersonal(pick) ? '/dating' : pick === 'solo' ? '/solo' : '/') }
       }}>Save</Btn></Bar>
     </Screen>
   )
