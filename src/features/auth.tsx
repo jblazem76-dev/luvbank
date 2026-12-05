@@ -59,7 +59,7 @@ export function LogInEmail() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const submit = async () => {
     setBusy(true); setErr(null)
-    try { await be.auth.signIn(email.trim(), pw); await reload(); nav('/') } catch (e) { setErr(plain(e)) } finally { setBusy(false) }
+    try { await be.auth.signIn(email.trim(), pw); await reload(); nav(await landing(be), { replace: true }) } catch (e) { setErr(plain(e)) } finally { setBusy(false) }
   }
   return (
     <Screen>
@@ -222,6 +222,17 @@ export function LogIn() {
   )
 }
 
+// Where a person lands after signing in. Someone already set up always goes to their home page.
+// An invite code left on the phone only matters for someone not yet paired; a stale one is cleared.
+async function landing(be: any): Promise<string> {
+  let code: string | null = null; try { code = localStorage.getItem('lb-join-code') } catch { /* fine */ }
+  try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ }
+  if (!code) return '/'
+  const m = await be.rpc('get_me').catch(() => null)
+  if (m?.couple?.status === 'active') { try { localStorage.removeItem('lb-join-code') } catch { /* fine */ } return '/' }
+  return '/join/welcome'
+}
+
 export function PhoneCode() {
   const { be, reload } = useApp(); const nav = useNavigate()
   const phone = sessionStorage.getItem('lb-phone')
@@ -239,7 +250,7 @@ export function PhoneCode() {
     try {
       await be.auth.verifyCode(phone, c)
       sessionStorage.removeItem('lb-code-sent')
-      await reload(); nav(localStorage.getItem('lb-join-code') ? '/join/welcome' : '/', { replace: true })
+      await reload(); nav(await landing(be), { replace: true })
     } catch (e) { setErr(plain(e)) } finally { setBusy(false) }
   }
   const resend = async () => {
