@@ -283,3 +283,11 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - Wren asks once for a town or zip code (migration 0015, owner-only, deleted with Concierge data). Google gets only the kind of place and that area, never a name, a note or anything about the partner. The consent screen says so.
 - Google's data is shown, not stored: the chat keeps the search, and the places load again when the chat is opened. Labelled "From Google Maps".
 - The Google key lives only in the `wren-places` Supabase function (`supabase/functions/wren-places`), with a limit of 12 searches a minute per person. The preview shows labelled sample places instead.
+
+## Receipts and Their usuals (5 Dec 2026)
+- **Their usuals** (Concierge): what your partner orders, built from receipts of meals you shared. Repeats and "loved it" feed Wren like notebook notes, so place searches and ideas follow what they actually order.
+- **Three ways in:** scan a paper receipt (read on the phone with on-device OCR; the photo is never uploaded or kept), type or paste it, or open a partner venue's "Save to LuvBank" QR code (`/r/<id>`) with the dishes already filled in.
+- **Kept:** dish names, whose they were (theirs, mine, shared), whether they loved it, and the place if you want it. **Never kept:** prices, totals, tips, card digits, times, servers, addresses, the photo. The parser drops them before anything is shown, and the database strips anything price-like again.
+- **Only meals you were part of.** No email or bank import: reading a partner's receipts would be checking up on them. No nutrition, calories or counts of what anyone ate.
+- **Venues:** make receipt codes by hand on their Local partners page, or from their register with a venue key through the `pos-receipt` function (only a hash of the key is stored). Codes expire after 30 days and can be saved once. Venues see totals (made, saved), never who saved one or what they chose.
+- The reading engine and English data are served from LuvBank (`public/ocr`), so no outside site sees that a receipt is being read. Migration 0016.

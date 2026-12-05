@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import type { Place } from '../lib/backend'
+import { usualsFrom } from './receipts'
 import { riskIn } from '../lib/crisis'
 import { answer, match, taskFor, dollars, isHardDay, repeatOf, type Answers, type Ceilings, type Idea, type Item, type Signals, type Style } from '../concierge/core'
 import { GIFTS } from '../concierge/packs/gifts'
@@ -84,7 +85,10 @@ function useConcierge() {
   const p = prof.rows?.[0] ?? null
   const sellerName = useMemo(() => Object.fromEntries((sellers.rows ?? []).map(s => [s.id, s.name])), [sellers.rows])
   const items: Item[] = useMemo(() => (itemsT.rows ?? []).filter(i => i.active).map(i => ({ ...i, tags: i.tags ?? [], miles: i.miles == null ? null : Number(i.miles), seller: sellerName[i.seller_id] })), [itemsT.rows, sellerName])
-  const signals: Signals = { notes: notes.rows ?? [], given: given.rows ?? [], feedback: feedback.rows ?? [], partner: partner.data ?? null, language: me?.partner?.receive_order?.[0], usual: PACK.usualCategory[p?.answers?.usual ?? ''] }
+  const meals = useTable<any>('concierge_meals', { order: 'created_at', desc: true })
+  // Their usuals feed Wren like notes: what they order again and again, or loved.
+  const usualNotes = usualsFrom(meals.rows ?? []).filter(u => u.times >= 2 || u.loved).slice(0, 12).map(u => ({ body: `${me?.partner?.name ?? 'They'} loves ${u.name}`, tag: 'likes', created_at: new Date().toISOString() }))
+  const signals: Signals = { notes: [...(notes.rows ?? []), ...usualNotes], given: given.rows ?? [], feedback: feedback.rows ?? [], partner: partner.data ?? null, language: me?.partner?.receive_order?.[0], usual: PACK.usualCategory[p?.answers?.usual ?? ''] }
   // Ideas wait for every signal, so the list doesn't rearrange itself a moment after it appears.
   const settled = (notes.rows !== null || !!notes.error) && (given.rows !== null || !!given.error) && (feedback.rows !== null || !!feedback.error) && !partner.loading
   const ceilings: Ceilings = p?.ceilings ?? PACK.defaultCeilings
@@ -184,6 +188,7 @@ export function ConciergeHome() {
           <div className="list" style={{ marginTop: 4 }}>
             <Row icon="book" title="Your notebook" meta="What you’ve noticed" to="/concierge/notebook" />
             <Row icon="eye" title="Finding guides" meta="Clothes, jewelry, scent, home: find what feels like them" to="/concierge/find" />
+            <Row icon="cup" title="Their usuals" meta="What they order, from receipts of meals you shared" to="/concierge/usuals" />
             <Row icon="cal" title="Days and reminders" meta={`${upcoming.length} ${upcoming.length === 1 ? 'day' : 'days'} · reminders ${aheadWords(c.p.remind_days)} ahead`} to="/concierge/days" />
             <Row icon="check" title="How did it go?" meta="After a day, tell Wren what landed" to="/concierge/after" />
             <Row icon="people" title="Talking about giving" meta="Five cards for two. Answer, guess theirs, then reveal." to="/games/giving" />

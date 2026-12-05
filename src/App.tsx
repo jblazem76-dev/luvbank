@@ -6,6 +6,8 @@ import { DemoBar } from './features/demo'
 import { routes } from './routes'
 import { LockGate, lockOn } from './features/lock'
 
+/** A receipt link opened while signed out comes back after signing in. Only receipt links, only this tab. */
+function afterLogin() { try { const p = sessionStorage.getItem('lb-after-login'); sessionStorage.removeItem('lb-after-login'); if (p && /^\/r\/[\w-]+$/.test(p)) return p } catch { /* fine */ } return '/' }
 const PUBLIC = ['/signup', '/login', '/code', '/forgot', '/join', '/privacy', '/leave']
 
 function Gate({ children }: { children: ReactNode }) {
@@ -25,11 +27,11 @@ function Gate({ children }: { children: ReactNode }) {
   const isPublic = PUBLIC.some(p => loc.pathname === p || loc.pathname.startsWith(p + '/'))
   if (user) { try { localStorage.setItem('lb-returning', '1') } catch { /* fine */ } }
   // Someone who has signed in on this phone before lands on Log in, not Sign up.
-  if (!user && !isPublic) { let back = false; try { back = !!localStorage.getItem('lb-returning') } catch { /* fine */ } return <Navigate to={back ? '/login' : '/signup'} replace /> }
+  if (!user && !isPublic) { let back = false; try { back = !!localStorage.getItem('lb-returning'); if (/^\/r\/[\w-]+$/.test(loc.pathname)) sessionStorage.setItem('lb-after-login', loc.pathname) } catch { /* fine */ } return <Navigate to={back ? '/login' : '/signup'} replace /> }
   // After Quick exit with no app lock, Back keeps showing the plain notes screen until the app is reopened.
   let exited = false; try { exited = sessionStorage.getItem('lb-exited') === '1' } catch { /* fine */ }
   if (user && exited && !lockOn((user as any).id) && loc.pathname !== '/leave') return <Navigate to="/leave" replace />
-  if (user && ['/signup', '/login', '/signup/email', '/login/email'].includes(loc.pathname)) return <Navigate to="/" replace />
+  if (user && ['/signup', '/login', '/signup/email', '/login/email'].includes(loc.pathname)) return <Navigate to={afterLogin()} replace />
   return <LockGate>{children}</LockGate>
 }
 

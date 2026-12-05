@@ -227,6 +227,7 @@ export function LogIn() {
 async function landing(be: any): Promise<string> {
   let code: string | null = null; try { code = localStorage.getItem('lb-join-code') } catch { /* fine */ }
   try { sessionStorage.removeItem('lb-exited') } catch { /* fine */ }
+  try { const p = sessionStorage.getItem('lb-after-login'); if (p && /^\/r\/[\w-]+$/.test(p)) { sessionStorage.removeItem('lb-after-login'); return p } } catch { /* fine */ }
   if (!code) return '/'
   const m = await be.rpc('get_me').catch(() => null)
   if (m?.couple?.status === 'active') { try { localStorage.removeItem('lb-join-code') } catch { /* fine */ } return '/' }

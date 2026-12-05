@@ -138,3 +138,48 @@ describe('Concierge · round 12', () => {
     expect(d.items[0].shown).toBe(1); expect(JSON.stringify(d)).not.toContain(alex)
   })
 })
+
+describe('Receipts and Their usuals', () => {
+  it('a meal keeps dish names and who had them; prices never stay, and only the owner can read it', async () => {
+    const { alex, sam } = await pairedCouple(db)
+    await rpc(db, alex, 'concierge_meal_save', { p_place: 'Willow & Rye', p_items: [{ name: 'Brisket plate 18.50', who: 'them', loved: true }, { name: 'Peach cobbler', who: 'shared' }, { name: 'x', who: 'me' }] })
+    const m = await as(db, alex, 'select place, items from concierge_meals')
+    expect(m).toHaveLength(1)
+    expect(m[0].items.map((i: any) => i.name)).toEqual(['Brisket plate', 'Peach cobbler'])
+    expect(JSON.stringify(m[0].items)).not.toMatch(/18|\$/)
+    expect((await as(db, sam, 'select count(*)::int n from concierge_meals'))[0].n).toBe(0)
+  })
+
+  it('a venue receipt code shows dishes only, can be saved once, and the venue sees counts, not people', async () => {
+    const { owner, seller } = await shop('Rusty Fork')
+    const { alex, sam } = await pairedCouple(db)
+    const r = await rpc(db, owner, 'concierge_receipt_create', { p_seller: seller.id, p_items: [{ name: 'Fish tacos' }, { name: 'Lime pie' }] })
+    const opened = await rpc(db, alex, 'concierge_receipt_open', { p_id: r.id })
+    expect(opened.place).toBe('Rusty Fork'); expect(opened.items.map((i: any) => i.name)).toEqual(['Fish tacos', 'Lime pie'])
+    await rpc(db, alex, 'concierge_meal_save', { p_place: opened.place, p_items: [{ name: 'Fish tacos', who: 'them', loved: true }], p_receipt: r.id })
+    await expect(rpc(db, sam, 'concierge_receipt_open', { p_id: r.id })).rejects.toThrow(/already saved/)
+    const counts = await rpc(db, owner, 'concierge_receipt_counts', { p_seller: seller.id })
+    expect(counts).toEqual({ made: 1, saved: 1 })
+    await expect(as(db, owner, 'select count(*)::int n from concierge_receipts')).rejects.toThrow(/permission/)
+    await expect(rpc(db, alex, 'concierge_receipt_create', { p_seller: seller.id, p_items: [{ name: 'Free pie' }] })).rejects.toThrow()
+  })
+
+  it('a register key makes receipt codes; only its hash is stored, and the app itself cannot call the register route', async () => {
+    const { owner, seller } = await shop('Rusty Fork')
+    const { key } = await rpc(db, owner, 'concierge_pos_key_new', { p_seller: seller.id })
+    expect(key).toMatch(/^lbpos_[0-9a-f]{64}$/)
+    const row = (await db.query<any>('select pos_key_hash from concierge_sellers where id = $1', [seller.id])).rows[0]
+    expect(row.pos_key_hash).not.toContain(key)
+    const r = (await db.query<any>(`select public.concierge_receipt_from_pos($1, $2::jsonb) r`, [key, JSON.stringify([{ name: 'Brisket' }])])).rows[0].r
+    expect(r.place).toBe('Rusty Fork')
+    await expect(db.query(`select public.concierge_receipt_from_pos('lbpos_wrong', '[{"name":"x y"}]'::jsonb)`)).rejects.toThrow()
+    await expect(rpc(db, owner, 'concierge_receipt_from_pos', { p_key: key, p_items: [{ name: 'Brisket' }] })).rejects.toThrow()
+  })
+
+  it('deleting Concierge data deletes meals', async () => {
+    const { alex } = await pairedCouple(db)
+    await rpc(db, alex, 'concierge_meal_save', { p_place: '', p_items: [{ name: 'Ramen', who: 'them' }] })
+    await rpc(db, alex, 'concierge_delete_all')
+    expect((await as(db, alex, 'select count(*)::int n from concierge_meals'))[0].n).toBe(0)
+  })
+})

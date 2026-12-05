@@ -1,3 +1,4 @@
+import { VenueReceipts } from './receipts'
 import { useEffect, useState } from 'react'
 import { useApp, useAction, useData } from '../lib/app'
 import { dollars } from '../concierge/core'
@@ -98,6 +99,7 @@ export function Partners() {
         </div>)}
         {adding && !editing ? form : !adding ? <span id="addlisting" style={{ display: 'contents' }}><Row icon="plus" title="Add a listing" onClick={() => setAdding(true)} /></span> : null}
         <Btn kind="link" to="/start">Use LuvBank for yourself too</Btn>
+        <VenueReceipts sellerId={s.id} />
       </Body>
     </Screen>
   )
