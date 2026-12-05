@@ -152,6 +152,7 @@ export const GIFTS: Pack = {
     planSoFar: (t, items, total, c) => `${items.length ? `${t} has ${items.length === 1 ? items[0] : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]}: $${total} of $${c}.` : `${t} is empty so far.`} ${total > c ? `That’s $${total - c} over. Taking something out is the simplest fix.` : total === c ? 'That’s your ceiling, so here are things that cost little or nothing:' : `$${c - total} is left. Here’s what fits that isn’t in the plan yet:`}`,
     offTopic: r => `I only help with giving: gifts, plans and things to do for ${r}, within your ceiling. Ask me about one of those.`,
     planLeft: (left, total) => left > 0 ? `You have $${total} in the plan already, so $${left} is left. Here’s what fits:` : `The plan is already at your ceiling, so here are things that cost little or nothing:`,
+    places: (r, label, noted) => `${noted ? `You noted ${r} loves ${noted}, so I looked for that. ` : ''}Here are real ${label} near you, within your ceiling. Read the reviews, then pick the one that fits ${r}’s kind of night.`,
     hardWeek: r => `When ${r} is having a hard week, being there usually matters more than anything you buy. Start with one of these:`,
     matched: (w, c) => `Here’s what local partners have with ${w}, up to $${c}:`,
     hello: r => `Ask me about a gift, a plan or a budget for ${r}. I keep to your ceiling and I’ll always offer something to do instead of buy.`,

@@ -23,6 +23,16 @@ const ROTATE = /\b(rotate|different (?:ones|ideas|stuff|things)|something (?:els
 const ASK_FOR = /\b(?:do (?:you|u) have|have you got|got any|any|looking for|what about|how about|can i (?:get|buy) (?:her|him|them|[a-z]+)|(?:get|buy|find) (?:me |her |him |them )?(?:a |an )?)\s*(?:a |an |some |any )?([a-z]+)/i
 const FEELINGS = /\b(doesn'?t (?:appreciate|like|care)|didn'?t (?:like|appreciate|care)|disappointed|hurt(?:s)? my feelings|feel (?:sad|unappreciated|ignored)|upset|never likes|never says thank(?:s| you)|doesn'?t say thank(?:s| you)|didn'?t say thank(?:s| you)|ungrateful|takes? (?:it|them|me) for granted)\b/i
 
+const PLACES = /\b(where (?:should|can|could|do) (?:i|we) (?:take|go|eat|get)|where to (?:take|eat|go)|restaurants?|place to (?:eat|go)|places to (?:eat|go)|somewhere to (?:eat|go)|(?:dinner|brunch|lunch|date(?: night)?) (?:spot|place|idea)s?|(?:cocktail|wine) bar|coffee shop|cafe|spa day|day spa|bakery|near (?:me|us|here)|around here|in town)\b/i
+const CUISINE = /\b(italian|sushi|japanese|ramen|thai|mexican|tacos?|steak(?:house)?|seafood|vegan|vegetarian|bbq|barbecue|indian|french|korean|chinese|vietnamese|pho|greek|mediterranean|pizza|burgers?|soul food|cajun|ethiopian|tapas|brunch|breakfast)\b/i
+const PLACE_KINDS: [RegExp, string, string][] = [
+  [/\b(coffee|cafe)\b/i, 'coffee shop', 'coffee shops'], [/\b(dessert|bakery|ice cream|gelato|cake)\b/i, 'dessert', 'dessert spots'],
+  [/\b(wine)\b/i, 'wine bar', 'wine bars'], [/\b(bar|drinks|cocktails?)\b/i, 'cocktail bar', 'bars'],
+  [/\b(spa|massage)\b/i, 'day spa', 'spas'], [/\b(park|walk|outdoors?|hike)\b/i, 'park', 'parks'], [/\b(museum|gallery)\b/i, 'museum', 'museums'],
+]
+/** Food for two, so a ceiling becomes a price level: $ to $$$$. */
+const priceFor = (ceiling: number) => ceiling <= 40 ? 1 : ceiling <= 90 ? 2 : ceiling <= 200 ? 3 : 4
+
 /**
  * The policy runs here, before any provider sees the message, so the same rules hold for the rule-based helper and a future AI one:
  * safety first, then no monitoring, a gift is not a repair, no credit, never above the ceiling.
@@ -52,6 +62,16 @@ export async function answer(ctx: HelperCtx, message: string, provider?: HelperP
   if (ceiling <= 0) return actsOnly(pack.helper.zero, 'acts')
   if (HELP.test(msg)) return actsOnly(pack.helper.acts(ctx.recipient), 'acts')
   if (occ.value === 'hard_week') return actsOnly(pack.helper.hardWeek(ctx.recipient), 'acts')
+  // Real places nearby: Wren builds the search, the app runs it. Nothing about the partner goes with it.
+  if (PLACES.test(msg) || (CUISINE.test(msg) && /\b(eat|food|dinner|lunch|take|go|spot|place)\b/i.test(msg))) {
+    const cuisine = msg.match(CUISINE)?.[1]
+    const other = PLACE_KINDS.find(([re]) => re.test(msg))
+    let noted: string | undefined
+    if (!cuisine && !other) noted = ctx.signals.notes.filter(n => n.tag === 'likes').map(n => n.body.match(CUISINE)?.[1]).find(Boolean)?.toLowerCase()
+    const food = cuisine ?? noted
+    const [query, label] = other && !cuisine ? [other[1], other[2]] : food ? [`${food} restaurant for a date`, `${food.toLowerCase()} spots`] : ['restaurant for a date night', 'date-night restaurants']
+    return { text: pack.helper.places(ctx.recipient, label, noted), ideas: [], kind: 'places', ceiling, places: { query, label, maxPrice: priceFor(ceiling) } }
+  }
   // Personal things (clothes, jewelry, scent, home): help them find it, don't pick it.
   const guide = pack.findGuide?.(msg)
   if (guide && !NOT.test(msg) && !BUT.test(msg)) return { text: guide.intro(ctx.recipient), ideas: [], kind: 'guide', ceiling, link: { to: `/concierge/find/${guide.id}`, label: `Find ${guide.thing} together` } }

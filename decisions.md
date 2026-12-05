@@ -276,3 +276,10 @@ Full detail in `docs/spec.md` §9–11 and `docs/screens.md` S25–S37.
 - **First time is thorough, then quicker.** What you noticed saves to the notebook as "Their taste" and "Sizes and fit" (migration 0014). Once Wren knows at least half a guide's clues, it offers a 5-step quick version.
 - **Telling them what you noticed:** for couples, the brief offers to log a deposit ("I chose this because I've been paying attention to what you love"). It counts only once the partner confirms.
 - Food is one color clue among several; what they wear and keep around them counts for more. Copy never assumes gender.
+
+## Real places in Ask Wren (5 Dec 2026)
+- "Where should I take my partner to eat?", a cuisine, coffee, dessert, bars, spas, parks or museums: Wren builds a search and the app shows up to five real places from Google Maps, with price level, rating, open now, a map link and the website.
+- The kind of place comes from the question. If the question is general and the notebook says what food they love, Wren uses that and says so. The ceiling becomes a price level ($ to $$$$).
+- Wren asks once for a town or zip code (migration 0015, owner-only, deleted with Concierge data). Google gets only the kind of place and that area, never a name, a note or anything about the partner. The consent screen says so.
+- Google's data is shown, not stored: the chat keeps the search, and the places load again when the chat is opened. Labelled "From Google Maps".
+- The Google key lives only in the `wren-places` Supabase function (`supabase/functions/wren-places`), with a limit of 12 searches a minute per person. The preview shows labelled sample places instead.

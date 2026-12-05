@@ -46,6 +46,16 @@ export function createLive(url: string, key: string): Backend {
       async verifyCode(phone, token) { const { error } = await sb.auth.verifyOtp({ phone, token, type: 'sms' }); if (error) throw new Error(friendly(error.message)) },
       async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login/email' }); if (error) throw new Error(error.message) },
     },
+    async places(q) {
+      const { data, error } = await sb.functions.invoke('wren-places', { body: q })
+      if (error) {
+        let msg = 'Places didn’t load. Nothing was saved.'
+        try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error } catch { /* keep the plain message */ }
+        if (/not found|404/i.test(String((error as any).message)) && msg.startsWith('Places didn’t')) msg = 'Places aren’t switched on yet.'
+        throw new Error(msg)
+      }
+      return (data?.places ?? []) as any
+    },
     subscribe(cb) { listeners.add(cb); return () => { listeners.delete(cb) } },
   }
 }

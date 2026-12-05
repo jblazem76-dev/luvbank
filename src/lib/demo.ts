@@ -18,8 +18,9 @@ import m11 from '../../db/migrations/0011_concierge_hard_days_alone.sql?raw'
 import m12 from '../../db/migrations/0012_married_and_engaged.sql?raw'
 import m13 from '../../db/migrations/0013_change_to_couple.sql?raw'
 import m14 from '../../db/migrations/0014_finding_guides.sql?raw'
+import m15 from '../../db/migrations/0015_wren_places.sql?raw'
 
-const VERSION = 'v14'
+const VERSION = 'v15'
 const STORE = `idb://luvbank-demo-${VERSION}`
 const KEY_USER = 'lb-demo-user'
 export const PEOPLE = [
@@ -49,7 +50,7 @@ async function boot(): Promise<PGlite> {
     setTimeout(() => toast('Your saved preview couldn’t be reopened, so this is a fresh preview. Nothing live was affected.'), 1200)
   }
   if (!(ready.rows[0] as any).ok) {
-    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9); await db.exec(m10); await db.exec(m11); await db.exec(m12); await db.exec(m13); await db.exec(m14)
+    await db.exec(shim); await db.exec(m1); await db.exec(m2); await db.exec(m3); await db.exec(m4); await db.exec(m5); await db.exec(m6); await db.exec(m7); await db.exec(m8); await db.exec(m9); await db.exec(m10); await db.exec(m11); await db.exec(m12); await db.exec(m13); await db.exec(m14); await db.exec(m15)
     await db.exec(`create table public.demo_meta (k text primary key, v text); insert into demo_meta values ('version','${VERSION}');`)
     await seed(db)
   }
@@ -107,6 +108,14 @@ export async function createDemo(): Promise<Backend> {
 
   const backend: Backend = {
     mode: 'demo',
+    // The preview has no Google key: it shows clearly marked sample places so the flow can be tried.
+    async places(q) {
+      await new Promise(r => setTimeout(r, 300))
+      const kind = /restaurant/i.test(q.query) ? 'restaurant' : q.query
+      return ['The Corner Table', 'Willow & Rye', 'Harbor House'].slice(0, 3).map((n, i) => ({
+        id: `sample-${i}`, name: `${n} (sample)`, address: `${100 + i * 12} Main St, ${q.area}`, kind: kind[0].toUpperCase() + kind.slice(1),
+        price: Math.min(q.maxPrice ?? 4, [2, 3, 2][i]), rating: [4.6, 4.4, 4.7][i], ratings: [812, 240, 1290][i], open: i !== 1, maps: '', web: '', sample: true }))
+    },
     async rpc(fn, args = {}) {
       await new Promise(r => setTimeout(r, 120)) // feel like a network
       const r = await call(db, uid(), fn, args)

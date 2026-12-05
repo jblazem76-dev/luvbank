@@ -99,6 +99,8 @@ export type HelperCopy = {
   planSoFar: (title: string, items: string[], total: number, ceiling: number) => string
   different: string
   hardWeek: (recipient: string) => string
+  /** Real places nearby: label is the kind of place, noted is a food they wrote down, if any. */
+  places: (recipient: string, label: string, noted?: string) => string
 }
 
 export type HelperCtx = {
@@ -111,7 +113,7 @@ export type HelperCtx = {
   /** The open plan being talked about, if any. */
   plan?: { title: string; ceiling?: number; items: { key: string; title: string; price_cents: number }[] }
 }
-export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday' | 'guide'; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
+export type HelperReply = { text: string; ideas: Idea[]; kind: 'safety' | 'monitor' | 'repair' | 'credit' | 'range' | 'ideas' | 'none' | 'acts' | 'feelings' | 'habit' | 'points' | 'money' | 'hardday' | 'guide' | 'places'; places?: { query: string; label: string; maxPrice: number }; risk?: Risk; ceiling?: number; link?: { to: string; label: string } }
 
 /** An AI provider plugs in here later. Until then the rule-based helper answers. Either way, the policy checks in helper.ts run first. */
 export interface HelperProvider { reply(ctx: HelperCtx, message: string, history: { role: 'me' | 'wren'; body: string }[]): Promise<HelperReply> }

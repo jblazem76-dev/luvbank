@@ -1,4 +1,7 @@
 export type User = { id: string; email: string }
+/** A real place from Google, for Ask Wren. Shown, never stored. */
+export type Place = { id: string; name: string; address: string; kind: string; price: number | null; rating: number | null; ratings: number | null; open: boolean | null; maps: string; web: string; sample?: boolean }
+export type PlacesQuery = { query: string; area: string; maxPrice?: number; openNow?: boolean }
 export type TableOpts = { eq?: Record<string, unknown>; order?: string; desc?: boolean; limit?: number }
 
 export interface Backend {
@@ -16,6 +19,8 @@ export interface Backend {
     /** Check the code; signs in, or creates the account on first use. */
     verifyCode(phone: string, code: string): Promise<void>
   }
+  /** Real places near an area, through the wren-places server function. */
+  places(q: PlacesQuery): Promise<Place[]>
   /** Fires when shared data may have changed (the partner acted, or this device did). */
   subscribe(cb: () => void): () => void
   /** Demo only: act as one of the two sample people. */

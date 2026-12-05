@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
+import type { Place } from '../lib/backend'
 import { riskIn } from '../lib/crisis'
 import { answer, match, taskFor, dollars, isHardDay, repeatOf, type Answers, type Ceilings, type Idea, type Item, type Signals, type Style } from '../concierge/core'
 import { GIFTS } from '../concierge/packs/gifts'
@@ -685,6 +686,43 @@ export function ConciergeAfter() {
 }
 
 /* ═════════════════════════ 21 + 10 · Ask Wren ═════════════════════════ */
+/* ───────── real places, from Google Maps. Shown on screen, never saved. ───────── */
+const placeCache = new Map<string, Place[]>()
+function PlacesBlock({ q, area, onArea }: { q: { query: string; label: string; maxPrice: number }; area: string; onArea: () => void }) {
+  const { be } = useApp(); const { run, busy } = useAction()
+  const [typed, setTyped] = useState(''); const [editing, setEditing] = useState(!area)
+  const [list, setList] = useState<Place[] | null>(null); const [err, setErr] = useState<string | null>(null)
+  const id = useRef(`area-${Math.random().toString(36).slice(2, 8)}`).current
+  const load = async (where: string) => {
+    const k = `${q.query}|${where}|${q.maxPrice}`
+    if (placeCache.has(k)) { setList(placeCache.get(k)!); return }
+    setErr(null); setList(null)
+    try { const r = await be.places({ query: q.query, area: where, maxPrice: q.maxPrice }); placeCache.set(k, r); setList(r) } catch (e: any) { setErr(e?.message ?? 'Places didn’t load. Nothing was saved.') }
+  }
+  useEffect(() => { if (area && !editing) load(area) }, [area, editing]) // eslint-disable-line
+  if (editing) return <form className="card" style={{ maxWidth: '92%', gap: 8 }} onSubmit={async e => { e.preventDefault(); const v = typed.trim(); if (!v) return
+      if (await run('concierge_set_area', { p_area: v }) !== null) { onArea(); setEditing(false); load(v) } }}>
+    <Field label="Where should Wren look?" id={id} hint="A town, neighborhood or zip code. Only you see it, and you can change it any time."><input id={id} className="input" value={typed} onChange={e => setTyped(e.target.value)} placeholder="East Dallas, or 75214" autoComplete="off" /></Field>
+    <Btn type="submit" busy={busy} disabled={!typed.trim()}>Find places</Btn>
+  </form>
+  const money = (n: number | null) => n ? '$'.repeat(n) : ''
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '92%', width: '100%' }}>
+    {err && <ErrorBox onRetry={() => load(area)}>{err}</ErrorBox>}
+    {!list && !err && <Skeleton h={120} />}
+    {list?.length === 0 && <Empty title={`No ${q.label} found near ${area}`}>Try a nearby town, or ask for a different kind of place.</Empty>}
+    {list?.map(p => <div key={p.id} className="row" style={{ alignItems: 'flex-start' }}><span className="grow">
+      <span className="t-h3">{p.name}</span>
+      <span className="t-small">{[p.kind, money(p.price), p.rating ? `${p.rating.toFixed(1)} rating${p.ratings ? ` (${p.ratings.toLocaleString()})` : ''}` : '', p.open === true ? 'Open now' : p.open === false ? 'Closed now' : ''].filter(Boolean).join(' · ')}</span>
+      <span className="t-small">{p.address}</span>
+      {(p.maps || p.web) && <span style={{ display: 'flex', gap: 16 }}>
+        {p.maps && <a href={p.maps} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', color: 'var(--accent)' }} aria-label={`Open ${p.name} in Google Maps`}>Map and reviews</a>}
+        {p.web && <a href={p.web} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', color: 'var(--accent)' }} aria-label={`${p.name} website`}>Website</a>}
+      </span>}
+    </span></div>)}
+    {list && <p className="t-small">{list.some(p => p.sample) ? 'Sample places: the preview doesn’t search Google.' : 'From Google Maps.'} Near {area}. <button type="button" className="btn btn-link" style={{ display: 'inline', width: 'auto', minHeight: 44, padding: 0 }} onClick={() => { setTyped(area); setEditing(true) }}>Change where</button></p>}
+  </div>
+}
+
 export function ConciergeAsk() {
   const c = useConcierge(); const { be } = useApp(); const { run, busy, error } = useAction()
   const chats = useTable<any>('concierge_chats', { order: 'created_at' })
@@ -703,6 +741,7 @@ export function ConciergeAsk() {
         <h1 className="t-h1">Before we talk</h1>
         <div className="card"><span className="t-label">What Wren uses</span><span className="t-body" style={{ fontSize: '0.875rem' }}>Your question, your answers about giving, your notebook, your days and ceilings, and what {c.recipient} chose to share.</span>
           <span className="t-label" style={{ marginTop: 6 }}>Where</span><span className="t-body" style={{ fontSize: '0.875rem' }}>In the preview, Wren runs on rules inside the app and nothing leaves your phone. In the app, an AI service may help Wren answer. It won’t keep what you send or train on it.</span>
+          <span className="t-label" style={{ marginTop: 6 }}>Real places</span><span className="t-body" style={{ fontSize: '0.875rem' }}>When you ask where to go, Wren sends Google Maps the kind of place and the town or zip code you give it. Never a name, a note or anything about {c.recipient}.</span>
           <span className="t-label" style={{ marginTop: 6 }}>Never used</span><span className="t-body" style={{ fontSize: '0.875rem' }}>Your accountant, journal, drafts or private notes. Anything about {c.recipient} they didn’t share.</span></div>
         <Note>Wren only recommends real things from local partners. It never makes up a product or a price.</Note>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -737,6 +776,7 @@ export function ConciergeAsk() {
       if (r.risk) setRisk(r.risk) // once shown, the help card stays for this visit
       const ideas: any[] = r.ideas.map(i => i.item ? { key: i.item.id, id: i.item.id, title: i.item.title, price: i.item.price_cents, why: i.reason === 'shared' ? SHARED_WHY : i.why, sponsored: i.item.sponsored, seller: i.item.seller } : { key: i.act!.id, act: i.act!.title, cost: i.act!.cost, why: i.why })
       if (r.link) ideas.push({ link: r.link })
+      if (r.places) ideas.push({ places: r.places })
       // The partner's own words are never stored in this chat, only a marker. They show while shared and disappear when sharing stops or is deleted.
       await run('concierge_chat_add', { p_role: 'wren', p_body: hideShared(r.text, c.partner.data), p_ideas: ideas })
       setSpoken(`Wren said: ${r.text} ${r.ideas.map(i => i.item ? `${i.item.title}, ${dollars(i.item.price_cents)}${i.item.sponsored ? ', paid placement' : ''}` : i.act!.title).join('. ')}`)
@@ -755,7 +795,7 @@ export function ConciergeAsk() {
         {(chats.rows ?? []).map(m => <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: m.role === 'me' ? 'flex-end' : 'flex-start' }}>
           <div className="t-body" style={{ padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: m.role === 'me' ? 'var(--accent)' : 'var(--raised)', color: m.role === 'me' ? 'var(--on-accent)' : 'var(--text)' }}>
             <span className="sr-only">{m.role === 'me' ? 'You said: ' : 'Wren said: '}</span>{m.role === 'wren' ? showShared(m.body, c.partner.data) : m.body}</div>
-          {(m.ideas ?? []).map((i: any, k: number) => i.link ? <Link key={k} to={i.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{i.link.label}</Link> : i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)}{i.seller ? ` · ${i.seller}` : ''} · {showShared(i.why, c.partner.data)}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
+          {(m.ideas ?? []).map((i: any, k: number) => i.places ? <PlacesBlock key={k} q={i.places} area={c.p?.area ?? ''} onArea={() => c.prof.retry()} /> : i.link ? <Link key={k} to={i.link.to} style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>{i.link.label}</Link> : i.id ? <Link key={k} to={`/concierge/item/${i.id}`} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.title}{i.sponsored ? ' · Paid placement' : ''}</span><span className="t-small">{dollars(i.price)}{i.seller ? ` · ${i.seller}` : ''} · {showShared(i.why, c.partner.data)}</span></span><Icon name="chev" size={18} color="var(--sec)" /></Link>
             : <div key={k} className="row" style={{ maxWidth: '92%' }}><span className="grow"><span className="t-h3">{i.act}</span>{i.cost && <span className="t-small">{i.cost}</span>}<span className="t-small">{i.why}</span></span></div>)}
         </div>)}
         {pending && !(chats.rows ?? []).some(m => m.role === 'me' && m.body === pending) && <div className="t-body" style={{ alignSelf: 'flex-end', padding: '12px 14px', borderRadius: 18, maxWidth: '88%', background: 'var(--accent)', color: 'var(--on-accent)' }}><span className="sr-only">You said: </span>{pending}</div>}

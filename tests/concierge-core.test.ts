@@ -316,3 +316,27 @@ describe('Finding guides', () => {
     expect(text).not.toMatch(/!/); expect(text).not.toMatch(/\b(she|her|hers|he|him|his)\b/i)
   })
 })
+
+describe('Real places', () => {
+  it('asking where to eat becomes a place search, priced by the ceiling', async () => {
+    const r = await answer(ctx(), 'Where should I take my partner to eat?')
+    expect(r.kind).toBe('places'); expect(r.places?.query).toMatch(/restaurant/); expect(r.places?.maxPrice).toBe(3)
+    expect((await answer(ctx({ ceilings: { everyday: 40, birthday: 35, big: 300 } }), 'any good sushi spot near us')).places?.maxPrice).toBe(1)
+  })
+  it('a cuisine in the question wins; a cuisine in the notebook is used when the question is general', async () => {
+    expect((await answer(ctx(), 'thai food for dinner, where should we go')).places?.query).toMatch(/^thai/i)
+    const notes = [{ body: 'Sam loves sushi, especially the place downtown', tag: 'likes', at: day.toISOString() }]
+    const r = await answer(ctx({ signals: { ...empty, notes } as any }), 'where should I take Sam to eat')
+    expect(r.places?.query).toMatch(/sushi/); expect(r.text).toMatch(/You noted Sam loves sushi/)
+  })
+  it('other kinds of places, and the search never carries a name or a note', async () => {
+    expect((await answer(ctx(), 'a good coffee shop near me')).places?.query).toBe('coffee shop')
+    expect((await answer(ctx(), 'spa day for two')).places?.query).toBe('day spa')
+    const notes = [{ body: 'Sam loves sushi', tag: 'likes', at: day.toISOString() }]
+    const r = await answer(ctx({ signals: { ...empty, notes } as any }), 'where should I take Sam to eat')
+    expect(r.places?.query).not.toMatch(/sam/i)
+  })
+  it('checking up on someone is still refused, even with a place in it', async () => {
+    expect((await answer(ctx(), 'where did she go last night, which restaurant')).kind).toBe('monitor')
+  })
+})
