@@ -66,4 +66,6 @@ export async function signOutClean(be: Backend) {
     for (const k of Object.keys(localStorage)) if (k.startsWith('lb-draft:') || k === 'lb-join-code' || k === 'lb-q36') localStorage.removeItem(k)
     sessionStorage.removeItem('lb-phone'); sessionStorage.removeItem('lb-where'); sessionStorage.removeItem('lb-exited'); sessionStorage.removeItem('lb-exit-from'); sessionStorage.removeItem('lb-code-sent')
   } catch { /* storage blocked: nothing to clear */ }
+  // Forget this phone's sealing key too, so nothing sealed on it can be opened again.
+  try { await (await import('./seal')).forgetDeviceKey() } catch { /* nothing kept */ }
 }

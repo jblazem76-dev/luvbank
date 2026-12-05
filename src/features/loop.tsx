@@ -1,16 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { QuickExitButton, CrisisCard } from './care'
 import { riskIn } from '../lib/crisis'
+import { useSealedDraft } from '../lib/drafts'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useApp, useAction, useData, useTable } from '../lib/app'
 import { ACTS, ACT_DONE, DIDNT_LAND, EFFORTS, EFFORT_LABEL, LANGS, NAMED_KINDS, REPLIES, quoteIt, when, type Lang } from '../content/copy'
 import { Screen, Top, Body, Bar, Btn, Choices, Field, ErrorBox, Icon, Chip, Skeleton, toast, TextPartner } from '../ui/kit'
 
-/** Words survive a failed send: kept on this phone as they're typed. */
+/** Words survive a failed send: kept on this phone as they're typed, sealed with this phone's own key. */
 function useLocalDraft(key: string, initial = '') {
-  const [v, setV] = useState<string>(() => localStorage.getItem(`lb-draft:${key}`) ?? initial)
-  useEffect(() => { if (v) localStorage.setItem(`lb-draft:${key}`, v); else localStorage.removeItem(`lb-draft:${key}`) }, [key, v])
-  return [v, setV, () => localStorage.removeItem(`lb-draft:${key}`)] as const
+  return useSealedDraft(key, initial)
 }
 
 function SendFailed({ partner, what = 'Nothing was counted' }: { partner: string; what?: string }) {

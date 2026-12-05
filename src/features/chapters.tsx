@@ -7,6 +7,7 @@ import { QuickExitButton, CrisisCard } from './care'
 import { riskIn, type Risk } from '../lib/crisis'
 import { styled, type Tails } from '../content/accountants'
 import { lockOn, resetNote } from './lock'
+import { useSealedDraft } from '../lib/drafts'
 import { Screen, Top, Body, Bar, Btn, Nav, Row, Field, ErrorBox, Icon, Chip, Skeleton, Empty, Choice, Choices, Switch, Character, Avatar, Steps, toast, type IconName } from '../ui/kit'
 
 const week = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10) }
@@ -484,8 +485,7 @@ export function SafetyCheck() {
 export function Journal() {
   const t = useTable<any>('journal', { order: 'created_at', desc: true, limit: 40 })
   const [off, setOff] = useState(0); const p = prompt(off); const [delId, setDelId] = useState<string | null>(null); const [kept, setKept] = useState<Risk>(null)
-  const [w, setW] = useState(() => { try { return localStorage.getItem('lb-draft:journal') ?? '' } catch { return '' } })
-  useEffect(() => { try { w ? localStorage.setItem('lb-draft:journal', w) : localStorage.removeItem('lb-draft:journal') } catch { /* fine */ } }, [w])
+  const [w, setW] = useSealedDraft('journal')
   const { run, busy, error } = useAction()
   return (
     <Screen>

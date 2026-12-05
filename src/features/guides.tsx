@@ -4,6 +4,7 @@ import { useApp, useAction, useTable } from '../lib/app'
 import { GUIDES, IN_PERSON, SEASONS, seasonOf, buildBrief, type GuideAnswers } from '../concierge/packs/guides'
 import { PrivateTop } from './chapters'
 import { TestingNote } from './concierge'
+import { loadDraft, saveDraft } from '../lib/seal'
 import { Screen, Body, Bar, Btn, Row, Field, ErrorBox, Empty, Choices, Steps, toast } from '../ui/kit'
 
 const recipientOf = (me: any) => me?.partner?.name ?? 'your partner'
@@ -40,8 +41,19 @@ export function ConciergeGuide() {
   const g = GUIDES.find(x => x.id === id)
   const notes = useTable<any>('concierge_notes', { order: 'created_at', desc: true })
   const { run, busy, error } = useAction()
-  const key = `lb-draft:guide:${id}`
-  const [a, setA] = useState<GuideAnswers>(() => { try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} } })
+  const key = `guide:${id}`
+  const [a, setA] = useState<GuideAnswers>({})
+  const ready = useRef(false)
+  // Answers so far are kept on this phone, sealed. What was saved wins over clues filled in from the notebook.
+  useEffect(() => {
+    let live = true; ready.current = false
+    loadDraft(key).then(raw => {
+      if (!live) return
+      let saved: GuideAnswers = {}; try { saved = raw ? JSON.parse(raw) : {} } catch { /* unreadable: start fresh */ }
+      setA(prev => { const n = { ...prev, ...saved }; void saveDraft(key, JSON.stringify(n)); return n }); ready.current = true
+    })
+    return () => { live = false }
+  }, [key])
   const [pos, setPos] = useState(0)
   const [known, setKnown] = useState<string[]>([])
   const [quick, setQuick] = useState(false)
@@ -49,7 +61,7 @@ export function ConciergeGuide() {
   const paired = me?.couple?.status === 'active'
   const [saved, setSaved] = useState(false)
   const filled = useRef(false)
-  const set = (x: Partial<GuideAnswers>) => setA(prev => { const n = { ...prev, ...x }; try { localStorage.setItem(key, JSON.stringify(n)) } catch { /* fine */ } return n })
+  const set = (x: Partial<GuideAnswers>) => setA(prev => { const n = { ...prev, ...x }; if (ready.current) void saveDraft(key, JSON.stringify(n)); return n })
 
   // What's already in the notebook fills the clues in, so the second time starts ahead.
   useEffect(() => {

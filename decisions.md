@@ -103,7 +103,7 @@ Read, not reused wholesale. It contradicts the spec in ways that can't be patche
 - **Back** on a screen opened by a direct link goes Home instead of a blank page.
 - **Larger text:** type sizes are in rem, so they follow the phone's text size. Segmented choices wrap instead of running off the screen.
 - **Single people:** their own Playbook reads and missions, no partner wording in the sign-up tagline, accountant lines, giving step or chapters, and couple-only screens say they open once you pair.
-- Not yet done: quiet hours can't be changed (safety check-ins are exempt and now say so); drafts are kept unencrypted in the browser's storage.
+- Not yet done: quiet hours can't be changed (safety check-ins are exempt and now say so); drafts are kept in the browser's storage (sealed with the phone's own key since 5 Dec 2026).
 
 ## Round 5 fixes (synthetic test round 5)
 
@@ -300,3 +300,7 @@ Joey approved these after round 16 testing (long-time members and a church trust
 - **If LuvBank closes or is sold:** 90 days' notice, a full export, and any buyer must keep these promises.
 - **Price terms:** the yearly price is set before signing and locked for the first year. After that it can rise at most 5% a year, with 90 days' notice. There is a nonprofit rate for verified 501(c)(3)s. Cancel any time, and unused full months are refunded.
 - **Staff can't read members' entries.** A support case needs the member's yes and is logged. This must be made true in the build before any church signs. Today the service role and anyone with dashboard access can read entry text. Options: encrypt entry text with a key held outside the database, or encrypt it end to end on the device. Either way, put staff access behind an audited, member-approved path. Drafts held in the browser also need encrypting (see above).
+
+## Encryption: both layers (5 Dec 2026)
+
+Joey chose both layers for added protection. The full plan is in `docs/encryption.md`. Layer 1 encrypts every text column with a key kept outside the database. Layer 2 seals private text on the phone, so LuvBank can't read it. Stage 1 is built: drafts kept on the phone are sealed with that phone's own key, which is forgotten on log out. Next comes stage 2 (journal, notebook, accountant messages, game answers, teen reflections), with a personal key and a printed recovery code. Then stage 3, the shared record, with a couple key exchanged when the partners pair.
